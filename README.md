@@ -111,6 +111,10 @@ Open **Explore → Tools** to find or make a shared list. The sample network inc
 
 The [LLAP tools extension](docs/protocol/protocol.md#shared-lists) carries signed data only. Clients supply all behavior. The list ID is the signed definition’s event ID. Another app with the same signed history can read and contribute to that list. See the [JavaScript example](https://github.com/david-andrew/llap#shared-tools). All entries and edits are public, including withdrawn versions.
 
+## Prepare for offline use
+
+Open **Settings → Use offline** on both devices while online. Check for **Ready offline** and try reopening the site without a connection before you rely on it. The service worker checks a fixed set of public app files. The profile, drafts, key material, third-party writer pages and relay responses stay outside that cache. **Save offline files again** retries an incomplete public download. The browser decides when to offer [installation](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/How_to/Trigger_install_prompt). An update waits for all open windows to close. A browser may clear the app or its data, so keep backups.
+
 ## With JavaScript off
 
 The HTML sample feed includes topics, full-size photos and nested discussions. The [guide](docs/guide.html) and [protocol](docs/protocol/protocol.md) work without scripts. An author can choose **Post options → Save a reading copy** to share just their own post as standalone HTML. It includes their display name and any attached photo. No keys, network history or replies are exported. A reading copy cannot verify a signature or show later changes.

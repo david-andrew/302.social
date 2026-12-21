@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-28'
+const version = '302-shell-29'
+const scope = self.registration.scope
+const cacheName = version + '@' + scope
 const paths = [
   './',
   'index.html',
@@ -36,28 +38,63 @@ const paths = [
   ...'approval audience author call changes channel codec consensus delivery device-return devices encounter envelope events extensions fields history links live mail membership network pairing reach rendezvous review routes statement tools transfer translations words'
     .split(' ')
     .map((name) => 'protocol/' + name + '.js'),
-  ...'account activity audience authors calls call-view carrier compare consensus conversations demo device-state devices discovery dom encounter explore feed guides link live live-view local main passphrase pending people polls qr reach recovery reviews session storage store talk tools translations vault verification views'
+  ...'account activity audience authors calls call-view carrier compare consensus conversations demo device-state devices discovery dom encounter explore feed guides link live live-view local main offline passphrase pending people polls qr reach recovery reviews session storage store talk tools translations vault verification views'
     .split(' ')
     .map((name) => 'app/' + name + '.js'),
   'vendor/qrcodegen.js',
   'vendor/jsQR.js',
 ]
-const urls = new Set(paths.map((path) => new URL(path, self.registration.scope).href))
-self.addEventListener('install', (event) =>
+const urls = new Set(paths.map((path) => new URL(path, scope).href))
+async function save() {
+  const cache = await caches.open(cacheName)
+  await cache.addAll(
+    [...urls].map(
+      (url) => new Request(url, { cache: 'reload', redirect: 'error', credentials: 'omit' }),
+    ),
+  )
+}
+self.addEventListener('install', (event) => event.waitUntil(save()))
+// Only answer questions about the fixed public bundle. Never accept a URL,
+// history, user identifier or cache name from the caller.
+self.addEventListener('message', (event) => {
+  const reply = event.ports[0]
+  if (
+    !reply ||
+    !['302.check', '302.repair'].includes(event.data) ||
+    !event.source?.url.startsWith(scope)
+  )
+    return
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(version)
-      await cache.addAll(
-        [...urls].map((url) => new Request(url, { cache: 'reload', redirect: 'error' })),
-      )
+      try {
+        const cache = await caches.open(cacheName)
+        const keys = new Set((await cache.keys()).map((r) => r.url))
+        const missing = [...urls].some((url) => !keys.has(url))
+        if (
+          missing &&
+          event.data === '302.repair' &&
+          !self.registration.waiting &&
+          !self.registration.installing
+        ) {
+          await save()
+          reply.postMessage({ complete: true, version })
+        } else reply.postMessage({ complete: !missing, version })
+      } catch {
+        reply.postMessage({ error: true })
+      } finally {
+        reply.close()
+      }
     })(),
-  ),
-)
+  )
+})
 self.addEventListener('activate', (event) =>
   event.waitUntil(
     (async () => {
-      for (const name of await caches.keys())
-        if (name.startsWith('302-') && name !== version) await caches.delete(name)
+      for (const name of await caches.keys()) {
+        const previous = /^302-shell-\d+@/.test(name) && name.slice(name.indexOf('@') + 1) === scope
+        const legacy = new URL(scope).pathname === '/' && /^302-shell-\d+$/.test(name)
+        if ((previous || legacy) && name !== cacheName) await caches.delete(name)
+      }
       await self.clients.claim()
     })(),
   ),
@@ -70,7 +107,7 @@ self.addEventListener('fetch', (event) => {
   if (!urls.has(url.href)) return
   event.respondWith(
     caches
-      .open(version)
+      .open(cacheName)
       .then((cache) => cache.match(url.href))
       .then((hit) => hit || fetch(request)),
   )

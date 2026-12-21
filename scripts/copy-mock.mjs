@@ -32,12 +32,19 @@ for (const name of ['index.html', 'guide.html', 'source.html', 'host.html']) {
     .replaceAll("connect-src 'self' https: wss:", "connect-src 'self'")
     .replaceAll("connect-src 'self' https:;", "connect-src 'self';")
     .replace(
-      /https:\/\/github\.com\/david-andrew\/302\.social(?!\/archive\/)/g,
-      'https://github.com/david-andrew/mock.302.social',
+      'href="sw.js">offline cache code',
+      'href="https://302.social/sw.js">main site’s offline cache code',
     )
     .replace(
       'href="./" class="secondary linkButton">Open app',
       'href="https://302.social/" class="secondary linkButton">Open app',
+    )
+  // The practice instructions need the real app. Source and license
+  // links elsewhere refer to the exact sample people are reading.
+  if (name !== 'host.html')
+    text = text.replaceAll(
+      'https://github.com/david-andrew/302.social',
+      'https://github.com/david-andrew/mock.302.social',
     )
   await writeFile(new URL(name, dest), text)
 }

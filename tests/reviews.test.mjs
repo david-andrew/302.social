@@ -191,3 +191,78 @@ test('compare a proposed route without connecting, then rehearse an in-person li
   )
   await a.clean()
 })
+
+test('a private check compares recent and older paths without changing a link or conversation', async (t) => {
+  async function example() {
+    const { Network } = await import('/protocol/network.js')
+    const { identity } = await import('/protocol/events.js')
+    const net = new Network()
+    const names = ['Sky', 'Blair', 'Ari', 'Casey']
+    const keys = await Promise.all(names.map(() => identity()))
+    const now = Date.now()
+    const add = async (i, body, days) =>
+      net.ingest(await net.make(keys[i], body, now - days * 86400000))
+    for (const [i, name] of names.entries())
+      await add(i, { type: 'profile', name, bio: '', box: keys[i].box }, 300)
+    for (const [one, two, days] of [
+      [0, 3, 140],
+      [0, 1, 80],
+      [0, 2, 50],
+      [1, 3, 20],
+      [2, 3, 10],
+    ]) {
+      await add(one, { type: 'meet', to: keys[two].id, epoch: [] }, days)
+      await add(two, { type: 'meet', to: keys[one].id, epoch: [] }, days)
+    }
+    return { net, keys, me: keys[0], photos: new Map(), art: new Map() }
+  }
+  const site = await fixture(t, (req, res) => {
+    if (req.url === '/app/demo.js')
+      return res
+        .writeHead(200, { 'Content-Type': 'text/javascript' })
+        .end('export ' + example.toString())
+    return serve(req, res)
+  })
+  const a = await tab(site)
+  await a.size(360, 800)
+  await a.go('/mock/')
+  await a.ready()
+  await a.button('My network')
+  await a.click('.person button[title="Casey"]')
+  await a.button('Check our paths')
+  await a.has('2 separate paths', 'dialog')
+  await a.has('Oldest check-in', 'dialog')
+  assert.equal(await a.js('document.querySelectorAll(".previewRoutes .path").length'), 2)
+  assert.equal(
+    await a.js('document.querySelector("dialog").innerText.includes("Direct link")'),
+    false,
+  )
+  await a.snap('profile-paths')
+  const choose = async (days) =>
+    a.js(
+      '(()=>{const s=document.querySelector("[name=checkedWithin]");s.value="' +
+        days +
+        '";s.focus();s.dispatchEvent(new Event("change"))})()',
+    )
+  await choose(30)
+  await a.has('Every path includes an older link.', 'dialog')
+  assert.equal(await a.js('document.activeElement.name'), 'checkedWithin')
+  await a.button('Include older links')
+  await a.has('3 separate paths', 'dialog')
+  await a.has('Direct link', 'dialog')
+  await choose(365)
+  await a.has('3 separate paths', 'dialog')
+  assert.ok(
+    await a.js(
+      'document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth+1',
+    ),
+  )
+  await a.button('Blair')
+  await a.has('Last confirmed', 'dialog')
+  await a.button('Back')
+  assert.equal(await a.js('document.querySelector("[name=checkedWithin]").value'), '365')
+  await a.button('Back')
+  await a.button('Message')
+  await a.has('Casey', 'dialog')
+  await a.clean()
+})

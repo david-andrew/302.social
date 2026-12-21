@@ -37,6 +37,8 @@ Open the [standalone LLAP example](https://github.com/david-andrew/llap/blob/mai
 
 Only approve a request you initiated at an address you recognize. The approval window never contacts a relay. Its local device state may be stale. Copied requests can claim arbitrary origins. Read the [guide to verification](docs/guide.html#verification) before using the manual fallback.
 
+The [independent community garden example](https://github.com/david-andrew/llap/tree/main/examples/club) checks a one-time request against the garden’s current network before returning a sample schedule. A community can choose the root profile, number of separate paths and how recent each link must be. Try the same [local calculation](docs/protocol/protocol.md#local-connection-policy) from a connected profile under **Check our paths**. Older links remain active and the preview changes no permissions.
+
 ## One-scan meetings
 
 Start on one original device. Scan with a phone camera, check the website address, start or unlock a profile, and choose **Connect screens**. Opening the [URL fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) alone never joins a room. The browser app clears the fragment and keeps the invitation in memory while you set up. Scanners and browsers can retain copies. In-app scanning parses the ticket without visiting the supplied website. **No camera? Use text** supports both plain LLAP text and browser links.

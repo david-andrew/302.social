@@ -14,6 +14,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { fixture } from './browser.mjs'
 import { tab, phrase, connect } from './flows.mjs'
 import { serve } from '../server.mjs'
+import { readTransferText } from '../docs/protocol/transfer.js'
 
 const example = new URL('../../llap/examples/browser.html', import.meta.url)
 const localTLS = async (t) => {
@@ -71,6 +72,7 @@ const localTLS = async (t) => {
     return serve(req, res)
   })
   return {
+    instance,
     provider,
     requester,
     site: await fixture(t, serve, ['--ignore-certificate-errors-spki-list=' + pin]),
@@ -166,11 +168,93 @@ test(
     await client.wait(
       'document.querySelector("#result").textContent.includes("1 link from your starting profile")',
     )
+    await client.wait('document.querySelector("#result").textContent.includes("Meets your rule.")')
+    await client.js(
+      'document.querySelector("#minimum").value="2"; document.querySelector("#days").value="90"',
+    )
+    const stricter = await unlock()
+    await stricter.click('button.primary')
+    await client.wait(
+      'document.querySelector("#result").textContent.includes("Too few separate paths")',
+    )
+    assert.equal(await client.js('document.querySelector("output#result code").textContent'), id)
     await unlock()
     await profile.button('Account and settings')
     await profile.button('Lock this device')
     await client.wait('document.querySelector("#result").innerText.includes("No proof shared")')
     await profile.has('Welcome back')
     await profile.clean()
+  },
+)
+
+const club = new URL('club/server.js', example)
+test(
+  'a second website decides from its own signed history, even when the visitor has older links',
+  { skip: !existsSync(club) },
+  async (t) => {
+    const { createClub } = await import(club)
+    const { site, provider, instance } = await localTLS(t)
+    const profile = await tab(site),
+      garden = await tab(site)
+    await profile.go(provider + '/')
+    await profile.enroll('Alex')
+    await garden.go(provider + '/')
+    await garden.enroll('Gail')
+    await connect(profile, garden)
+    async function history() {
+      await garden.button('Account and settings')
+      await garden.button('Exchange updates')
+      const update = await readTransferText(await garden.packet())
+      await garden.closeModal()
+      return update
+    }
+    let network = await history(),
+      handler
+    const origin = await instance((req, res) => handler(req, res))
+    handler = createClub({
+      origin,
+      provider,
+      policy: { root: network.sender, days: 90 },
+      loadNetwork: () => network.net,
+    })
+    const visitor = await site.page({
+      context: profile.context,
+      path: origin + '/',
+      width: 375,
+      height: 775,
+    })
+    const ready = () =>
+      visitor.wait(
+        'document.querySelector("#request")?.textContent==="Check my connection" && !document.querySelector("#request").disabled',
+      )
+    async function approve() {
+      await ready()
+      const popup = await request(site, visitor)
+      await popup.wait('!!document.querySelector("[name=password]")')
+      assert.equal(await popup.js('document.querySelector(".proofOrigin").innerText'), origin)
+      await popup.js('document.querySelector("[name=password]").value=' + JSON.stringify(phrase))
+      await popup.click('button[type=submit]')
+      await popup.wait('document.querySelector("h1")?.innerText==="Share a proof?"')
+      await popup.click('button.primary')
+    }
+    await ready()
+    assert.equal(await visitor.js('document.cookie'), '')
+    assert.ok(await visitor.js('document.querySelector("#rule").textContent.includes("90 days")'))
+    await visitor.snap('club')
+    await approve()
+    await visitor.wait('document.querySelector("#result").textContent.includes("greenhouse")')
+    assert.equal(await visitor.js('document.body.innerText.includes("Alex")'), false)
+    await visitor.click('#request')
+    await ready()
+    await garden.button('My network')
+    await garden.click('.person button[title="Alex"]')
+    await garden.button('Unlink or block')
+    await garden.button('Block this person')
+    network = await history()
+    await approve()
+    await visitor.wait('document.querySelector("#result").textContent.includes("enough paths")')
+    assert.equal(await visitor.js('document.body.innerText.includes("greenhouse")'), false)
+    await profile.clean()
+    await garden.clean()
   },
 )

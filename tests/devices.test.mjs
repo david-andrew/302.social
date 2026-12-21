@@ -302,3 +302,45 @@ test('storage distinguishes a download, an actual backup check and newer private
   await a.closeModal()
   await a.clean()
 })
+
+test(
+  'a lost receipt recovers the exact signed post once and a capacity refusal keeps the draft',
+  { skip: !existsSync(relaySource) },
+  async (t) => {
+    const { relay } = await import(relaySource)
+    const r = await relay(':memory:', { maxRecords: 2 })
+    t.after(() => r.close())
+    const site = await fixture(t, (req, res) =>
+      req.url.startsWith('/v1/') ? r.handle(req, res) : serve(req, res),
+    )
+    const a = await tab(site)
+    await a.enroll('Jess', site.url)
+    await a.js(
+      'const orig=window.fetch;window.lost=false;window.fetch=async(...args)=>{const result=await orig(...args);if(args[1]?.method==="POST"&&!window.lost){window.lost=true;await result.text();throw Error("receipt lost")}return result}',
+    )
+    await a.button('New post')
+    await a.fill('text', 'One post reached the relay')
+    await a.button('Post')
+    await a.has('One post reached the relay', 'main')
+    assert.equal(await a.js('window.lost'), true)
+    assert.equal(r.stats().submitted, 2)
+    assert.equal(r.net.events.size, 2)
+    await a.button('New post')
+    await a.fill('text', 'Please keep what I wrote')
+    await a.button('Post')
+    await a.has('relay has too little space', 'dialog')
+    assert.equal(
+      await a.js('document.querySelector("dialog [name=text]").value'),
+      'Please keep what I wrote',
+    )
+    assert.equal(r.stats().capacityStops, 1)
+    assert.equal(r.net.events.size, 2)
+    await a.closeModal()
+    await a.go('/')
+    await a.fill('password', phrase)
+    await a.button('Unlock')
+    await a.has('One post reached the relay', 'main')
+    assert.match(site.errors.shift(), /server responded with a status of 503/)
+    await a.clean()
+  },
+)

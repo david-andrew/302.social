@@ -3,7 +3,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { identity } from '../docs/protocol/events.js'
 import { protect, unlock, readBackup } from '../docs/app/vault.js'
-import { snapshot, openSnapshot } from '../docs/app/local.js'
+import { snapshot, openSnapshot, SnapshotLimit } from '../docs/app/local.js'
+import { maxBundleBytes } from '../docs/protocol/codec.js'
 import { Session, relayOrigin } from '../docs/app/session.js'
 import { view } from '../docs/app/views.js'
 
@@ -95,4 +96,68 @@ test('a copy being restored never signs, cannot skip a last-minute change and st
   assert.ok(s.net.forks.has(owner.id))
   await assert.rejects(s.finishRestore(s.signingHead), /resume signing/)
   assert.equal(s.frozen, true)
+})
+
+test('a block learned in an update clears the saved subscription on that device too', async () => {
+  const s = await Session.sample()
+  const peer = s.demo.keys[1].id
+  s.prefs.following.add(peer)
+  s.prefs.sources.set(peer, 'https://publisher.example/notes.json')
+  const remote = s.net.copy()
+  await remote.ingest(await remote.make(s.me, { type: 'cut', to: peer, block: true }))
+  await s.persist(remote)
+  assert.equal(s.net.blocks.has(s.user + '/' + peer), true)
+  assert.equal(s.following.has(peer), false)
+  assert.equal(s.prefs.sources.has(peer), false)
+  assert.ok(s.prefs.versions.has('following/' + peer))
+  await s.send({ type: 'cut', to: peer, block: false })
+  assert.equal(s.following.has(peer), false)
+})
+test('failure to save a fresh relay copy pauses stale conversations until a complete durable refresh', async (t) => {
+  const s = await Session.sample()
+  const peer = s.demo.keys.find((k) => s.canTalk(k.id))
+  const active = s.net.tip,
+    remote = s.net.copy()
+  const wire = await remote.make(peer, { type: 'post', text: 'Waiting', topic: '', place: '' })
+  await remote.ingest(wire)
+  s.demo = null
+  s.vault = { relay: 'https://relay.example' }
+  s.readDevice = async () => {}
+  let failed = true
+  s.persist = async (next) => {
+    if (failed) throw new SnapshotLimit('Full')
+    s.net.replace(next)
+  }
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({
+      previous: active,
+      events: [wire],
+      next: remote.events.size,
+      tip: remote.tip,
+      more: false,
+    }),
+  )
+  await assert.rejects(s.refresh(), SnapshotLimit)
+  assert.equal(s.net.tip, active)
+  assert.equal(s.canTalk(peer.id), false)
+  assert.equal(s.refreshIssue, 'storage')
+  failed = false
+  await s.refresh()
+  assert.equal(s.net.tip, remote.tip)
+  assert.ok(s.canTalk(peer.id))
+  assert.equal(s.refreshIssue, null)
+})
+test('a signature is kept here when the proposed relay change cannot fit locally', async () => {
+  const s = await Session.sample()
+  s.demo = null
+  s.vault = { relay: 'https://relay.example' }
+  s.load = async () => {}
+  const before = s.net.tip
+  s.prefs.drafts.set('pending', { text: 'a'.repeat(maxBundleBytes) })
+  s.post = () => assert.fail('No write should leave the device')
+  await assert.rejects(
+    s.send({ type: 'post', text: 'New entry', topic: '', place: '' }),
+    SnapshotLimit,
+  )
+  assert.equal(s.net.tip, before)
 })

@@ -48,10 +48,12 @@ if (import.meta.main) {
   const port = Number(process.env.PORT ?? 3020)
   let route = serve
   if (process.argv.includes('--relay')) {
-    const { relay } = await import('../llap/protocol/relay.js')
+    const { relay, reportCapacity } = await import('../llap/protocol/relay.js')
+    const { relaySettings } = await import('../llap/protocol/capacity.js')
     const { mkdir } = await import('node:fs/promises')
     await mkdir('data', { recursive: true })
-    const local = await relay(process.env.DB || 'data/relay.sqlite')
+    const local = await relay(process.env.DB || 'data/relay.sqlite', relaySettings(process.env))
+    reportCapacity(local, process.env.REPORT_SECONDS)
     route = (req, res) => (req.url.startsWith('/v1/') ? local.handle(req, res) : serve(req, res))
   }
   createServer(route).listen(port, '127.0.0.1', () =>

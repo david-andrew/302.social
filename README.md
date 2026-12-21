@@ -105,6 +105,12 @@ The optional event relay supports [local capacity reports and reserved space](ht
 
 Choose **Who can read this?** for a list of receiving devices, including your own. The app compares them with the last message you sent in that conversation or the list you saw when you opened it. A newly added receiving device, apart from the device you’re using, prompts a review before you send a message, prepare a file or start a call. Review returns to your draft. You can also compare [device words](docs/guide.html#device-words) in person. They identify a public key binding. This check depends on the updates available here and cannot detect a copied key.
 
+### When the shared computer slows down
+
+An invitation-only service can [share its status](docs/protocol/protocol.md#service-status-and-help) with active members. **Settings → Service status** explains what can wait and who can help. A small notice also appears at the point of use. A volunteer can opt in on the original organizer device and acknowledge a problem for up to two hours. The service can misreport these details. A name never opens a conversation without a current path.
+
+The [two-browser test](tests/service-status.test.mjs) exercises pressure and recovery while someone is typing, choosing a picture and recording a voice note. A blocked send needs another explicit tap. Follow the [group guide](docs/guide.html#status) if the service disappears altogether.
+
 ### Opt-in chat alerts
 
 An invitation-only operator can enable [generic Web Push](https://github.com/david-andrew/llap#offer-optional-chat-alerts). From a conversation, choose the bell to see what this shares before allowing notifications. The choice covers the exact people on this device for 90 days. **Settings → Chat alerts** lists selections and lets you turn them off. Other devices start without alerts. No browser permission prompt appears at signup.

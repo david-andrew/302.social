@@ -43,6 +43,10 @@ The five-minute QR contains a signed introduction, independent of your history s
 
 Each person checks the same eight words and confirms in person. The app then exchanges the entire public record, including links, posts, reports, blocks and encrypted message metadata. The pilot still has a 24 MiB local limit. An interruption after signing can leave one side waiting. Exchange normal updates if the two screens disagree. The [meeting protocol](docs/protocol/protocol.md#one-scan-meetings) uses ordinary LLAP link events. Linked secondary devices can use offline exchange. Relay-backed profiles can look up a person by their eight profile words.
 
+## Find a conversation
+
+Search text, reply authors, topics and places locally. Try “picnic area” in the sample network. **Show matching reply** opens the answer with its parent even when it’s deep in a conversation. An outside follow lets you search only that writer’s own posts. [Topics and places](docs/guide.html#places) groups network posts by name and keeps saved shortcuts private across paired devices. The app neither requests your location nor looks up addresses.
+
 ## Follow an outside writer
 
 **Profile → Share my posts** signs a separate [writer page](docs/protocol/protocol.md#writer-pages) on the original device. Select up to 20 current posts within 2 MiB. A page includes the writer’s key, name, bio and selected posts. It excludes replies, network history and contacts. Check each selection for identifying details. A compact link stores the page in its fragment and works before login. Larger selections use a file. Neither option uploads posts automatically.

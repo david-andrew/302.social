@@ -56,6 +56,7 @@ test('an outside follow includes the chosen author only and opens no conversatio
   const first = a.profilePosts(author.id)[0]
   await s.send({ type: 'reply', parent: first.id, text: 'I remember that boat.' }, neighbor)
   assert.equal(view(s).count(first), 0)
+  assert.equal(view(s).feed('Search', 'remember that boat').length, 0)
   await assert.rejects(s.message(author.id, 'Hello!'))
   await assert.rejects(s.send({ type: 'vote', parent: first.id, value: 1 }))
   await s.toggle('saved', first.id)

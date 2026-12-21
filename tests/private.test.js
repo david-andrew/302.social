@@ -7,6 +7,7 @@ import { startPairing, grantFor } from '../docs/protocol/pairing.js'
 import { conversationId, openMail } from '../docs/protocol/mail.js'
 import { publishAuthor } from '../docs/protocol/author.js'
 import { view } from '../docs/app/views.js'
+import { guideKey, replyContext } from '../docs/app/discovery.js'
 import { openSnapshot, snapshot } from '../docs/app/local.js'
 async function setup() {
   const s = await Session.sample()
@@ -61,6 +62,75 @@ test('unrelated preferences merge, changes converge and old receipts cannot undo
       merger(s.me, result.prefs, JSON.stringify({ ...JSON.parse(left), entries })),
     )
   assert.deepEqual(result.prefs.muted, new Set([second]))
+})
+test('saved topics and places sync privately by label, including slashes, accents and deletions', async () => {
+  const { s, secondary } = await setup()
+  const item = { kind: 'place', name: 'A / B 100% Café' }
+  const key = guideKey(item.kind, item.name)
+  assert.equal(key, guideKey('place', '  A /  b 100% Cafe\u0301 '))
+  assert.notEqual(key, guideKey('topic', item.name))
+  assert.notEqual(key, guideKey('place', 'A %2F B 100% Café'))
+  assert.ok(!key.includes('/'))
+  const before = s.net.tip
+  await s.changePreferences((prefs) => prefs.guides.set(key, item))
+  const raw = await exportPrivate(s.net, s.me, s.prefs, secondary.grant)
+  const saved = (await importPrivate(s.net, secondary, personal(), raw)).prefs
+  assert.deepEqual(saved.guides.get(key), item)
+  assert.equal(before, s.net.tip)
+  assert.ok(!JSON.stringify(await s.packet()).includes(item.name))
+  const updated = personal(saved)
+  updated.guides.delete(key)
+  versionChanges(saved, updated, secondary)
+  const removed = await exportPrivate(s.net, secondary, updated, s.user)
+  const result = (await importPrivate(s.net, s.me, s.prefs, removed)).prefs
+  assert.equal(result.guides.size, 0)
+  assert.equal((await importPrivate(s.net, s.me, result, raw)).prefs.guides.size, 0)
+  for (const value of [
+    { ...item, kind: 'topic' },
+    { ...item, extra: true },
+    { ...item, name: 'Wrong' },
+  ]) {
+    const invalid = JSON.stringify({
+      ...JSON.parse(raw),
+      entries: [['guides', key, value, 2, s.user]],
+    })
+    await assert.rejects(importPrivate(s.net, secondary, saved, invalid))
+  }
+})
+test('search finds only reachable visible replies and groups matching place labels within the network', async () => {
+  const s = await Session.sample()
+  const [result] = view(s).results('Network', 'picnic  area')
+  assert.equal(result.reply.body.text, 'Yes! Just a short walk upstream from the picnic area.')
+  const context = replyContext(view(s), result.post, result.reply.id)
+  assert.equal(context.parent.body.parent, result.post.id)
+  for (const [field, value] of [
+    ['hidden', context.parent.id],
+    ['muted', context.parent.author],
+    ['hidden', result.post.id],
+  ]) {
+    await s.toggle(field, value)
+    assert.deepEqual(view(s).results('Network', 'picnic area'), [])
+    await s.toggle(field, value)
+  }
+  await s.toggle('following', s.demo.keys[11].id)
+  assert.equal(view(s).results('Search', 'first ferry').length, 1)
+  assert.equal(view(s).guides.has(guideKey('topic', 'Transit')), false)
+  const first = await s.send({
+    type: 'post',
+    topic: 'coffee',
+    place: 'café   3',
+    text: 'Morning sunshine',
+  })
+  const second = await s.send({
+    type: 'post',
+    topic: ' Coffee ',
+    place: ' Café 3 ',
+    text: 'Evening concerts',
+  })
+  const group = view(s).guides.get(guideKey('place', 'Cafe\u0301 3'))
+  assert.deepEqual(new Set(group.posts.map((e) => e.id)), new Set([first.id, second.id]))
+  assert.equal(group.authors.size, 1)
+  assert.ok(view(s).guides.get(guideKey('topic', 'Coffee')).posts.length >= 3)
 })
 test('writer pages sync privately and unfollowing removes a saved edition on both devices', async () => {
   const { s, secondary } = await setup()

@@ -481,7 +481,7 @@ export class Session {
     const s = new Session(demo.me)
     s.demo = demo
     s.net = demo.net
-    s.prefs.following = new Set([1, 3, 6].map((i) => demo.keys[i].id))
+    s.prefs.following = new Set(demo.following)
     return s
   }
   static async create(name, password, address = '') {

@@ -50,6 +50,7 @@ import {
 } from './authors.js'
 import { network, networkCard, profile, report, cut } from './people.js'
 import { reviews } from './reviews.js'
+import { pathsReview } from './reach.js'
 import { linkUp, transfer } from './link.js'
 import { polls } from './polls.js'
 import { explore } from './explore.js'
@@ -98,6 +99,7 @@ const modalViews = {
   transfer,
   profile,
   reviews,
+  pathsReview,
   report,
   cut,
   write: compose,
@@ -213,6 +215,8 @@ class App {
           'placeCall',
           'profile',
           'reviews',
+          'pathsReview',
+          'cut',
           'post',
           'polls',
           'sharedList',
@@ -269,6 +273,7 @@ class App {
         'idea',
         'offer',
         'report',
+        'cut',
         'verify',
         'addDevice',
         'sendDevice',

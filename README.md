@@ -79,6 +79,8 @@ Each browser shows session counters in **Live sharing → Connection details**. 
 
 ## Check-ins and reports
 
+**My network → Explore your paths** shows who is nearby, how many people would remain in reach after the loss of any one direct link, and where an additional in-person meeting could help. Before you remove a link, block or unblock, a [local preview](docs/guide.html#paths) checks for remaining routes and changes to individual and group conversations. No proposed change goes on the network until you confirm.
+
 **My network → Check-ins and reports** lists new reports, old direct links and the reports you can withdraw. Open a profile to see [the paths and any common intermediary](docs/protocol/protocol.md#separate-paths-to-reporters). A direct link is one opportunity to check something in person. Separate paths can still lead to people acting together.
 
 The optional pause folds feed posts and message previews when one to four disjoint paths lead to unreviewed reports of the same kind. It starts off. You can open the post, see the full conversation or mark the current reports reviewed. Review receipts, 30-day reminder deferrals and this preference sync privately across paired devices. Reports, withdrawals and blocks are public. Withdrawing a report keeps blocks in place.

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import assert from 'node:assert/strict'
+import { readdir, readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { fixture } from './browser.mjs'
 import { tab, connect, transfer, phrase } from './flows.mjs'
+import { serve } from '../server.mjs'
 
 async function prepare(p) {
   await p.wait('Boolean(navigator.serviceWorker.controller)')
@@ -44,6 +46,9 @@ test('offline readiness notices a missing file and restores the public bundle wi
       ')()',
   )
   assert.ok(keys.includes('/guide.html') && keys.includes('/app/offline.js'))
+  for (const path of await readdir(new URL('../docs/', import.meta.url), { recursive: true })) {
+    if (path.endsWith('.js')) assert.ok(keys.includes('/' + path.replaceAll('\\', '/')), path)
+  }
   assert.ok(!keys.some((k) => k.includes('/v1/') || k.includes('.302backup')))
   await a.button('Check again')
   await a.has('Offline files are missing', 'dialog')
@@ -60,7 +65,47 @@ test('offline readiness notices a missing file and restores the public bundle wi
   await a.closeModal()
   await a.go('/guide.html#offline')
   await a.has('Get ready to go offline')
+  await a.go('/source.html')
+  const missing = await a.js(`(async () => {
+    const links = new Set([...document.querySelectorAll('main a[href]')]
+      .filter(link => link.origin === location.origin).map(link => link.href))
+    const missing = []
+    for (const url of links) {
+      const response = await fetch(url)
+      if (!response.ok || !(await response.text()).trim()) missing.push(url)
+    }
+    return missing
+  })()`)
+  assert.deepEqual(missing, [])
+  await a.click('a[href="vendor/jsQR-license.txt"]')
+  await a.has('Apache License')
   await a.clean()
+})
+
+test('the worker source stays readable offline without holding back an update after the last tab closes', async (t) => {
+  const worker = await readFile(new URL('../docs/sw.js', import.meta.url), 'utf8')
+  let version = '302-shell-10001'
+  const site = await fixture(t, (req, res) => {
+    if (req.url !== '/sw.js') return serve(req, res)
+    res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' })
+    res.end(worker.replace(/302-shell-\d+/, version))
+  })
+  const a = await tab(site)
+  await a.enroll('Linden')
+  await a.wait('Boolean(navigator.serviceWorker.controller)')
+  const source = 'fetch("/sw.js").then(response=>response.text())'
+  assert.ok((await a.js(source)).includes(version))
+  version = '302-shell-10002'
+  await a.js('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
+  await a.wait('navigator.serviceWorker.ready.then(reg=>reg.waiting?.state==="installed")')
+  assert.ok((await a.js(source)).includes('302-shell-10001'))
+  await a.close()
+  const b = await tab(site, { context: a.context })
+  await b.wait('Boolean(navigator.serviceWorker.controller)')
+  await b.wait('caches.keys().then(names=>!names.some(name=>name.startsWith("302-shell-10001@")))')
+  await disconnect(b)
+  assert.ok((await b.js(source)).includes(version))
+  await b.clean()
 })
 
 test('two offline browsers can still meet, compare the saved words and deliver a message', async (t) => {

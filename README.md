@@ -89,6 +89,12 @@ Turn on **Settings → Live sharing** to allow direct connections while you have
 
 Two browser-only clients exchange inventories and missing signed records. They share all public history. A server-backed client uses its chosen LLAP relay for public history. Two linked devices can separately opt into encrypted preference sync. To include keys for older conversations use a manual private update. The app caps parallel dials at four, live links at sixteen and checks a rotating set of direct contacts while online. There is no guarantee that every device receives every change. Locking a profile ends live sharing until the next unlock.
 
+### Confirm a live message arrived
+
+**Live sharing → Let senders know** is off by default on each browser-only device. It sends [a private confirmation](docs/protocol/protocol.md#optional-live-save-confirmations) to the actual signing device only after a new message from that connection has been verified and saved in IndexedDB. This works for direct and group messages, letters, photos and voice notes. The optional channel carries only the event ID. Viewing, playing and reading stay private.
+
+**Saved here** means the device has a copy. Select **Copy confirmed** or the group count to see which recipients' devices reported saving one. Count a person once across their devices. A peer can misreport, and a missing receipt is inconclusive. Other carriers, indirect transfers, older versions, an interruption or a busy connection can all deliver a message without a receipt. Each connection tracks up to 64 recent offers in each direction. The sender keeps confirmations for at most 256 messages in memory until the profile locks or live sharing is turned off. They never enter the log, backup or device sync.
+
 ### Voice and video
 
 Use [the call controls](docs/guide.html#calls) from an individual or group conversation with live sharing enabled. The caller picks one connected device per profile. Each pair establishes a direct connection and checks its current graph before joining. A control exchange binds the exact group to the call. The browser does not request a microphone or camera for incoming invitations. It attaches a local track to a peer only after local consent and a direct join for the same call. You can answer with voice, add or remove video, mute and continue writing while the call is active. The call bar stays visible when the panel closes. No call history is published.

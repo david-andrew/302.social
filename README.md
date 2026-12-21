@@ -187,6 +187,8 @@ Opening a personal feed, creating an identity, checking links and reading encryp
 
 ## Check or restore a backup
 
+Keep your site data if this browser cannot open its storage. **Try again** on the welcome page preserves an invitation in that tab. A locked tab reads the latest saved copy of the same profile when you unlock it. Before saving new credentials, the app tests that it can reopen the encrypted keys with the current browser. This check cannot recover a forgotten passphrase or predict a device failure.
+
 Use **Settings → Back up profile → Check a backup file** on the device that created the backup. This opens the file locally, checks its passphrase and signed events, then compares the signing history, preferences, saved pages and drafts without importing them. If everything matches, **Remember this check** saves a private reminder on this device. New signed changes, changed passphrase protection or updated private content make the reminder stale. A download alone never counts as a successful check.
 
 **Settings → Storage and backups** shows the size before local encryption and how many signed records a complete exchange would carry. The client warns at 80% of 24 MiB or 25,000 records. Additional encryption and file wrapping can make a transfer reach its limit sooner. Some browsers support [persistent storage](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist). The app requests permission only when you choose it. Keep an independent backup even if the browser agrees.

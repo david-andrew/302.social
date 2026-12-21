@@ -140,6 +140,8 @@ export async function scanFrom(a, b, selector) {
 }
 
 export async function connectRelay(a, b, relay) {
+  const links = () => [...relay.net.edges.values()].reduce((n, set) => n + set.size, 0)
+  const before = links()
   await a.button('Link up')
   await b.button('Link up')
   await a.js('document.querySelector(".myCodeLookup").open=true')
@@ -150,10 +152,11 @@ export async function connectRelay(a, b, relay) {
   await a.button('We’re together · Confirm')
   await b.button('Review')
   await b.has('Your turn to confirm')
-  assert.equal([...relay.net.edges.values()][0].size, 0)
+  assert.equal(links(), before)
   await b.button('We’re together · Confirm')
   await a.has('You’re linked!')
   await b.has('You’re linked!')
+  assert.equal(links(), before + 2)
   await a.closeModal()
   await b.closeModal()
 }

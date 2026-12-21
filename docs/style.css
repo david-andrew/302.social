@@ -1797,6 +1797,15 @@ p.postText {
   width: min(100%, 330px);
   margin: auto;
 }
+.meetingCodes canvas {
+  width: min(100%, 288px);
+}
+.meetingCodes {
+  gap: 12px;
+}
+.meetingCodes > small {
+  text-align: center;
+}
 .exchange .localSetup[open] .stack {
   margin-top: 12px;
 }

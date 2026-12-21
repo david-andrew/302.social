@@ -49,11 +49,19 @@ export async function tab(site, options = {}) {
     await button('Later in Settings')
     await wait('!document.querySelector("dialog[open]")')
   }
+  const offline = async () => {
+    if (
+      await js('document.querySelector("dialog[open]")?.innerText.includes("Use offline exchange")')
+    )
+      await button('Use offline exchange')
+  }
   const packet = async () => {
+    await offline()
     await wait('!!document.querySelector("dialog [name=mine]")?.value')
     return js('document.querySelector("dialog [name=mine]").value')
   }
   const accept = async (update) => {
+    await offline()
     await wait('!!document.querySelector("dialog details.localSetup")')
     await js('document.querySelector("dialog details.localSetup").open=true')
     await fill('theirs', update)
@@ -68,7 +76,7 @@ export async function tab(site, options = {}) {
     assert.deepEqual(site.errors, [])
     assert.equal(await js('document.querySelector(".toast.problem")?.textContent||""'), '')
   }
-  return { ...page, has, button, fill, enroll, packet, accept, ready, closeModal, clean }
+  return { ...page, has, button, fill, enroll, offline, packet, accept, ready, closeModal, clean }
 }
 export async function connect(a, b) {
   await a.button('Link up')

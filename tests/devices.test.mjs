@@ -44,6 +44,7 @@ test('the camera reads another tab’s actual QR and does not sign for its owner
       ')()',
   )
   await a.button('Link up')
+  await a.offline()
   await a.has('Is this who you met?', 'dialog')
   await a.has('Blair', 'dialog')
   assert.equal(await a.js('document.querySelectorAll(".done").length'), 0)

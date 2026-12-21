@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { verify, identity, encrypt } from '../protocol/events.js'
 import { id } from '../protocol/fields.js'
 import { Network, sync } from '../protocol/network.js'

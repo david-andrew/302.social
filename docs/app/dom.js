@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Dynamic content is always a text node. No profile, post or extension supplies markup.
 export function h(tag, attrs, ...children) {
   const node = document.createElement(tag)

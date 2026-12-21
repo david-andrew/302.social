@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { encode, decode, utf } from '../protocol/events.js'
 import { binary, id, matches, literal } from '../protocol/fields.js'
 import { maxBundleBytes, parseJson } from '../protocol/codec.js'

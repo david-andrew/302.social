@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Never infer an introduction from a subscription. Only the explicit author's
 // own top-level posts can cross into Following or a saved-post view.
 export function view(session) {

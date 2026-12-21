@@ -52,3 +52,9 @@ The browser tests start isolated, muted, headless profiles with fake camera inpu
 
 * The exact LLAP revision is in [revision.txt](docs/protocol/revision.txt). Maintainers can compare the files with a sibling clone using `scripts/llap.sh check` or copy a reviewed commit with `scripts/llap.sh update COMMIT`. Serving the site never requires this.
 * See the [design notes and research](docs/design.md), [library credits](docs/vendor/credits.txt) and [photo inventory](docs/art/sources.txt). Each inventory row lists an image ID under https://images.unsplash.com/photo-, its local name and width. The photos are illustrative and imply no endorsement. See the [Unsplash license](https://unsplash.com/license).
+
+## License
+
+Copyright © 2026 David Samson. The original 302.social app, tests and development tools use the [GNU Affero General Public License version 3 only](LICENSE), SPDX `AGPL-3.0-only`. This software comes without warranty to the extent permitted by law. Keep an accessible source offer for the version you serve. If you run a fork, update [Source & licenses](docs/source.html) to point to that version’s corresponding source.
+
+The embedded LLAP modules retain [MPL-2.0](docs/protocol/MPL-2.0.txt). The protocol specification and test vectors are [CC0-1.0](docs/protocol/CC0-1.0.txt). See [third-party credits](docs/vendor/credits.txt) and [sample photo sources](docs/art/sources.txt). The app license does not change rights in people’s posts or messages.

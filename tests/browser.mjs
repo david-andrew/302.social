@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Small browser fixture using Chromium's built-in test protocol. No packages, display or audio.
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'

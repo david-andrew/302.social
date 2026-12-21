@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { test } from 'node:test'
 import { join } from 'node:path'
 import { existsSync } from 'node:fs'

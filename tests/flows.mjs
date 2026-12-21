@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import assert from 'node:assert/strict'
 export const phrase = 'this phrase belongs to a throwaway test'
 const q = JSON.stringify

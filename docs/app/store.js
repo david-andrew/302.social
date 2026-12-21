@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Keep all device state in a single, atomically replaced IndexedDB record.
 // These names also let the original development client read its existing vault.
 const key = '302-v1'

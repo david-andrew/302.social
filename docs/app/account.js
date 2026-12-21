@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { Session } from './session.js'
 import { forget, lockAll } from './store.js'
 import { readBackup, maxBackupBytes } from './vault.js'
@@ -175,7 +176,7 @@ export function settings(a) {
     link('guide.html#safety', 'Privacy, device loss and passkeys'),
     link('guide.html#about', 'Why 302?'),
     link('protocol/protocol.md', 'Read the open protocol ↗'),
-    link('https://github.com/david-andrew/302.social', 'Source code ↗'),
+    link('source.html', 'Source & licenses'),
   )
 }
 export function edit(a) {

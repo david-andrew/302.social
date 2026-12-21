@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import {
   h,
   div,
@@ -244,6 +245,7 @@ class App {
         btn('Network polls', () => this.show('polls'), '', 'ChartNoAxesColumn'),
         h('a', { href: 'guide.html#about' }, icon('CircleHelp'), 'Why 302?'),
         btn('Settings', () => this.show('settings'), '', 'Settings2'),
+        h('a', { href: 'source.html' }, icon('FileText'), 'Source & licenses'),
       ),
     )
     const notices = []

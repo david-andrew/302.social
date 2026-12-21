@@ -1,9 +1,16 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-1'
+const version = '302-shell-2'
 const paths = [
   './',
   'index.html',
   'guide.html',
+  'source.html',
+  'AGPL-3.0-only.txt',
+  'protocol/MPL-2.0.txt',
+  'protocol/CC0-1.0.txt',
+  'protocol/revision.txt',
+  'vendor/credits.txt',
   'manifest.webmanifest',
   'style.css',
   'fonts/dm-sans.woff2',

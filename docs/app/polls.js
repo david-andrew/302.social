@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { extension } from '../protocol/extensions.js'
 import { id, matches, string } from '../protocol/fields.js'
 import {

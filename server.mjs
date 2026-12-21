@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // Optional loopback host for development and browser tests. Pages serves docs/ directly.
 import { createServer } from 'node:http'
 import { readFile, realpath } from 'node:fs/promises'

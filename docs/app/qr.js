@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 import { h, div, icon, fine, toast, errorText } from './dom.js'
 import { QrCode } from '../vendor/qrcodegen.js'
 

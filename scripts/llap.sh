@@ -1,0 +1,28 @@
+#!/bin/sh
+# Maintainer helper only. Serve docs/ as-is. Copy a reviewed commit, never a local working tree.
+set -eu
+cd "$(dirname "$0")/.."
+repo=${LLAP_DIR:-../llap}
+pinned=$(head -1 docs/protocol/revision.txt)
+case "${1:-check}" in
+  check) rev=$pinned;;
+  update) rev=$(git -C "$repo" rev-parse --verify "${2:?Pass a reviewed commit}^{commit}") ;;
+  *) echo 'Use check, or update with a reviewed commit' >&2; exit 2 ;;
+esac
+sync_file() {
+  target=docs/protocol/${1##*/}
+  git -C "$repo" cat-file -e "$rev:$1"
+  if [ "${mode}" = check ]; then
+    git -C "$repo" show "$rev:$1" | cmp - "$target"
+  else
+    git -C "$repo" show "$rev:$1" > "$target"
+  fi
+}
+mode=${1:-check}
+for name in codec fields events extensions history membership network transfer; do
+  sync_file "protocol/$name.js"
+done
+sync_file docs/protocol.md
+sync_file docs/vectors.json
+if [ "$mode" = update ]; then printf '%s\n' "$rev" > docs/protocol/revision.txt; fi
+printf 'LLAP %s\n' "$rev"

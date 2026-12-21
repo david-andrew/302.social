@@ -29,7 +29,11 @@ export async function serve(req, res) {
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname)
     const file = resolve(docs, '.' + path + (path.endsWith('/') ? 'index.html' : ''))
     const mime = types[extname(file)]
-    if (mime && file.startsWith(docs) && (await realpath(file)).startsWith((await realpath(docs)) + sep)) {
+    if (
+      mime &&
+      file.startsWith(docs) &&
+      (await realpath(file)).startsWith((await realpath(docs)) + sep)
+    ) {
       const data = await readFile(file)
       return res.writeHead(200, { 'Content-Type': mime, 'Content-Length': data.length }).end(data)
     }

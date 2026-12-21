@@ -158,10 +158,15 @@ export async function fixture(t, handler = serve, flags = [], timeoutMs = 12000)
       await writeFile(join(process.env.SNAPS, name + '.png'), Buffer.from(data, 'base64'))
     }
     const click = async (selector) => {
+      // For a wrapped inline link the middle of its bounding box can be a gap.
       const { x, y } = await wait(
-        '(()=>{const el=document.querySelector(' +
-          JSON.stringify(selector) +
-          '); if (!el || el.disabled) return false; el.scrollIntoView({block:"center",behavior:"instant"});const r=el.getBoundingClientRect(); return r.width>0 && {x:r.x+r.width/2,y:r.y+r.height/2}})()',
+        `(()=>{
+          const el = document.querySelector(${JSON.stringify(selector)})
+          if (!el || el.disabled) return false
+          el.scrollIntoView({block:"center",behavior:"instant"})
+          const r = [...el.getClientRects()].find(part => part.width && part.height)
+          return r && {x:r.x+r.width/2, y:r.y+r.height/2}
+        })()`,
       )
       for (const type of ['mousePressed', 'mouseReleased'])
         await send('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })

@@ -18,8 +18,14 @@ test('a first visit explains reach without signing in or running scripts', async
     assert.equal(await p.js('!!document.querySelector("#begin").offsetWidth'), scripts)
     assert.equal(await p.js('!!document.querySelector("a.trySample").offsetWidth'), true)
     assert.match(await p.js('document.querySelector("main").innerText'), /in person/)
+    const intro = await p.js('document.querySelector(".pitchCopy").innerText')
+    assert.match(intro, /for people/i)
+    assert.match(intro, /bot accounts aren’t allowed/i)
+    assert.match(intro, /who connects you/)
+    assert.match(intro, /no ads or infinite scroll/i)
     assert.equal(await p.js('document.images.length'), 0)
     if (!scripts) assert.match(await p.js('document.body.innerText'), /JavaScript/)
+    await p.js('document.fonts.ready.then(()=>true)')
     await p.snap(scripts ? 'front' : 'front-reader')
     for (const width of [960, 800, 720, 575, 520, 430, 393, 375, 360, 320]) {
       await p.size(width, 844)
@@ -51,6 +57,12 @@ test('a first visit explains reach without signing in or running scripts', async
     await p.snap('reach-off')
     await p.click('.exampleChoice')
     await p.wait(result + '.includes("either of them")')
+    await p.click('details:last-of-type summary')
+    const limits = await p.js('document.querySelector("details:last-of-type").innerText')
+    assert.match(limits, /hand an account to a bot/)
+    assert.match(limits, /report or block/)
+    await p.click('a[href="guide.html#reports"]')
+    await p.wait('location.hash==="#reports" && !!document.querySelector("#reports")')
     await p.close()
   }
   assert.equal(

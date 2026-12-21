@@ -92,6 +92,36 @@ test('offline readiness notices a missing file and restores the public bundle wi
   await a.clean()
 })
 
+test('a saved homepage explains an available update and keeps a signup in progress', async (t) => {
+  const worker = await readFile(new URL('../docs/sw.js', import.meta.url), 'utf8')
+  let version = '302-shell-10005'
+  const site = await fixture(t, (req, res) => {
+    if (req.url !== '/sw.js') return serve(req, res)
+    res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' })
+    res.end(worker.replace(/302-shell-\d+/, version))
+  })
+  const a = await tab(site)
+  await a.wait('Boolean(navigator.serviceWorker.controller)')
+  assert.equal(await a.js('!!document.querySelector(".updateHint")'), false)
+  await a.button('Create a profile')
+  await a.fill('name', 'Quinn')
+  version = '302-shell-10006'
+  await a.js('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
+  await a.has('A new version is ready', '.updateHint')
+  assert.equal(await a.js('document.querySelector("dialog[open] [name=name]").value'), 'Quinn')
+  await a.closeModal()
+  await a.has('close all 302.social tabs', 'main')
+  const b = await tab(site, { context: a.context })
+  await b.has('A new version is ready', '.updateHint')
+  await b.close()
+  await a.close()
+  const c = await tab(site, { context: a.context })
+  await c.wait('Boolean(navigator.serviceWorker.controller)')
+  await c.wait('caches.keys().then(names=>!names.some(name=>name.startsWith("302-shell-10005@")))')
+  assert.equal(await c.js('!!document.querySelector(".updateHint")'), false)
+  await c.clean()
+})
+
 test('the worker source stays readable offline without holding back an update after the last tab closes', async (t) => {
   const worker = await readFile(new URL('../docs/sw.js', import.meta.url), 'utf8')
   let version = '302-shell-10001'

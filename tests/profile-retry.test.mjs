@@ -31,7 +31,7 @@ test(
     assert.equal(await p.js('document.querySelector(".entry").hidden'), true)
     await p.snap('storage-unavailable')
     await p.button('Try again')
-    await p.has('An invitation to join friends')
+    await p.has('Group invitation')
     assert.equal(await p.js('location.hash'), '')
     assert.equal(await p.js('!!document.querySelector("main .storageProblem")'), false)
     assert.equal(traffic.length, 0)

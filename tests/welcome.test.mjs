@@ -19,10 +19,17 @@ test('a first visit explains reach without signing in or running scripts', async
     assert.equal(await p.js('!!document.querySelector("a.trySample").offsetWidth'), true)
     assert.match(await p.js('document.querySelector("main").innerText'), /in person/)
     const intro = await p.js('document.querySelector(".pitchCopy").innerText')
-    assert.match(intro, /for people/i)
-    assert.match(intro, /bot accounts aren’t allowed/i)
+    assert.match(intro, /for people only/i)
+    assert.match(intro, /rely on each other to keep bots out/i)
+    assert.match(intro, /chat with friends/i)
+    assert.match(intro, /long chain of people who’ve met/)
     assert.match(intro, /who connects you/)
     assert.match(intro, /no ads or infinite scroll/i)
+    // Leave the instructions for meeting to the point of use, even in the FAQs.
+    assert.doesNotMatch(
+      await p.js('document.querySelector("main").textContent'),
+      /scan|QR code|eight words|relay|both phones/i,
+    )
     assert.equal(await p.js('document.images.length'), 0)
     if (!scripts) assert.match(await p.js('document.body.innerText'), /JavaScript/)
     await p.js('document.fonts.ready.then(()=>true)')
@@ -35,6 +42,12 @@ test('a first visit explains reach without signing in or running scripts', async
         'overflow at ' + width,
       )
       if (scripts) {
+        assert.ok(
+          (await p.js(
+            'document.querySelector(".haveInvitation").getBoundingClientRect().bottom',
+          )) <= 720,
+          'invite visible on the first screen at ' + width,
+        )
         assert.equal(
           await p.js(
             '[...document.querySelectorAll(".entry button")].every(b=>b.getBoundingClientRect().height>=44)',
@@ -59,9 +72,10 @@ test('a first visit explains reach without signing in or running scripts', async
     await p.wait(result + '.includes("either of them")')
     await p.click('details:last-of-type summary')
     const limits = await p.js('document.querySelector("details:last-of-type").innerText')
+    assert.match(limits, /Bot accounts aren’t allowed/)
     assert.match(limits, /hand an account to a bot/)
     assert.match(limits, /report or block/)
-    await p.click('a[href="guide.html#reports"]')
+    await p.click('details:last-of-type a[href="guide.html#reports"]')
     await p.wait('location.hash==="#reports" && !!document.querySelector("#reports")')
     await p.close()
   }

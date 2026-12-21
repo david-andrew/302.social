@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https: wss:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f8f9f6">
-  <meta name="description" content="A social network for people. Link up in person, chat with friends and see who connects you. No bot accounts allowed. No ads or infinite scroll.">
-  <title>302.social · A social network you build in person</title>
+  <meta name="description" content="A social network that starts in person. Share posts, chat with friends and see who connects you to someone new. No ads or infinite scroll.">
+  <title>302.social · A social network that starts in person</title>
   <link rel="icon" href="art/icon.svg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
@@ -29,13 +29,13 @@
     </nav>
   </div></header>
   <main id="main" tabindex="-1">
-    <h1>A social network you build in person.</h1>
+    <h1>A social network that starts in person.</h1>
     <div class="intro">
       <div class="pitchCopy">
-        <p>Ever made a friend in the comments? That’s the part of the internet we want back.</p>
-        <p class="accountRule">302.social is for people. Bot accounts aren’t allowed.</p>
-        <p>Link up with a friend in person. Their friends become part of your network too. Only people in your network can message you, and you can see who connects you.</p>
-        <p>Share a post, trade replies, chat in a group or call a friend. The site is <a href="source.html">open&nbsp;source</a>, with no ads or infinite scroll.</p>
+        <p>Share posts, chat with friends and get to know people through them.</p>
+        <p>Only people in your network can message you. You can see who connects you, whether it’s one friend or a long chain of people who’ve met.</p>
+        <p class="accountRule">Accounts are for people only. We rely on each other to keep bots out.</p>
+        <p><a href="source.html">Open source</a>. No ads or infinite scroll.</p>
       </div>
       <div class="entry" hidden>
         <button class="primary" type="button" id="begin">Create a profile</button>
@@ -47,34 +47,34 @@
       <h2 id="infoTitle">Before you join</h2>
       <p>302.social is in early testing. <a href="guide.html#group">Try it with a couple of friends.</a></p>
       <details>
-        <summary>How far can a link reach?</summary>
-        <p>When you meet, <a href="guide.html#links">scan a code or find each other by words</a>. Compare eight words and both confirm. That’s one link.</p>
-        <p>There’s no limit on the number of links between you. Try adding or removing one in this example.</p>
+        <summary>Who can message me?</summary>
+        <p>You and a friend each confirm you’ve met. That joins your networks. Anyone connected to you this way can message you, even someone you haven’t met. There’s no limit on how many people can be in between.</p>
         <figure class="linkExample">
           <div class="connectionSketch" aria-hidden="true">
             <span>You</span><i class="between"></i><span class="far">Sam</span><i class="far"></i><span class="far">Nina</span>
           </div>
           <figcaption>
-            <label class="exampleChoice"><input type="checkbox" id="sampleLink" checked aria-describedby="exampleResult">You’ve met Sam</label>
+            <label class="exampleChoice"><input type="checkbox" id="sampleLink" checked aria-describedby="exampleResult">You and Sam confirmed you’ve met</label>
             <p id="exampleResult" aria-live="polite">
-              <span class="linkOn">Sam and Nina have met. Because you’re linked to Sam, either of them can message you.</span>
-              <span class="linkOff">Sam and Nina can still message each other. Neither can message you because there’s no path to you.</span>
+              <span class="linkOn">Sam and Nina have also confirmed they’ve met. Now either of them can message you. Try unchecking the box.</span>
+              <span class="linkOff">Sam and Nina can still message each other. Neither can message you.</span>
             </p>
           </figcaption>
         </figure>
-        <p>You can block someone to stop messages. You can also <a href="guide.html#writers">follow public posts</a> outside your network. Following someone doesn’t let them message you.</p>
+        <p>You can <a href="guide.html#reports">block someone</a> to stop messages. You can also <a href="guide.html#writers">follow public posts</a> outside your network. Following someone doesn’t let them message you.</p>
       </details>
       <details>
         <summary>What can other people see?</summary>
-        <p>Messages, group chats and calls are encrypted. Anyone with a copy of the network can see public posts, links, reports, blocks and who messaged whom. <a href="guide.html#safety">Read about privacy.</a></p>
+        <p>Messages, group chats and calls are encrypted. Anyone with a copy of the network can see public posts, who met whom, reports, blocks and who messaged whom. <a href="guide.html#safety">Read about privacy.</a></p>
       </details>
       <details>
-        <summary>Do I need to run a server?</summary>
-        <p>If a friend sent you an invitation, all you need is a browser. One volunteer can <a href="host.html">host the group</a> so friends can pick up messages later. Without a host you can <a href="guide.html#live">connect while you’re both online</a> or exchange files.</p>
+        <summary>What do I need to get started?</summary>
+        <p>A browser and a friend. If you have a group invitation, <a href="guide.html#join">use it first</a>. Then <a href="guide.html#links">link up in person</a>.</p>
+        <p>One person can <a href="host.html">host the group</a> so friends can pick up messages later. Without a host you can <a href="guide.html#live">chat while you’re both online</a> or exchange files.</p>
       </details>
       <details>
         <summary>Can a bot still get in?</summary>
-        <p>Yes. A link records two people saying they met. Someone can be fooled, lie or hand an account to a bot. You can see who linked to an account and <a href="guide.html#links">check a link again</a>. You can also <a href="guide.html#reports">report or block</a> someone.</p>
+        <p>Yes. Bot accounts aren’t allowed, but a link only records two people saying they met. Someone can be fooled, lie or hand an account to a bot. You can see who linked to an account and <a href="guide.html#links">check a link again</a>. You can also <a href="guide.html#reports">report or block</a> someone.</p>
       </details>
     </section>
   </main>

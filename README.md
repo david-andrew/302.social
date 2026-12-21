@@ -1,6 +1,6 @@
 # 302.social
 
-**A social network you build in person.**
+**A social network that starts in person.**
 
 Inspired by [Internet Friends, xkcd #3338](https://xkcd.com/3338/).
 

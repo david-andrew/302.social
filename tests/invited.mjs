@@ -56,7 +56,7 @@ async function setup(t, settings = {}, pages) {
 }
 async function open(p, url) {
   await p.send('Page.navigate', { url })
-  await p.has('An invitation to join friends')
+  await p.has('Group invitation')
   assert.equal(await p.js('location.hash'), '')
 }
 async function create(p, url, name) {
@@ -66,11 +66,11 @@ async function create(p, url, name) {
   await p.fill('password', phrase)
   await p.click('[name=consent]')
   await p.button('Create profile')
-  await p.has('Join your friends?', 'dialog')
+  await p.has('Join this group?', 'dialog')
 }
 async function confirm(p, fresh = true) {
   await p.click('[name=agree]')
-  await p.button('Join this service')
+  await p.button('Join this group')
   if (fresh) await p.button('Later in Settings')
   await p.wait('!document.querySelector("dialog[open]")')
   await p.ready()

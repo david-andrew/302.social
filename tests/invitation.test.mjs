@@ -46,7 +46,7 @@ test(
     const a = await tab(site, phone)
     await create(a, url, 'Robin')
     await a.snap('join-service')
-    await a.button('Join this service')
+    await a.button('Join this group')
     assert.equal(traffic.length, 0)
     assert.equal(setupInfo.r.net.events.size, 0)
     await confirm(a)
@@ -58,7 +58,8 @@ test(
     const b = await tab(site, phone)
     const count = traffic.filter((item) => item.method === 'POST').length
     await open(b, friend)
-    await b.has('Bot accounts aren’t allowed', '.pitchCopy')
+    await b.has('Accounts are for people only', '.pitchCopy')
+    await b.has('link up in person', '.incomingMeeting')
     assert.doesNotMatch(
       await b.js('document.querySelector(".pitchCopy").innerText'),
       /who connects you/,
@@ -68,6 +69,8 @@ test(
     await b.has('who connects you', '.pitchCopy')
     assert.equal(traffic.filter((item) => item.method === 'POST').length, count)
     await create(b, friend, 'Alex')
+    await b.has('This won’t add you to a chat', 'dialog')
+    await b.has('who messaged whom', 'dialog')
     await confirm(b)
     await b.button('Messages')
     await b.has('No conversations yet', 'main')
@@ -128,7 +131,7 @@ test(
     const a = await tab(site)
     await a.enroll('Casey')
     await a.js('location.hash=' + JSON.stringify(new URL(url).hash))
-    await a.has('Join your friends?', 'dialog')
+    await a.has('Join this group?', 'dialog')
     await confirm(a, false)
     assert.equal(r.net.people.size, 1)
     const b = await tab(site)
@@ -170,7 +173,7 @@ test(
         ')()',
     )
     await original.click('[name=agree]')
-    await original.button('Join this service')
+    await original.button('Join this group')
     await original.has('Your profile is saved in this browser', 'dialog')
     assert.equal(r.net.events.size, 1)
     const before = r.net.tip
@@ -185,7 +188,7 @@ test(
     await open(later, url)
     await later.fill('password', phrase)
     await later.button('Unlock')
-    await later.has('Join your friends?', 'dialog')
+    await later.has('Join this group?', 'dialog')
     await confirm(later, false)
     await later.has('Invite your first friend', 'main')
     assert.equal(r.net.tip, before)
@@ -220,7 +223,7 @@ test(
         ')()',
     )
     await first.click('[name=agree]')
-    await first.button('Join this service')
+    await first.button('Join this group')
     await first.has('Your profile is saved in this browser', 'dialog')
     assert.equal(service.r.net.people.size, 0)
     await first.close()
@@ -229,7 +232,7 @@ test(
     const later = await tab(site, { ...phone, context: first.context })
     await later.fill('password', phrase)
     await later.button('Unlock')
-    await later.has('Finish joining your friends?', 'main')
+    await later.has('Finish joining this group?', 'main')
     await later.button('Review signup')
     await later.has(base, 'dialog')
     await later.snap('resume-signup')

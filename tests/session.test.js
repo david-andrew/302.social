@@ -65,3 +65,33 @@ test('an outside follow includes the chosen author only and opens no conversatio
   assert.equal(view(s).feed('Saved').length, 0)
   assert.equal(view(s).profilePosts(author.id).length, 0)
 })
+
+test('a copy being restored never signs, cannot skip a last-minute change and stays locked on conflict', async () => {
+  const s = await Session.sample()
+  const [owner, friend] = s.demo.keys
+  const post = (text) => ({ type: 'post', text, topic: '', place: '' })
+  const before = s.signingHead
+  s.prefs.recovery.set('restoring', before)
+  const peer = s.net.copy()
+  await peer.ingest(await peer.make(owner, post('Recovered')))
+  assert.throws(() => s.packet(), /restoring/)
+  await assert.rejects(s.send(post('Paused')), /restoring/)
+  await assert.rejects(s.privateUpdate(friend.id), /restoring/)
+  await assert.rejects(s.merge({ net: peer, sender: friend.id }), /Open the update/)
+  const stranger = await Session.sample()
+  await assert.rejects(
+    s.merge({ net: stranger.net, sender: stranger.user }, undefined, true),
+    /contact/,
+  )
+  assert.equal(s.signingHead, before)
+  const other = s.net.copy()
+  await s.merge({ net: peer, sender: friend.id }, undefined, true)
+  assert.equal(s.prefs.recovery.get('comparison'), 'newer')
+  await assert.rejects(s.finishRestore(before), /Review/)
+  assert.equal(s.frozen, true)
+  await other.ingest(await other.make(owner, post('Separate history')))
+  await s.merge({ net: other, sender: friend.id }, undefined, true)
+  assert.ok(s.net.forks.has(owner.id))
+  await assert.rejects(s.finishRestore(s.signingHead), /resume signing/)
+  assert.equal(s.frozen, true)
+})

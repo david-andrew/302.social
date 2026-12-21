@@ -19,6 +19,7 @@ import {
   errorText,
 } from './dom.js'
 import { Session } from './session.js'
+import { recovery, checkBackup } from './recovery.js'
 import { stored } from './store.js'
 import { Live } from './live.js'
 import { Calls } from './calls.js'
@@ -67,6 +68,8 @@ const nav = [
 ]
 const root = document.getElementById('app')
 const modalViews = {
+  recovery,
+  checkBackup,
   writer,
   writerSource,
   writerReady,
@@ -266,11 +269,18 @@ class App {
         'addDevice',
         'sendDevice',
         'newGroup',
+        'transfer',
+        'shareWriter',
+        'receiveDevice',
         'addEntry',
         'makeList',
         'listAction',
       ].includes(kind)
     ) {
+      if (this.s.restoring) {
+        if (this.modal?.kind !== 'recovery') this.show('recovery')
+        return
+      }
       toast('This device can’t sign new changes. Check Settings → Devices.', true)
       return
     }
@@ -380,7 +390,17 @@ class App {
       ),
     )
     const notices = []
-    if (s.frozen)
+    if (s.restoring)
+      notices.push(
+        btn(
+          [strong('Backup · Read-only'), 'Finish restoring ↗'],
+          () => this.show('recovery'),
+          'syncLink restoreLink',
+          'History',
+          { 'aria-label': 'Finish restoring' },
+        ),
+      )
+    else if (s.frozen)
       notices.push(
         h(
           'p',
@@ -403,7 +423,7 @@ class App {
           'Radio',
         ),
       )
-    else if (s.browser)
+    else if (s.browser && !s.frozen)
       notices.push(
         btn(
           [h('span', null, 'Saved in this browser'), 'Exchange updates ↗'],
@@ -467,7 +487,8 @@ function open(s, fresh = false) {
   const offer = () => {
     if (page && !s.closed && current?.s === s) current.show('writer', { page })
   }
-  if (fresh) current.show('backup', { fresh: true, dispose: () => queueMicrotask(offer) })
+  if (s.restoring) current.show('recovery', { dispose: () => queueMicrotask(offer) })
+  else if (fresh) current.show('backup', { fresh: true, dispose: () => queueMicrotask(offer) })
   else offer()
 }
 function welcome() {

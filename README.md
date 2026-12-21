@@ -89,6 +89,12 @@ The HTML sample feed includes topics, full-size photos and nested discussions. T
 
 Opening a personal feed, creating an identity, checking links and reading encrypted messages require local code. GitHub Pages has no access to your keys or personal feed. With scripting on, a service worker stores only a fixed set of interface files and sample art. Close all site tabs and reopen to activate a new release.
 
+## Check or restore a backup
+
+Use **Settings → Back up profile → Check a backup file** on the device that created the backup. This opens the file locally, checks its passphrase and signed events, then compares that device’s signing history without importing it. Matching signed changes say nothing about the freshness of drafts or private settings.
+
+On a replacement device, **I have a profile → Restore from a backup** starts read-only. Choose **Check with a contact** to import a recent signed update from another trusted device or a linked contact. [Compare the latest actions](docs/protocol/protocol.md#restoring-a-signing-key) and confirm the old copy is out of use before resuming publication. A peer can have stale or incomplete information. Revocations and conflicting histories can leave a restore read-only. Restoring does not disable a stolen key. A stolen original calls for a fresh profile and fresh links. Live sharing and private sync stay off during recovery.
+
 ## One profile on multiple devices
 
 Choose **I have a profile → Link this device** on the new device and **Settings → Devices → Add device** on the original. Compare each set of eight words before confirming. The new device generates its own keys. The original authorizes them and retains authority over profile changes, blocks, link cuts, account proofs and device management. Keep a current backup of the original. [See the steps and recovery guidance](docs/guide.html#devices).

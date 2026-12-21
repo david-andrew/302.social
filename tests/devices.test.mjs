@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
-import { tab, phrase } from './flows.mjs'
+import { tab, phrase, connect, transfer } from './flows.mjs'
 import { serve } from '../server.mjs'
 import { challenge } from '../docs/protocol/membership.js'
 
@@ -56,14 +56,7 @@ test('the camera reads another tab’s actual QR and does not sign for its owner
   await a.clean()
 })
 
-test('a backup restores network data, never exports a passkey and contains no post text', async (t) => {
-  const site = await fixture(t)
-  const a = await tab(site)
-  await a.enroll('Mira')
-  await a.button('New post')
-  await a.fill('text', 'My first post is in this backup.')
-  await a.button('Post')
-  await a.has('My first post')
+async function saveBackup(site, a) {
   await site.call('Browser.setDownloadBehavior', {
     behavior: 'allow',
     downloadPath: site.profile,
@@ -78,6 +71,25 @@ test('a backup restores network data, never exports a passkey and contains no po
   const file = join(site.profile, metadata?.params?.suggestedFilename ?? 'missing')
   for (let n = 0; n < 100 && !existsSync(file); n++)
     await new Promise((resolve) => setTimeout(resolve, 25))
+  return file
+}
+async function openFile(b, file) {
+  const { root } = await b.send('DOM.getDocument')
+  const { nodeId } = await b.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: 'dialog[open] input[type=file]',
+  })
+  await b.send('DOM.setFileInputFiles', { nodeId, files: [file] })
+}
+test('a backup restores network data, never exports a passkey and contains no post text', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site)
+  await a.enroll('Mira')
+  await a.button('New post')
+  await a.fill('text', 'My first post is in this backup.')
+  await a.button('Post')
+  await a.has('My first post')
+  const file = await saveBackup(site, a)
   const backup = await readFile(file, 'utf8')
   assert.ok(!backup.includes('My first post'))
   assert.ok(
@@ -85,12 +97,7 @@ test('a backup restores network data, never exports a passkey and contains no po
   )
   const b = await tab(site)
   await b.button('Start my network')
-  const { root } = await b.send('DOM.getDocument')
-  const { nodeId } = await b.send('DOM.querySelector', {
-    nodeId: root.nodeId,
-    selector: 'input[type=file]',
-  })
-  await b.send('DOM.setFileInputFiles', { nodeId, files: [file] })
+  await openFile(b, file)
   await b.has('Restore your profile', 'dialog')
   await b.fill('password', phrase)
   await b.button('Unlock')
@@ -183,3 +190,74 @@ test(
     await b.clean()
   },
 )
+
+test('a verified stale backup stays read-only until reviewed, then continues from a contact’s newer history', async (t) => {
+  const site = await fixture(t)
+  const original = await tab(site),
+    friend = await tab(site),
+    copy = await tab(site)
+  await original.enroll('Sky')
+  await friend.enroll('Parker')
+  await connect(original, friend)
+  const file = await saveBackup(site, original)
+  async function check(message) {
+    await original.button('Account and settings')
+    await original.button('Back up profile')
+    await original.button('Check a backup file')
+    await openFile(original, file)
+    await original.fill('filePassword', phrase)
+    await original.button('Check file')
+    await original.has(message, 'dialog')
+    await original.closeModal()
+  }
+  await check('includes the latest signed change')
+  async function publish(p, text) {
+    await p.button('New post')
+    await p.fill('text', text)
+    await p.button('Post')
+    await p.has(text, 'main')
+  }
+  await publish(original, 'After the backup')
+  await check('missing newer changes')
+  await transfer(original, friend)
+  await original.button('Account and settings')
+  await original.button('Lock this device')
+  await original.has('Welcome back')
+  await copy.button('I have a profile')
+  await openFile(copy, file)
+  await copy.fill('password', phrase)
+  await copy.button('Unlock')
+  await copy.has('Finish restoring', 'dialog')
+  await copy.button('Stay read-only')
+  await copy.has('Backup · Read-only', 'main')
+  await copy.button('New post')
+  await copy.has('Finish restoring', 'dialog')
+  await copy.button('Resume using this profile')
+  assert.equal(await copy.js('document.querySelector("[name=retired]").validity.valid'), false)
+  await copy.button('Check with a contact')
+  await friend.button('Account and settings')
+  await friend.button('Exchange updates')
+  await copy.fill('update', await friend.packet())
+  await friend.closeModal()
+  await copy.button('Check and add changes')
+  await copy.has('newer changes from your device', 'dialog')
+  await copy.has('After the backup', 'dialog')
+  await copy.size(375, 812)
+  await copy.snap('recovery')
+  await copy.button('Stay read-only')
+  await copy.go()
+  await copy.has('Welcome back')
+  await copy.fill('password', phrase)
+  await copy.button('Unlock')
+  await copy.has('Checked with Parker', 'dialog')
+  await copy.click('[name=retired]')
+  await copy.button('Resume using this profile')
+  await copy.has('Ready to publish')
+  await copy.size(1250, 870)
+  await publish(copy, 'Back up and running')
+  await transfer(copy, friend)
+  await friend.has('After the backup', 'main')
+  await friend.has('Back up and running', 'main')
+  await friend.clean()
+  await copy.clean()
+})

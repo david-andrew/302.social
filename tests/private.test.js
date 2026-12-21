@@ -5,6 +5,9 @@ import { Session } from '../docs/app/session.js'
 import { personal, versionChanges, exportPrivate, importPrivate } from '../docs/app/device-state.js'
 import { startPairing, grantFor } from '../docs/protocol/pairing.js'
 import { conversationId, openMail } from '../docs/protocol/mail.js'
+import { publishAuthor } from '../docs/protocol/author.js'
+import { view } from '../docs/app/views.js'
+import { openSnapshot, snapshot } from '../docs/app/local.js'
 async function setup() {
   const s = await Session.sample()
   const pending = await startPairing()
@@ -56,6 +59,61 @@ test('unrelated preferences merge, changes converge and old receipts cannot undo
       merger(s.me, result.prefs, JSON.stringify({ ...JSON.parse(left), entries })),
     )
   assert.deepEqual(result.prefs.muted, new Set([second]))
+})
+test('writer pages sync privately and unfollowing removes a saved edition on both devices', async () => {
+  const { s, secondary } = await setup()
+  const writer = await Session.sample()
+  const post = await writer.send({
+    type: 'post',
+    text: 'Lanterns by the river',
+    topic: 'Art',
+    place: 'North',
+  })
+  const page = await publishAuthor(writer.net, writer.me, [post.id])
+  const id = page.author
+  const url = 'https://example.org/writer.json'
+  const before = s.net.events.size
+  await s.saveAuthor(page, url)
+  assert.equal(view(s).feed('Network', 'Lanterns').length, 0)
+  assert.equal(view(s).feed('Following', 'Lanterns')[0].id, page.posts[0].id)
+  assert.equal(s.net.events.size, before)
+  assert.equal(s.net.people.has(id), false)
+  assert.equal(s.canTalk(id), false)
+  assert.equal(JSON.stringify(await s.packet()).includes(id), false)
+  const local = await snapshot(s.me, s.net, s.state())
+  const restored = await openSnapshot(s.me, local)
+  assert.deepEqual(restored.state.cards, [[id, page]])
+  assert.deepEqual(restored.state.sources, [[id, url]])
+  const left = await exportPrivate(s.net, s.me, s.prefs, secondary.grant)
+  assert.ok(!left.includes(url))
+  const merge = (prefs, data) => importPrivate(s.net, secondary, prefs, data)
+  const remote = (await merge(personal(), left)).prefs
+  assert.deepEqual(remote.cards.get(id), page)
+  assert.equal(remote.sources.size, 0)
+  assert.equal((await merge(remote, left)).changes, 0)
+  await assert.rejects(merge(personal(), left.replace('Lanterns', 'Flags')))
+  await assert.rejects(
+    openSnapshot(
+      s.me,
+      await snapshot(s.me, s.net, {
+        ...s.state(),
+        cards: [[id, { ...page, posts: [] }]],
+      }),
+    ),
+  )
+  const second = await publishAuthor(writer.net, writer.me, [], page.issued + 1)
+  await s.saveAuthor(second, url, true)
+  await assert.rejects(s.saveAuthor(page, url, true), /newer/)
+  assert.equal(view(s).feed('Following', 'Lanterns').length, 0)
+  await s.toggle('following', id)
+  assert.equal(s.person(id), undefined)
+  assert.equal(s.prefs.sources.has(id), false)
+  const edited = await exportPrivate(s.net, s.me, s.prefs, secondary.grant)
+  const after = (await merge(remote, edited)).prefs
+  assert.equal(after.cards.has(id), false)
+  assert.equal(after.following.has(id), false)
+  assert.equal((await merge(after, left)).changes, 0)
+  await assert.rejects(s.saveAuthor(second, url, true), /changed/)
 })
 test('older content keys are optional, per message, and distinct from account credentials', async () => {
   const s = await Session.sample()

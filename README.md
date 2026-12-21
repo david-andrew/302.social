@@ -31,6 +31,12 @@ Alternatively run `node server.mjs` using Node 24.12 or later. Use HTTPS for oth
 5. For a server-backed group, choose **Optional shared relay** when creating the profile. This posts the whole public record to a server you choose. Use a trusted HTTPS LLAP origin. With the two repositories side by side, `node server.mjs --relay` can host a local development relay on the same origin. Enter its loopback URL explicitly. The optional server uses SQLite in `data/relay.sqlite` or `DB`. It’s for local tests.
 6. To try another app, use **Settings → Verify for another app** with the [one-time verification example](https://github.com/david-andrew/llap/blob/main/examples/check.js). Only answer requests you started on the original site.
 
+## Follow an outside writer
+
+**Profile → Share my posts** signs a separate [writer page](docs/protocol/protocol.md#writer-pages) on the original device. Select up to 20 current posts within 2 MiB. A page includes the writer’s key, name, bio and selected posts. It excludes replies, network history and contacts. Check each selection for identifying details. A compact link stores the page in its fragment and works before login. Larger selections use a file. Neither option uploads posts automatically.
+
+For a changing feed, serve the downloaded `writer.json` over HTTPS at a stable address with CORS enabled for readers. Use **Following → Open a writer page** to approve that host, then **Check for updates** to request fresh editions. The client omits credentials and referrers, refuses redirects and rejects key changes or rollbacks. The server still sees a request from the device and may withhold a newer edition. A first-time reader needs a trusted source for the public key. Signed copies can sync privately between paired devices. External addresses remain local.
+
 ## Conversations
 
 Use **Messages** for both direct conversations and groups of up to eight people. Switch between a short message and a letter with a subject as you type. Each exact group has a distinct draft, reply history and local reading position. The draft is encrypted in the profile after a short pause or when leaving the conversation. Read flags stay within your devices. New messages use [LLAP encrypted mail](docs/protocol/protocol.md#message-protection). The group name, text, subject and reply reference are inside the envelope. Message addresses, recipient keys, sender, timestamp and approximate length travel with public history. Either participant can save a copy. There is no forward secrecy.

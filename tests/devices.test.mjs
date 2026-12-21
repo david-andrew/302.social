@@ -236,3 +236,67 @@ test('a verified stale backup stays read-only until reviewed, then continues fro
   await friend.clean()
   await copy.clean()
 })
+
+test('storage distinguishes a download, an actual backup check and newer private changes', async (t) => {
+  const site = await fixture(t),
+    a = await tab(site)
+  await a.size(360, 800)
+  await a.enroll('Sky')
+  await a.button('What’s on your mind?')
+  await a.fill('text', 'A note for later')
+  await a.button('Post')
+  await a.has('A note for later', 'main')
+  const file = await saveBackup(site, a)
+  await a.js(`globalThis.askCount=0;
+   Object.defineProperties(navigator.storage,{
+     persisted:{value:async()=>false, configurable:true},
+     persist:{value:async()=>{askCount++;return false}, configurable:true}
+   })`)
+  const settings = async () => {
+    await a.button('Account and settings')
+    await a.button('Storage and backups')
+  }
+  const inspect = async () => {
+    await a.button('Check a backup file')
+    await openFile(a, file)
+    await a.fill('filePassword', phrase)
+    await a.button('Check file')
+    await a.has('Backup checked', 'dialog')
+  }
+  await settings()
+  await a.has('No backup check remembered', 'dialog')
+  assert.equal(await a.js('document.querySelectorAll("dialog meter").length'), 2)
+  await a.has('Ask browser to keep data', 'dialog')
+  assert.equal(await a.js('askCount'), 0)
+  await a.snap('storage-mobile')
+  await a.button('Ask browser to keep data')
+  await a.has('didn’t confirm persistent storage', 'dialog')
+  assert.equal(await a.js('askCount'), 1)
+  await inspect()
+  await a.button('Remember this check')
+  await a.has('Check remembered on this device', 'dialog')
+  await a.closeModal()
+  await a.button('Account and settings')
+  await a.button('Lock this device')
+  await a.has('Welcome back')
+  await a.fill('password', phrase)
+  await a.button('Unlock')
+  await a.ready()
+  await settings()
+  await a.has('No changes detected here', 'dialog')
+  await a.closeModal()
+  await a.click('main [data-action=bookmark]')
+  await a.wait(
+    'document.querySelector("main [data-action=bookmark]")?.getAttribute("aria-pressed")==="true"',
+  )
+  await settings()
+  await a.has('Your private data changed', 'dialog')
+  await inspect()
+  await a.has('Private data differs in saved posts', 'dialog')
+  assert.equal(
+    await a.js('document.querySelector("dialog").innerText.includes("Remember this check")'),
+    false,
+  )
+  await a.closeModal()
+  await a.clean()
+})

@@ -113,7 +113,9 @@ Opening a personal feed, creating an identity, checking links and reading encryp
 
 ## Check or restore a backup
 
-Use **Settings → Back up profile → Check a backup file** on the device that created the backup. This opens the file locally, checks its passphrase and signed events, then compares that device’s signing history without importing it. Matching signed changes say nothing about the freshness of drafts or private settings.
+Use **Settings → Back up profile → Check a backup file** on the device that created the backup. This opens the file locally, checks its passphrase and signed events, then compares the signing history, preferences, saved pages and drafts without importing them. If everything matches, **Remember this check** saves a private reminder on this device. New signed changes, changed passphrase protection or updated private content make the reminder stale. A download alone never counts as a successful check.
+
+**Settings → Storage and backups** shows the size before local encryption and how many signed records a complete exchange would carry. The client warns at 80% of 24 MiB or 25,000 records. Additional encryption and file wrapping can make a transfer reach its limit sooner. Some browsers support [persistent storage](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist). The app requests permission only when you choose it. Keep an independent backup even if the browser agrees.
 
 On a replacement device, **I have a profile → Restore from a backup** starts read-only. Choose **Check with a contact** to import a recent signed update from another trusted device or a linked contact. [Compare the latest actions](docs/protocol/protocol.md#restoring-a-signing-key) and confirm the old copy is out of use before resuming publication. A peer can have stale or incomplete information. Revocations and conflicting histories can leave a restore read-only. Restoring does not disable a stolen key. A stolen original calls for a fresh profile and fresh links. Live sharing and private sync stay off during recovery.
 

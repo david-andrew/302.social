@@ -123,12 +123,25 @@ test(
     )
     await b.closeModal()
     await connectRelay(a, b, setupInfo.r)
+    await a.button('Message')
+    await a.fill('text', 'Before the pause')
+    await a.button('Send message')
+    await a.has('Before the pause', '.bubbles')
+    await b.wait('document.querySelector("nav [data-unread]")?.dataset.unread==="1"')
     await a.clean()
     await b.close()
-    await setupInfo.restart()
-    await a.wait('!!document.querySelector("main .contactList")', 12000)
-    await a.button('Message')
     await a.fill('text', 'Testing an invitation only room')
+    await setupInfo.restart()
+    await a.has('Messages paused', 'dialog')
+    assert.ok(
+      !(await a.js('document.querySelector("dialog").innerText.includes("Before the pause")')),
+    )
+    assert.equal(await a.js('document.querySelector("dialog [name=text]")'), null)
+    await a.wait(
+      'document.querySelector("dialog [name=text]")?.value==="Testing an invitation only room"',
+      12000,
+    )
+    await a.has('Draft saved', 'dialog')
     await a.button('Send message')
     await a.has('Testing an invitation only room', '.bubbles')
     const other = await tab(site, { ...phone, context: b.context })
@@ -227,6 +240,53 @@ test(
   },
 )
 test(
+  'losing an admission response can be resumed after a restart with neither the link nor automatic contact',
+  options,
+  async (t) => {
+    const service = await setup(t)
+    const { site, url, traffic, base } = service
+    const first = await tab(site, phone)
+    await create(first, url, 'Linh')
+    await first.js(
+      '(' +
+        function () {
+          const send = window.fetch
+          window.fetch = async function (url, init) {
+            const response = await send(url, init)
+            if (new URL(url).pathname === '/v1/access/session') {
+              await response.text()
+              throw new TypeError('Failed to fetch')
+            }
+            return response
+          }
+        }.toString() +
+        ')()',
+    )
+    await first.click('[name=agree]')
+    await first.button('Join this service')
+    await first.has('Your profile is saved in this browser', 'dialog')
+    assert.equal(service.r.net.people.size, 0)
+    await first.close()
+    await service.restart()
+    const hits = traffic.length
+    const later = await tab(site, { ...phone, context: first.context })
+    await later.fill('password', phrase)
+    await later.button('Unlock')
+    await later.has('Finish joining your friends?', 'main')
+    await later.button('Review signup')
+    await later.has(base, 'dialog')
+    await later.snap('resume-signup')
+    await later.button('Finish signup')
+    assert.equal(traffic.length, hits)
+    await later.click('[name=agree]')
+    await later.button('Finish signup')
+    await later.has('Bring a friend along', 'main')
+    assert.equal(service.r.net.people.size, 1)
+    assert.equal(traffic.filter((v) => v.method === 'POST' && v.path === '/v1/events').length, 1)
+    await later.clean()
+  },
+)
+test(
   'a restricted backup is restored offline first and can be reviewed and moved back with the same identity',
   options,
   async (t) => {
@@ -240,6 +300,9 @@ test(
     await a.fill('text', 'After the last backup')
     await a.button('Post')
     await a.has('After the last backup', 'main')
+    await a.button('Account and settings')
+    await a.button('Lock this device')
+    await a.has('Welcome back', '.gate')
     await a.close()
     const count = traffic.length
     const copy = await tab(site)
@@ -248,7 +311,10 @@ test(
     await copy.fill('password', phrase)
     await copy.button('Unlock')
     await copy.has('Finish restoring', 'dialog')
-    assert.equal(traffic.length, count)
+    assert.deepEqual(
+      traffic.slice(count).map(({ method, path }) => [method, path]),
+      [],
+    )
     async function check() {
       await copy.fill('server', base)
       await copy.click('[name=restricted]')

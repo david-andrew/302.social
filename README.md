@@ -39,6 +39,8 @@ Only approve a request you initiated at an address you recognize. The approval w
 
 ## One-scan meetings
 
+Start on one original device. Scan with a phone camera, check the website address, start or unlock a profile, and choose **Connect screens**. Opening the [URL fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) alone never joins a room. The browser app clears the fragment and keeps the invitation in memory while you set up. Scanners and browsers can retain copies. In-app scanning parses the ticket without visiting the supplied website. **No camera? Use text** supports both plain LLAP text and browser links.
+
 The five-minute QR contains a signed introduction, independent of your history size. Before the comparison, the other person can learn your name, public keys and network address. The meeting service sees your IP address, reusable room identifier and connection timing. The optional Google STUN service sees your IP address. Direct connections can fail on restrictive networks. The meeting channel has no audio or video transceivers and closes when you leave. It doesn’t enable ongoing live sharing.
 
 Each person checks the same eight words and confirms in person. The app then exchanges the entire public record, including links, posts, reports, blocks and encrypted message metadata. The pilot still has a 24 MiB local limit. An interruption after signing can leave one side waiting. Exchange normal updates if the two screens disagree. The [meeting protocol](docs/protocol/protocol.md#one-scan-meetings) uses ordinary LLAP link events. Linked secondary devices can use offline exchange. Relay-backed profiles can look up a person by their eight profile words.

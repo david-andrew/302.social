@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tab, scanFrom } from './flows.mjs'
+import { tab, scanFrom, phrase } from './flows.mjs'
 import { localOnly, localSite, redirectLocal } from './rendezvous.mjs'
 
 async function setup(t) {
@@ -160,5 +160,109 @@ test(
       await p.button('Messages')
       await p.has('No conversations yet', 'main')
     }
+  },
+)
+
+async function phoneLink(p) {
+  return p.js(
+    '(' +
+      async function () {
+        await import('/vendor/jsQR.js')
+        const code = document.querySelector('.meetingCodes canvas')
+        const { width, height } = code
+        return globalThis.jsQR(
+          code.getContext('2d').getImageData(0, 0, width, height).data,
+          width,
+          height,
+        ).data
+      }.toString() +
+      ')()',
+  )
+}
+
+async function fromCamera(p, url) {
+  await p.go('/test')
+  await redirectLocal(p)
+  await p.send('Page.addScriptToEvaluateOnNewDocument', {
+    source:
+      'window.dials=0;window.media=0;window.WebSocket=class extends window.WebSocket {constructor(...args) { super(...args); window.dials++ }}; navigator.mediaDevices.getUserMedia=async()=>{window.media++;throw new DOMException("Camera unavailable","NotFoundError")}',
+  })
+  await p.send('Page.navigate', { url })
+  await p.has('Invitation from Ari', '.incomingMeeting')
+  assert.deepEqual(await p.js('[location.hash,location.search,window.dials,window.media]'), [
+    '',
+    '',
+    0,
+    0,
+  ])
+}
+test(
+  'a first meeting opens from a camera URL through sign-up and still needs two approvals',
+  localOnly,
+  async (t) => {
+    const site = await localSite(t)
+    const a = await tab(site),
+      b = await tab(site, { width: 360, height: 820 })
+    await a.enroll('Ari')
+    await redirectLocal(a)
+    const raw = await start(a)
+    const link = await phoneLink(a)
+    assert.equal(link, site.url + '/#' + raw)
+    await fromCamera(b, link)
+    await b.snap('invitation-welcome')
+    await b.button('Start my network')
+    await b.fill('name', 'Billie')
+    await b.fill('password', phrase)
+    await b.click('[name=consent]')
+    await b.button('Create my network')
+    await b.button('Later in Settings')
+    await b.has('Meet Ari?', 'dialog')
+    await b.snap('meeting-offer')
+    assert.deepEqual(await b.js('[window.dials,window.media]'), [0, 0])
+    await b.button('Connect screens')
+    assert.deepEqual(await words(a), await words(b))
+    assert.deepEqual(await b.js('[window.dials,window.media]'), [1, 0])
+    await confirm(a)
+    await b.has('Ari confirmed', 'dialog')
+    await confirm(b)
+    await linked(a)
+    await linked(b)
+    await b.button('Done')
+    await b.button('My network')
+    await b.has('Ari', '.peopleList')
+    await a.clean()
+    await b.clean()
+  },
+)
+test(
+  'a locked profile can dismiss the invitation before unlocking or decline it after unlocking',
+  localOnly,
+  async (t) => {
+    const { a, b } = await setup(t)
+    await start(a)
+    const link = await phoneLink(a)
+    await fromCamera(b, link)
+    await b.snap('invitation-locked')
+    await b.button('Dismiss invitation')
+    await b.fill('password', phrase)
+    await b.button('Unlock')
+    await b.ready()
+    assert.ok(await b.js('!document.querySelector("dialog[open]") && !dials && !media'))
+    await b.js('location.hash=' + JSON.stringify(new URL(link).hash))
+    await b.has('Meet Ari?', 'dialog')
+    await b.button('Decline invitation')
+    assert.deepEqual(await b.js('[location.hash,window.dials,window.media]'), ['', 0, 0])
+    await b.go('/test')
+    await b.send('Page.navigate', { url: link })
+    await b.has('Invitation from Ari')
+    await b.fill('password', phrase)
+    await b.button('Unlock')
+    await b.has('Meet Ari?', 'dialog')
+    assert.deepEqual(await b.js('[location.hash,window.dials,window.media]'), ['', 0, 0])
+    await b.button('Decline invitation')
+    await b.button('Messages')
+    await b.has('No conversations yet', 'main')
+    await a.clean()
+    await b.clean()
   },
 )

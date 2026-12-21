@@ -286,6 +286,7 @@ test(
     const link = await phoneLink(a)
     assert.equal(link, site.url + '/#' + raw)
     await fromCamera(b, link)
+    await b.has('Bot accounts aren’t allowed', '.pitchCopy')
     await b.snap('invitation-welcome')
     await b.button('Create a profile')
     await b.fill('name', 'Billie')

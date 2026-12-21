@@ -58,8 +58,14 @@ test(
     const b = await tab(site, phone)
     const count = traffic.filter((item) => item.method === 'POST').length
     await open(b, friend)
+    await b.has('Bot accounts aren’t allowed', '.pitchCopy')
+    assert.doesNotMatch(
+      await b.js('document.querySelector(".pitchCopy").innerText'),
+      /who connects you/,
+    )
     await b.snap('invitation-service')
     await b.button('Dismiss invitation')
+    await b.has('who connects you', '.pitchCopy')
     assert.equal(traffic.filter((item) => item.method === 'POST').length, count)
     await create(b, friend, 'Alex')
     await confirm(b)

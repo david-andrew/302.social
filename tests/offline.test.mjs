@@ -6,6 +6,16 @@ import test from 'node:test'
 import { fixture } from './browser.mjs'
 import { tab, connect, transfer, phrase } from './flows.mjs'
 import { serve } from '../server.mjs'
+import { demoTarget } from '../docs/app/offline.js'
+
+test('the live site uses the isolated demo while offline and independent sites keep a local one', () => {
+  for (const origin of ['https://302.social', 'https://www.302.social']) {
+    assert.equal(demoTarget(origin, true), 'https://mock.302.social/')
+    assert.equal(demoTarget(origin, false), 'mock/')
+  }
+  for (const origin of ['http://127.0.0.1:3020', 'https://example.org', 'https://mock.302.social'])
+    assert.equal(demoTarget(origin, true), 'mock/')
+})
 
 async function prepare(p) {
   await p.wait('Boolean(navigator.serviceWorker.controller)')

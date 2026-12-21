@@ -4,7 +4,7 @@
 
 Inspired by [Internet Friends, xkcd #3338](https://xkcd.com/3338/).
 
-[Open 302.social](https://302.social/) · [Read without scripts](https://302.social/mock/#read) · [How links work](https://302.social/guide.html) · [🖖 LLAP](https://github.com/david-andrew/llap)
+[Open 302.social](https://302.social/) · [Try the demo](https://mock.302.social/) · [Read without scripts](https://mock.302.social/#read) · [How links work](https://302.social/guide.html) · [🖖 LLAP](https://github.com/david-andrew/llap)
 
 Two people meet, compare eight words and confirm a link. People connected through those links can message one another, start group chats, make calls and discuss posts in threads. There are no ads or infinite scroll. You can follow a writer outside your network to read their posts. Only that person gets added to Following. A follow never grants messaging, replying or rating access.
 
@@ -24,7 +24,7 @@ Alternatively run `node server.mjs` using Node 24.12 or later. Use HTTPS for oth
 
 ## Try it
 
-1. A first visit offers setup. Returning users unlock their own profile. For a rehearsal, select [Try the demo](https://302.social/mock/). The [separate mock site](https://github.com/david-andrew/mock.302.social) hosts the same fictional world. Changes disappear on reload. Try **Link up → Try a sample link**, a threaded reply, search by topic or place and **My network → Discover**. The sample contacts have no connection to the people pictured.
+1. A first visit offers setup. Returning users unlock their own profile. To practice, open [the demo](https://mock.302.social/). Try **Link up → Try a sample link**, a threaded reply, search by topic or place and **My network → Discover**. The people and conversations are fictional. Changes disappear on reload. The [demo site](https://github.com/david-andrew/mock.302.social) runs on its own origin. The [bundled copy](https://302.social/mock/) also works offline once cached.
 2. Select **Create a profile**. Use a unique passphrase of at least 16 characters and keep the encrypted backup somewhere safe. Use a second device or a separate browser profile for the other person. Two tabs normally share one identity.
 3. Open **Link up** together. On two original browser profiles, choose **Start one-scan meeting** on both. One scan or pasted invitation connects the screens. On **Compare together**, choose the same language, read all eight words in order and stop if anything differs. Both people must explicitly agree before their public histories are exchanged. Wait for **Both screens confirmed**. Offline, choose **Use offline exchange**. Keep exchanging the newest QR, file or text after each confirmation. Only send updates. A backup includes your encrypted keys.
 4. Try a post, a message, a public poll and a report. The default stores changes in this browser. Use **Exchange updates** on both sides to deliver new records. A private message requires an unbroken path in each direction. Unlinking removes one connection. Another route may remain. A block stops both directions in clients that have received it.

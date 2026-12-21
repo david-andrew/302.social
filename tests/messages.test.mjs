@@ -2,17 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
-import { tab, connect, phrase } from './flows.mjs'
-async function transfer(a, b) {
-  for (const p of [a, b]) {
-    await p.button('Account and settings')
-    await p.button('Exchange updates')
-  }
-  await b.accept(await a.packet())
-  await b.has('Added', 'dialog')
-  await a.closeModal()
-  await b.closeModal()
-}
+import { tab, connect, phrase, transfer } from './flows.mjs'
 async function selectGroup(a, name) {
   await a.button('Messages')
   await a.button('New group')

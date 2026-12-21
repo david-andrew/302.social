@@ -93,3 +93,13 @@ export async function connect(a, b) {
   await a.closeModal()
   await b.closeModal()
 }
+export async function transfer(a, b) {
+  for (const p of [a, b]) {
+    await p.button('Account and settings')
+    await p.button('Exchange updates')
+  }
+  await b.accept(await a.packet())
+  await b.has('Added', 'dialog')
+  await a.closeModal()
+  await b.closeModal()
+}

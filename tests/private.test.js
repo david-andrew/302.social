@@ -22,6 +22,7 @@ test('unrelated preferences merge, changes converge and old receipts cannot undo
   const first = s.demo.keys[1].id,
     second = s.demo.keys[2].id
   a.muted.add(first)
+  a.pinnedTools.add(first)
   b.muted.add(second)
   a.options.set('language', 'ja')
   b.options.set('language', 'pt-BR')
@@ -37,6 +38,7 @@ test('unrelated preferences merge, changes converge and old receipts cannot undo
   assert.equal(bb.live, false)
   assert.deepEqual(aa.muted, new Set([first, second]))
   assert.deepEqual(aa.muted, bb.muted)
+  assert.deepEqual(bb.pinnedTools, new Set([first]))
   assert.deepEqual(aa.options, bb.options)
   const remove = personal(bb)
   remove.muted.delete(first)

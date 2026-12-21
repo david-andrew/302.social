@@ -51,6 +51,7 @@ import { reviews } from './reviews.js'
 import { linkUp, transfer } from './link.js'
 import { polls } from './polls.js'
 import { explore } from './explore.js'
+import { makeList, sharedList, addEntry, myEntries, listAction } from './tools.js'
 import { debate, idea, related, withdrawPoint } from './consensus.js'
 import { translate, offer, languageDialog, withdrawVersion, suggestAxis } from './translations.js'
 import { inbox, chat, newGroup, letterView } from './talk.js'
@@ -97,6 +98,11 @@ const modalViews = {
   post: thread,
   remove: removeDialog,
   polls,
+  makeList,
+  sharedList,
+  addEntry,
+  myEntries,
+  listAction,
   debate,
   idea,
   related,
@@ -202,6 +208,9 @@ class App {
           'reviews',
           'post',
           'polls',
+          'sharedList',
+          'myEntries',
+          'listAction',
           'settings',
           'devices',
           'debate',
@@ -257,6 +266,9 @@ class App {
         'addDevice',
         'sendDevice',
         'newGroup',
+        'addEntry',
+        'makeList',
+        'listAction',
       ].includes(kind)
     ) {
       toast('This device can’t sign new changes. Check Settings → Devices.', true)

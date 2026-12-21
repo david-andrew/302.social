@@ -77,6 +77,12 @@ Open **Explore → Consensus** to search claims, sources and objections. A post 
 
 Use **Explore → Translations** for the volunteer queue. Try two versions of the Yosemite post in the sample. A source can have requests in any supported language tag, multiple translations, a translator’s note, acknowledgments and user-defined review criteria. Each criterion is a separate discussion. Reading preferences stay with the protected profile. See the [guide](docs/guide.html#agreement) and [LLAP extension definitions](docs/protocol/protocol.md#consensus-extension).
 
+## Shared tools
+
+Open **Explore → Tools** to find or make a shared list. The sample network includes a repair café signup. Reuse a template or ask your own questions with short answers and multiple choice. Every contributor controls one entry on each list. **My entries** lets you withdraw an answer after a list closes or you lose a link. Pins are private and sync between your devices.
+
+The [LLAP tools extension](docs/protocol/protocol.md#shared-lists) carries signed data only. Clients supply all behavior. The list ID is the signed definition’s event ID. Another app with the same signed history can read and contribute to that list. See the [JavaScript example](https://github.com/david-andrew/llap#shared-tools). All entries and edits are public, including withdrawn versions.
+
 ## With JavaScript off
 
 The HTML sample feed includes topics, full-size photos and nested discussions. The [guide](docs/guide.html) and [protocol](docs/protocol/protocol.md) work without scripts. An author can choose **Post options → Save a reading copy** to share just their own post as standalone HTML. It includes their display name and any attached photo. No keys, network history or replies are exported. A reading copy cannot verify a signature or show later changes.

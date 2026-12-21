@@ -9,7 +9,10 @@ await copyFile(new URL('../LICENSE', source), new URL('../LICENSE', dest))
 for (const folder of ['app', 'art', 'fonts', 'vendor', 'protocol', 'words']) {
   await mkdir(new URL(folder + '/', dest), { recursive: true })
   for (const item of await readdir(new URL(folder + '/', source), { withFileTypes: true })) {
-    if (!item.isFile() || !/^[a-z0-9_.-]+\.(js|css|jpg|svg|woff2|json|png|txt|md)$/i.test(item.name))
+    if (
+      !item.isFile() ||
+      !/^[a-z0-9_.-]+\.(js|css|jpg|svg|woff2|json|png|txt|md)$/i.test(item.name)
+    )
       throw Error('Unexpected file in ' + folder)
     const path = folder + '/' + item.name
     await copyFile(new URL(path, source), new URL(path, dest))
@@ -17,17 +20,19 @@ for (const folder of ['app', 'art', 'fonts', 'vendor', 'protocol', 'words']) {
 }
 for (const name of ['style.css', '.nojekyll', 'AGPL-3.0-only.txt'])
   await copyFile(new URL(name, source), new URL(name, dest))
-for (const name of ['index.html', 'guide.html', 'source.html']) {
+for (const name of ['index.html', 'guide.html', 'source.html', 'host.html']) {
   const file = name === 'index.html' ? 'mock/index.html' : name
   let text = await readFile(new URL(file, source), 'utf8')
   text = text
     .replace('<base href="../">', '<base href="./">')
     .replace('data-sample="true"', 'data-sample="true" data-home="https://302.social/"')
+    .replace('class="reader hosting"', 'class="reader hosting" data-sample="true"')
     .replaceAll('href="mock/#', 'href="./#')
     .replaceAll('href="mock/"', 'href="./"')
     .replaceAll("connect-src 'self' https: wss:", "connect-src 'self'")
-    .replaceAll(
-      'https://github.com/david-andrew/302.social',
+    .replaceAll("connect-src 'self' https:;", "connect-src 'self';")
+    .replace(
+      /https:\/\/github\.com\/david-andrew\/302\.social(?!\/archive\/)/g,
       'https://github.com/david-andrew/mock.302.social',
     )
     .replace(

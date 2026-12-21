@@ -155,6 +155,17 @@ test(
       'POST /v1/access/challenge',
     ])
     await command(group, 'check')
+    const phoneCheck = await site.page({ path: site.url + '/host.html', width: 390 })
+    await phoneCheck.js(
+      'document.getElementById("address").value=' +
+        JSON.stringify(base) +
+        ';document.getElementById("address").dispatchEvent(new Event("input"))',
+    )
+    await phoneCheck.click('#probe')
+    await phoneCheck.wait(
+      'document.querySelector("#result").innerText.includes("reached an invitation service")',
+    )
+    await phoneCheck.close()
     const a = await tab(site, phone),
       b = await tab(site, phone)
     await create(a, link, 'Kai')

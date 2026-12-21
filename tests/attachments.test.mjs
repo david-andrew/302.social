@@ -209,6 +209,9 @@ test(
     await other.has('Near the old station', '.bubbles')
     await other.button('Show photo')
     await other.wait('document.querySelector(".messageMedia img")?.naturalWidth>0')
+    await other.button('Enlarge photo')
+    await other.wait('document.querySelector(".photoViewer img")?.naturalWidth>0')
+    await other.js('window.oldPhoto=document.querySelector(".photoViewer img"); true')
     await audio(a)
     await a.button('Voice note')
     await a.button('Start recording')
@@ -220,8 +223,96 @@ test(
     await a.has('This conversation is unavailable', 'dialog')
     await silent(a)
     await other.has('Messages are unavailable', 'dialog')
+    assert.ok(await other.js('!oldPhoto.hasAttribute("src")'))
     assert.equal(mails().length, 1)
     assert.ok(await other.js('!document.querySelector(".messageMedia")'))
     for (const p of [a, b, other]) await p.clean()
   },
 )
+
+async function clipboard(p, action) {
+  const transfer = async (action) => {
+    const source = new DataTransfer()
+    if (action === 'text') source.setData('text/plain', 'https://example.org/keyboard')
+    else {
+      const canvas = document.createElement('canvas')
+      canvas.width = 1100
+      canvas.height = 680
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#f7f7f5'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.fillStyle = '#244837'
+      ctx.font = 'bold 55px sans-serif'
+      ctx.fillText('It works on my machine.', 55, 120)
+      ctx.font = '32px monospace'
+      ctx.fillText('Now testing the next machine…', 55, 220)
+      const image = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))
+      source.items.add(new File([image], 'private-name.png', { type: 'image/png' }))
+    }
+    const e =
+      action === 'drop'
+        ? new DragEvent('drop', { dataTransfer: source, bubbles: true, cancelable: true })
+        : new ClipboardEvent('paste', { clipboardData: source, bubbles: true, cancelable: true })
+    document.querySelector('dialog textarea[name=text]').dispatchEvent(e)
+    return e.defaultPrevented
+  }
+  return p.js('(' + transfer.toString() + ')(' + JSON.stringify(action) + ')')
+}
+test('a pasted or dropped screenshot gets a private preview and can be enlarged without a download', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site, { width: 375, height: 812 }),
+    b = await tab(site, { width: 360, height: 800 })
+  await a.enroll('Rae')
+  await b.enroll('Dev')
+  await connect(a, b)
+  await a.button('Messages')
+  await a.button('Message')
+  await a.fill('text', 'Still a private draft')
+  assert.equal(await clipboard(a, 'text'), false)
+  assert.equal(await clipboard(a, 'drop'), true)
+  await a.wait('document.querySelector(".messageMedia img")?.naturalWidth>0')
+  await a.button('Back')
+  assert.equal(await a.js('document.querySelector("[name=text]").value'), 'Still a private draft')
+  assert.equal(await a.js('document.querySelectorAll(".messageLine").length'), 0)
+  assert.equal(await clipboard(a, 'paste'), true)
+  await a.wait('document.querySelector(".messageMedia img")?.naturalWidth>0')
+  await a.button('Send photo')
+  await a.has('Image description', 'dialog')
+  await a.fill('alt', 'A bug report about the second machine')
+  await a.fill('caption', 'Testing is going well.')
+  await a.snap('screenshot-preview')
+  await a.button('Send photo')
+  await a.has('Testing is going well.', '.bubbles')
+  assert.equal(await a.js('document.querySelector("[name=text]").value'), 'Still a private draft')
+  await a.closeModal()
+  await transfer(a, b)
+  await thread(b)
+  await b.has('Testing is going well.', '.bubbles')
+  assert.ok(
+    await b.js(
+      '!document.querySelector(".messageMedia")&&!document.body.innerText.includes("Still a private draft")',
+    ),
+  )
+  await b.button('Show photo')
+  await b.wait('document.querySelector(".messageMedia img")?.naturalWidth>0')
+  await b.js('window.earlierPhoto=document.querySelector(".messageMedia img");true')
+  await b.button('Enlarge photo')
+  await b.wait('document.querySelector(".photoViewer img")?.naturalWidth===1100')
+  assert.ok(await b.js('!earlierPhoto.hasAttribute("src")'))
+  await b.snap('screenshot-view')
+  await b.button('Zoom in')
+  assert.ok(
+    await b.js(
+      '(()=>{const p=document.querySelector(".photoViewer .messageMedia");const d=document.querySelector("dialog");return p.scrollWidth>p.clientWidth && d.scrollWidth<=d.clientWidth})()',
+    ),
+  )
+  await b.snap('screenshot-zoom')
+  await b.button('Fit to screen')
+  await b.button('Back to conversation')
+  await b.wait('document.querySelector(".bubbles .enlargePhoto img")?.naturalWidth===1100')
+  await b.closeModal()
+  await b.click('.openChat')
+  await b.has('Show photo', 'dialog')
+  assert.equal(await b.js('document.querySelectorAll(".messageMedia").length'), 0)
+  for (const p of [a, b]) await p.clean()
+})

@@ -124,3 +124,70 @@ test('review reports privately, temporarily fold posts and previews, and snooze 
   await a.has('Casey', 'main')
   await a.clean()
 })
+
+test('compare a proposed route without connecting, then rehearse an in-person link and see the extra path', async (t) => {
+  async function example() {
+    const { Network } = await import('/protocol/network.js')
+    const { identity } = await import('/protocol/events.js')
+    const net = new Network()
+    const names = ['Reader', 'Ari', 'Blair', 'Casey', 'Drew']
+    const keys = await Promise.all(names.map(() => identity()))
+    const add = async (i, body) => net.ingest(await net.make(keys[i], body))
+    for (const [i, name] of names.entries())
+      await add(i, { type: 'profile', name, bio: '', box: keys[i].box })
+    for (const [one, two] of [
+      [0, 1],
+      [1, 2],
+      [1, 4],
+      [0, 3],
+    ]) {
+      await add(one, { type: 'meet', to: keys[two].id, epoch: [] })
+      await add(two, { type: 'meet', to: keys[one].id, epoch: [] })
+    }
+    for (const i of [2, 4]) await add(i, { type: 'report', to: keys[3].id, reason: 'Spam' })
+    return { net, keys, me: keys[0], photos: new Map(), art: new Map() }
+  }
+  const site = await fixture(t, (req, res) => {
+    if (req.url === '/app/demo.js')
+      return res
+        .writeHead(200, { 'Content-Type': 'text/javascript' })
+        .end('export ' + example.toString())
+    return serve(req, res)
+  })
+  const a = await tab(site)
+  await a.go('/mock/')
+  await a.ready()
+  await a.size(360, 840)
+  await a.button('My network')
+  const review = async () => {
+    await a.click('.reviewLink')
+    await a.button('Review')
+    await a.click('dialog .routeReview summary')
+  }
+  await review()
+  await a.has('Spam · 1 separate path', 'dialog')
+  await a.button('Preview a new link')
+  await a.has('After linking · 2 separate paths', 'dialog')
+  assert.equal(await a.js('document.querySelectorAll(".previewRoutes .path").length'), 3)
+  const label = () => a.js('document.querySelector("dialog .person button").title')
+  const one = await label()
+  await a.snap('new-link')
+  await a.button('Another option · 1 of 2')
+  assert.notEqual(await label(), one)
+  await a.closeModal()
+  await review()
+  await a.has('Spam · 1 separate path', 'dialog')
+  await a.button('Preview a new link')
+  await a.button('View profile')
+  await a.button('Link in person')
+  await a.button('We’re together · Confirm')
+  await a.button('Simulate their confirmation')
+  await a.has('You’re linked!', 'dialog')
+  await a.closeModal()
+  await review()
+  await a.has('Spam · 2 separate paths', 'dialog')
+  assert.ok(
+    await a.js('!document.querySelector("dialog").innerText.includes("Preview a new link")'),
+  )
+  await a.clean()
+})

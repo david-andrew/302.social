@@ -97,6 +97,8 @@ Each browser shows session counters in **Live sharing → Connection details**. 
 
 **My network → Check-ins and reports** lists new reports, old direct links and the reports you can withdraw. Open a profile to see [the paths and any common intermediary](docs/protocol/protocol.md#separate-paths-to-reporters). A direct link is one opportunity to check something in person. Separate paths can still lead to people acting together.
 
+Open a report reason and choose **Preview a new link** to compare routes. Suggestions require a real increase in the number of separate paths to different reporters for that reason, excluding the subject. The preview skips muted profiles and those with active reports in your network. It signs nothing and contacts nobody.
+
 The optional pause folds feed posts and message previews when one to four disjoint paths lead to unreviewed reports of the same kind. It starts off. You can open the post, see the full conversation or mark the current reports reviewed. Review receipts, 30-day reminder deferrals and this preference sync privately across paired devices. Reports, withdrawals and blocks are public. Withdrawing a report keeps blocks in place.
 
 ## Consensus and translations

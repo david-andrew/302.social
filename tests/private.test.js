@@ -148,3 +148,41 @@ test('older content keys are optional, per message, and distinct from account cr
     'A note for the other machine',
   )
 })
+
+test('check-ins follow the exact report version and sync privately, including the preview preference', async () => {
+  const { s, secondary } = await setup()
+  const [_, a, b, subject] = s.demo.keys
+  const send = (who, reason) => s.send({ type: 'report', to: subject.id, reason }, who)
+  const first = await send(a, 'Spam')
+  await send(b, 'Harassment')
+  assert.equal(view(s).pending.get(subject.id).length, 2)
+  await s.changePreferences((prefs) => prefs.options.set('pauseReports', 2))
+  assert.equal(view(s).pause(subject.id), false)
+  const same = await send(b, 'Spam')
+  assert.equal(view(s).pause(subject.id), true)
+  const until = Date.now() + 100000
+  const before = s.net.tip
+  await s.changePreferences((prefs) => {
+    prefs.reviewed.add(first.id)
+    prefs.reviewed.add(same.id)
+    prefs.reminders.set(a.id, until)
+  })
+  assert.equal(s.net.tip, before)
+  assert.equal(view(s).pause(subject.id), false)
+  assert.equal(view(s).pending.has(subject.id), false)
+  const update = await exportPrivate(s.net, s.me, s.prefs, secondary.grant)
+  const { prefs } = await importPrivate(s.net, secondary, personal(), update)
+  assert.equal(prefs.options.get('pauseReports'), 2)
+  assert.equal(prefs.reminders.get(a.id), until)
+  assert.deepEqual(prefs.reviewed, s.prefs.reviewed)
+  await send(a, null)
+  assert.equal(view(s).pending.has(subject.id), false)
+  const newer = await send(a, 'Spam')
+  assert.deepEqual(
+    view(s)
+      .pending.get(subject.id)
+      .map((r) => r.id),
+    [newer.id],
+  )
+  assert.ok(!JSON.stringify(await s.packet()).includes('pauseReports'))
+})

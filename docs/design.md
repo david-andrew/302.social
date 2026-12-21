@@ -22,6 +22,8 @@ Imagine Alex knows Bo, and Bo is the only route to Chris. A report on Chris by s
 
 If removing one intermediary would disconnect an entire flagged group, the app calls attention to that route. An isolated community may have a single legitimate bridge. Punishing the bridge automatically would discourage people from welcoming newcomers and give organized false reports too much power.
 
+The optional review pause uses a second measure. It counts [vertex-disjoint paths](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.connectivity.disjoint_paths.node_disjoint_paths.html) to other people reporting the same behavior. It excludes the subject. A pair of paths that start with different neighbors but must pass through the same person count only once. One person can still operate several accounts and coordinated reports can still be false. The default leaves the feed unchanged. Test whether users can explain the difference between a path, a source and the truth of a claim.
+
 ## Privacy, recovery and deployment
 
 Public dissemination helps independent verification and also makes association maps easy to collect. Unlinking does not erase them. Public allegations carry retaliation risk. Before a public pilot, investigate scoped audiences, private reporting, appeal and review procedures, key rotation, independent security review and sustainable moderation. The prototype replays the full log. It has no large-network storage, anti-flood guarantees or automatic reconciliation of diverging replicas.

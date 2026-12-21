@@ -65,6 +65,12 @@ A group of eight can require 28 separate peer connections across the group. Devi
 
 Each browser shows session counters in **Live sharing → Connection details**. These stay local. To check the shared host, pipe a bounded export of its existing hourly summaries to `node scripts/capacity.mjs`. The tool retains only aggregate counts. It reports the busiest sampled fraction of either the connection or stored room limit across **all** users of the service. Use actual server limits when they differ from the defaults. For example, `MAX_CLIENTS=2000 MAX_ROOMS=100000 WARN_PERCENT=70 node scripts/capacity.mjs < summaries.txt`. Exit code 0 means below threshold, 1 means review capacity and 2 means no matching samples. These defaults are early warnings. Hourly samples can miss shorter spikes, and low utilization says nothing about bandwidth, media connectivity or the share due to 302.social. Review busy responses and waiting clients as well. Sustained pressure warrants a dedicated endpoint.
 
+## Check-ins and reports
+
+**My network → Check-ins and reports** lists new reports, old direct links and the reports you can withdraw. Open a profile to see [the paths and any common intermediary](docs/protocol/protocol.md#separate-paths-to-reporters). A direct link is one opportunity to check something in person. Separate paths can still lead to people acting together.
+
+The optional pause folds feed posts and message previews when one to four disjoint paths lead to unreviewed reports of the same kind. It starts off. You can open the post, see the full conversation or mark the current reports reviewed. Review receipts, 30-day reminder deferrals and this preference sync privately across paired devices. Reports, withdrawals and blocks are public. Withdrawing a report keeps blocks in place.
+
 ## Consensus and translations
 
 Open **Explore → Consensus** to search claims, sources and objections. A post or reply can have its own claim. Every counterargument has its own tally. Responses are public and revisable. The app shows counts, uncertainty and how responses reach you. You can filter by the number of contributing first links. The same extension supports reviews of current reports, without automatic moderation.

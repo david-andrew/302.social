@@ -127,6 +127,41 @@ test('a tab left on the lock screen opens the latest copy of the same profile', 
   await later.clean()
 })
 
+test('a second key creation failure leaves the form ready to try again without saving', async (t) => {
+  const site = await fixture(t)
+  const p = await tab(site, { width: 320, height: 640 })
+  await p.js(`(() => {
+    const generate = SubtleCrypto.prototype.generateKey
+    window.keyAttempts = 0
+    SubtleCrypto.prototype.generateKey = async function (...args) {
+      if (args[0] === 'Ed25519' && ++window.keyAttempts <= 2)
+        throw new DOMException('Interrupted','OperationError')
+      return generate.apply(this, args)
+    }
+  })()`)
+  await p.button('Create a profile')
+  await p.fill('name', 'Nico')
+  await p.fill('password', phrase)
+  await p.click('[name=consent]')
+  await p.button('Create profile')
+  await p.has('Nothing was saved. Try again', 'dialog form [role=alert]')
+  assert.equal(await p.js('keyAttempts'), 2)
+  assert.equal(await p.js('import("/app/store.js").then(async s=>!!await s.stored())'), false)
+  assert.ok(
+    await p.js(`(() => {
+      const form = document.querySelector('dialog form')
+      const box = form.querySelector('[role=alert]').getBoundingClientRect()
+      return form.elements.name.value === 'Nico' && form.elements.consent.checked &&
+        form.checkValidity() && box.top >= 0 && box.bottom <= innerHeight
+    })()`),
+  )
+  await p.button('Create profile')
+  await p.button('Later in Settings')
+  await p.ready()
+  assert.equal(await p.js('keyAttempts'), 3)
+  await p.clean()
+})
+
 test('setup checks the new keys before saving a profile and lets a failed check be retried', async (t) => {
   const site = await fixture(t)
   const p = await tab(site, phone)

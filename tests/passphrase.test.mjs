@@ -197,7 +197,8 @@ test('a slow signup locks its submitted choices, ignores a second tap and lets t
     [1, true, true, true, true],
   )
   await a.js('releaseSignup()')
-  await a.has('Test pause ended')
+  await a.has('Test pause ended', 'dialog form [role=alert]')
+  assert.equal(await a.js('document.querySelector(".toast.problem")'), null)
   await a.wait('!document.querySelector("dialog form").hasAttribute("aria-busy")')
   assert.ok(
     await a.js(`(()=>{
@@ -206,6 +207,12 @@ test('a slow signup locks its submitted choices, ignores a second tap and lets t
       f.elements.consent.checked && f.checkValidity()
   })()`),
   )
+  await a.fill('name', '   ')
+  assert.ok(await a.js('document.querySelector("dialog form [role=alert]").hidden'))
+  await a.button('Create profile')
+  await a.has('Enter a name your friends will recognize', 'dialog form [role=alert]')
+  assert.equal(await a.js('attempts'), 1)
+  await a.fill('name', 'Sage')
   await a.button('Create profile')
   await a.button('Later in Settings')
   await a.ready()

@@ -13,7 +13,7 @@ import { invitationText } from '../docs/protocol/relay-access.js'
 const relaySource = new URL('../../llap/protocol/relay.js', import.meta.url)
 const options = { skip: !existsSync(relaySource) }
 const phone = { width: 375, height: 812 }
-async function setup(t) {
+async function setup(t, settings = {}) {
   const { relay } = await import(relaySource)
   const { site: origin, instance, provider } = await localTLS(t)
   const site = {
@@ -36,7 +36,7 @@ async function setup(t) {
     return current.handle(req, res)
   })
   const file = join(site.profile, 'group.sqlite')
-  current = await relay(file, { accessOrigin: base })
+  current = await relay(file, { ...settings, accessOrigin: base })
   t.after(() => {
     current.close()
   })
@@ -52,7 +52,7 @@ async function setup(t) {
     base,
     async restart() {
       current.close()
-      current = await relay(file, { accessOrigin: base })
+      current = await relay(file, { ...settings, accessOrigin: base })
     },
   }
 }
@@ -86,6 +86,32 @@ async function getInvite(p) {
   await p.button('Done')
   return url
 }
+test(
+  'the organizer sees shared space separately from device limits before posts stop',
+  options,
+  async (t) => {
+    const { site, url, r } = await setup(t, { maxRecords: 5 })
+    const a = await tab(site, phone)
+    await create(a, url, 'Pat')
+    await confirm(a)
+    for (let i = 0; i < 3; i++) {
+      const invitation = r.access.issue()
+      const b = await tab(site, phone)
+      await create(b, site.url + '/#' + invitationText(invitation), 'Friend ' + i)
+      await confirm(b)
+    }
+    await a.has('Shared history is almost full.', 'main')
+    await a.button('Review storage')
+    await a.has('4 of 5', 'dialog')
+    await a.has('At least 80% full', 'dialog')
+    await a.has('Local profile', 'dialog')
+    await a.has('4 of 25', 'dialog')
+    assert.equal(
+      await a.js('document.querySelector("meter[aria-label=\\"Shared records\\"]")?.value'),
+      4,
+    )
+  },
+)
 test(
   'an invitation waits for consent, joining shares no link, and members catch up after a service restart',
   options,

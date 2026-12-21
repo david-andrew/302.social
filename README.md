@@ -129,6 +129,8 @@ A group of eight can require 28 separate peer connections across the group. Devi
 
 ### Capacity
 
+On invitation-only services that report space, **Settings → Storage and backups** shows separate meters for the shared history and this browser. The app warns at 80% of the service’s ordinary write limits. The last estimate may be out of date. Check with the operator before the group runs out of space.
+
 Each browser shows session counters in **Live sharing → Connection details**. These stay local. To check the shared host, pipe a bounded export of its existing hourly summaries to `node scripts/capacity.mjs`. The tool retains only aggregate counts. It reports the busiest sampled fraction of either the connection or stored room limit across **all** users of the service. Use actual server limits when they differ from the defaults. For example, `MAX_CLIENTS=2000 MAX_ROOMS=100000 WARN_PERCENT=70 node scripts/capacity.mjs < summaries.txt`. Exit code 0 means below threshold, 1 means review capacity and 2 means no matching samples. These defaults are early warnings. Hourly samples can miss shorter spikes, and low utilization says nothing about bandwidth, media connectivity or the share due to 302.social. Review busy responses and waiting clients as well. Sustained pressure warrants a dedicated endpoint.
 
 ## Check-ins and reports

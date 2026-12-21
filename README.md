@@ -43,18 +43,26 @@ The HTML sample feed includes topics, full-size photos and nested discussions. T
 
 Opening a personal feed, creating an identity, checking links and reading encrypted messages require local code. GitHub Pages has no access to your keys or personal feed. With scripting on, a service worker stores only a fixed set of interface files and sample art. Close all site tabs and reopen to activate a new release.
 
+## One profile on multiple devices
+
+Choose **I have a profile → Link this device** on the new device and **Settings → Devices → Add device** on the original. Compare each set of eight words before confirming. The new device generates its own keys. The original authorizes them and retains authority over profile changes, blocks, link cuts, account proofs and device management. Keep a current backup of the original. [See the steps and recovery guidance](docs/guide.html#devices).
+
+For manual sync, send a private update in each direction. Public history merges by signed event ID. Private updates include preferences and drafts, with an independent counter for each entry, a stable device ID to resolve ties and a version for deletions. Changes to the same draft can replace each other. Private updates never turn on live sharing, select a relay or copy long-term secrets. You can include individual keys for older encrypted mail. Legacy direct messages remain on the original. Two profiles using a relay must explicitly select the same relay. Once devices share a grant, other people can address new mail to both devices.
+
+Remove a lost additional device on the original. Share that public update promptly. Other people must learn about the removal before they can honor it. You keep the accepted history up through the last change seen on the original. If the device signed conflicting updates, removal discards that device’s stream. The app cannot remotely erase someone’s copies.
+
 ## Device loss
 
 New passphrases accept 16–1,024 Unicode code points. Let a password manager fill the new-password field or ask for 5–8 random words (six by default). The generator uses the local [EFF Long Wordlist](https://www.eff.org/dice), [Web Crypto randomness](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues) and rejection sampling. These are private words, separate from the public meeting comparison. Input is preserved exactly. Earlier passphrases still unlock existing vaults. **Settings → Change passphrase** updates this device and retains its passkey and history. Old backup files keep their previous passphrases. Save a replacement after changing yours.
 
 IndexedDB stores the keys encrypted with AES-256-GCM using a passphrase-derived key (PBKDF2-HMAC-SHA-256, 600,000 iterations, 16 random salt bytes). An optional passkey can unlock another local copy through the WebAuthn PRF extension. Your device decides whether to use a PIN, face or fingerprint. A passkey alone cannot restore a missing backup. Keep a fresh encrypted backup separate from your passphrase. A stolen backup can be guessed offline.
 
-To move, use **Start my network → Restore from a backup**. A full backup carries your encrypted history and preferences. Get current updates from friends before writing. Use one active copy of a signing key. Conflicting signed versions can freeze that profile. If a device is lost or compromised, a backup cannot disable it. Ask friends to cut the old link, make a new profile and meet again.
+To replace a device, use **I have a profile → Restore from a backup**. A full backup carries your encrypted history and preferences. Get current updates from friends before writing. Use one active copy of a signing key. Conflicting signed versions can freeze that profile. If your original device is compromised, a backup cannot disable it. Ask friends to cut the old link, make a new profile and meet again.
 
 ## Checks and sources
 
 ```sh
-node --test --test-concurrency=1 tests/session.test.js
+node --test --test-concurrency=1 tests/*.test.js
 CHROMIUM_PATH=/path/to/chromium node --test --test-concurrency=1 tests/*.test.mjs
 ```
 

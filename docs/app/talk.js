@@ -19,14 +19,15 @@ import {
   empty,
   toast,
 } from './dom.js'
-import { decrypt } from '../protocol/events.js'
+import { conversationId } from '../protocol/mail.js'
 
 function messages(a, peer) {
   const output = []
   for (const e of a.s.net.activeEvents())
     if (
-      e.body.type === 'dm' &&
-      ((e.body.to === a.me && e.author === peer) || (e.author === a.me && e.body.to === peer))
+      (e.body.type === 'dm' &&
+        ((e.body.to === a.me && e.author === peer) || (e.author === a.me && e.body.to === peer))) ||
+      (e.body.type === 'mail' && conversationId(e.body.members) === conversationId([a.me, peer]))
     )
       output.push(e)
   return output
@@ -36,6 +37,11 @@ export function inbox(a) {
   const people = [...v.paths.keys()].filter((id) => id !== me && s.canTalk(id))
   const latest = new Map()
   for (const e of s.net.activeEvents()) {
+    if (e.body.type === 'mail' && e.body.members.length === 2 && e.body.members.includes(me))
+      latest.set(
+        e.body.members.find((k) => k !== me),
+        e.time,
+      )
     if (e.body.type !== 'dm') continue
     if (e.author === me) latest.set(e.body.to, e.time)
     else if (e.body.to === me) latest.set(e.author, e.time)
@@ -86,13 +92,13 @@ export function chat(a, m, signal) {
   for (const e of entries.slice(-limit)) {
     const line = h('p', { class: e.author === a.me ? 'mine' : '' }, 'Opening…')
     body.append(line)
-    decrypt(s.me, peer.box, e)
-      .then((text) => {
+    s.openMessage(e)
+      .then(({ text }) => {
         if (!signal.aborted && s.canTalk(id)) line.textContent = text
         if (!signal.aborted) body.scrollTop = body.scrollHeight
       })
       .catch(() => {
-        line.textContent = 'Couldn’t open this message.'
+        line.textContent = 'Couldn’t open this message. Try syncing with your original device.'
       })
   }
   const field = area('text', 'Write a message…', {

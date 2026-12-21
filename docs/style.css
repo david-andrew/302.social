@@ -2628,3 +2628,21 @@ button:disabled {
     display: none;
   }
 }
+
+.deviceList, .deviceItem {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.deviceItem {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.deviceItem .row > div { min-width: 0; overflow-wrap: anywhere; }
+.deviceItem svg { color: var(--green); flex: 0 0 auto; }
+.deviceItem .danger svg { color: var(--rust); }
+.deviceItem small { display: block; margin-top: 2px; }
+.deviceItem .row:empty, .deviceScanner:empty { display: none; }
+.deviceScanner > button { width: 100%; }
+.deviceInput .localSetup form, .exchange textarea { margin-top: 12px; }
+.deviceInput textarea, .exchange textarea { overflow-wrap: anywhere; }

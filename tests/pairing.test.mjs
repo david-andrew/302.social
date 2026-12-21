@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fixture } from './browser.mjs'
+import { tab } from './flows.mjs'
+import { secondPhrase, deviceMenu, pair, privateSync, paste } from './pair.mjs'
+async function post(p, text) {
+  await p.button('New post')
+  await p.fill('text', text)
+  await p.button('Post')
+  await p.has(text, 'main')
+}
+test('pair two independent browsers, merge offline work and bookmarks, then retire the laptop', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site),
+    b = await tab(site)
+  await a.enroll('Mira')
+  await post(a, 'Before linking a laptop')
+  await a.button('Bookmark')
+  await a.wait('!!document.querySelector("[aria-label=\\"Remove bookmark\\"]")')
+  await b.size(360, 820)
+  await pair(a, b)
+  await b.button('Saved')
+  await b.has('Before linking a laptop', 'main')
+  await b.button('Remove bookmark')
+  await b.has('No saved posts yet', 'main')
+  await b.go()
+  await b.fill('password', secondPhrase)
+  await b.button('Unlock')
+  await b.ready()
+  await b.button('Profile')
+  await b.has('original device')
+  await b.button('Home')
+  await b.size(1366, 900)
+  await post(b, 'From the laptop')
+  await post(a, 'From the original')
+  const previous = await privateSync(a, b)
+  await b.has('From the original', 'main')
+  await privateSync(b, a)
+  await a.has('From the laptop', 'main')
+  await a.button('Saved')
+  assert.ok(!(await a.js('document.querySelector("main").innerText.includes("Before linking")')))
+  await deviceMenu(b)
+  await b.button('Receive private update')
+  await paste(b, 'private update', previous)
+  await b.has('Already up to date.', 'dialog')
+  await b.closeModal()
+  await deviceMenu(a)
+  await a.button('Remove')
+  await a.button('Remove device')
+  await a.has('Device removed', 'dialog')
+  await a.button('Exchange updates')
+  await deviceMenu(b)
+  await b.closeModal()
+  await b.button('Account and settings')
+  await b.button('Exchange updates')
+  await b.accept(await a.packet())
+  await b.has('This device no longer has access.', 'main')
+  await b.closeModal()
+  await b.go()
+  await b.fill('password', secondPhrase)
+  await b.button('Unlock')
+  await b.has('This device no longer has access.', 'main')
+  await a.clean()
+  await b.clean()
+})
+
+import { existsSync } from 'node:fs'
+import { serve } from '../server.mjs'
+import { connect } from './flows.mjs'
+const relaySource = new URL('../../llap/protocol/relay.js', import.meta.url)
+test(
+  'a shared relay accepts simultaneous devices and ends the secondary session on removal',
+  { skip: !existsSync(relaySource) },
+  async (t) => {
+    const { relay } = await import(relaySource)
+    const r = await relay(':memory:')
+    t.after(() => r.close())
+    const site = await fixture(t, (req, res) =>
+      req.url.startsWith('/v1/') ? r.handle(req, res) : serve(req, res),
+    )
+    const a = await tab(site),
+      b = await tab(site)
+    await a.enroll('Daisy', site.url)
+    await pair(a, b, site.url)
+    await post(b, 'I can post from either device.')
+    await a.has('I can post from either device.', 'main')
+    assert.equal(r.net.people.size, 1)
+    assert.equal(r.net.devices.size, 1)
+    await deviceMenu(a)
+    await a.button('Remove')
+    await a.button('Remove device')
+    await b.has('This device no longer has access.', 'main')
+    await a.clean()
+    await b.clean()
+  },
+)
+test('mail history remains readable through pairing, and a linked device can send new mail', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site),
+    b = await tab(site),
+    friend = await tab(site)
+  await a.enroll('Mira')
+  await friend.enroll('Jordan')
+  await connect(a, friend)
+  await a.button('Messages')
+  await a.button('Message')
+  await a.fill('text', 'Older message for Jordan')
+  await a.button('Send message')
+  await a.has('Older message for Jordan', 'dialog')
+  await a.closeModal()
+  await pair(a, b)
+  await b.button('Messages')
+  await b.button('Message')
+  await b.has('Older message for Jordan', 'dialog')
+  await b.fill('text', 'Writing from the new device')
+  await b.button('Send message')
+  await b.has('Writing from the new device', 'dialog')
+  await b.closeModal()
+  await b.button('Account and settings')
+  await b.button('Exchange updates')
+  await friend.button('Account and settings')
+  await friend.button('Exchange updates')
+  await friend.accept(await b.packet())
+  await friend.has('Added', 'dialog')
+  await friend.closeModal()
+  await friend.button('Messages')
+  await friend.button('Message')
+  await friend.has('Writing from the new device', 'dialog')
+  await friend.has('Older message for Jordan', 'dialog')
+  await b.clean()
+  await friend.clean()
+})

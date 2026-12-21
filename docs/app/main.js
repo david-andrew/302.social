@@ -39,6 +39,7 @@ import { explore } from './explore.js'
 import { debate, idea, related, withdrawPoint } from './consensus.js'
 import { translate, offer, languageDialog, withdrawVersion, suggestAxis } from './translations.js'
 import { inbox, chat, newGroup } from './talk.js'
+import { devices, addDevice, sendDevice, receiveDevice, removeDevice } from './devices.js'
 
 const nav = [
   ['Home', 'House'],
@@ -52,6 +53,11 @@ const root = document.getElementById('app')
 const modalViews = {
   start,
   settings,
+  devices,
+  addDevice,
+  sendDevice,
+  receiveDevice,
+  removeDevice,
   changePassphrase,
   edit,
   backup: backupDialog,
@@ -153,6 +159,7 @@ class App {
           'post',
           'polls',
           'settings',
+          'devices',
           'debate',
           'related',
           'translate',
@@ -189,6 +196,24 @@ class App {
     window.scrollTo(0, 0)
   }
   show(kind, fields = {}) {
+    if (
+      this.s.frozen &&
+      [
+        'link',
+        'write',
+        'edit',
+        'idea',
+        'offer',
+        'report',
+        'verify',
+        'addDevice',
+        'sendDevice',
+        'newGroup',
+      ].includes(kind)
+    ) {
+      toast('This device can’t sign new changes. Check Settings → Devices.', true)
+      return
+    }
     if (kind === 'start' && this.s.demo) {
       const target = document.documentElement.dataset.home || new URL('./', document.baseURI).href
       location.assign(target + '#start')
@@ -293,7 +318,9 @@ class App {
         h(
           'p',
           { class: 'warning', role: 'alert' },
-          'This profile signed conflicting histories. Links and new changes are paused. Create a new profile and link up again in person.',
+          !s.primary && !s.net.forks.has(s.user)
+            ? 'This device no longer has access. Check Settings → Devices on your original device. You can forget this copy here.'
+            : 'This profile signed conflicting histories. Links and new changes are paused. Create a new profile and link up again in person.',
         ),
       )
     if (s.demo)
@@ -350,27 +377,53 @@ function open(s, fresh = false) {
 }
 function welcome() {
   const dialog = root.querySelector('dialog')
-  const m = {}
+  let m = {},
+    controller
+  const clear = () => {
+    controller?.abort()
+    m = {}
+    dialog.replaceChildren()
+  }
+  // A native close event can arrive after the next dialog has opened.
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) clear()
+  })
+  dialog.addEventListener('cancel', () => controller?.abort())
   const ui = {
-    open,
+    open(s, fresh) {
+      clear()
+      open(s, fresh)
+    },
+    get signal() {
+      return controller.signal
+    },
+    restart() {
+      begin(true)
+    },
     renderModal() {
+      controller?.abort()
+      controller = new AbortController()
       dialog.replaceChildren(
         div(
           'dialogBody',
           div(
             'dialogTools',
-            tool('Close', 'X', () => dialog.close()),
+            tool('Close', 'X', () => {
+              clear()
+              dialog.close()
+            }),
           ),
           start(ui, m),
         ),
       )
       if (!dialog.open) dialog.showModal()
+      dialog.scrollTop = 0
+      dialog.setAttribute('aria-label', dialog.querySelector('h2')?.textContent || 'Your profile')
       dialog.querySelector('[autofocus]')?.focus()
     },
   }
   const begin = (existing) => {
-    delete m.restore
-    m.existing = existing
+    m = { existing }
     ui.renderModal()
   }
   root.querySelector('.entry').hidden = false

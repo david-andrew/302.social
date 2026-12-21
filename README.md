@@ -177,7 +177,7 @@ Open **Settings → Use offline** on both devices while online. Check for **Read
 
 ## With JavaScript off
 
-The HTML sample feed includes topics, full-size photos and nested discussions. The [guide](docs/guide.html) and [protocol](docs/protocol/protocol.md) work without scripts. An author can choose **Post options → Save a reading copy** to share just their own post as standalone HTML. It includes their display name and any attached photo. No keys, network history or replies are exported. A reading copy cannot verify a signature or show later changes.
+The HTML sample feed includes topics, two Spanish translations and nested discussions. The [guide](docs/guide.html) and [protocol](docs/protocol/protocol.md) work without scripts. An author can choose **Post options → Save a reading copy** to share just their own post as standalone HTML. It includes their display name and any attached photo. No keys, network history or replies are exported. A reading copy cannot verify a signature or show later changes.
 
 Opening a personal feed, creating an identity, checking links and reading encrypted messages require local code. GitHub Pages has no access to your keys or personal feed. With scripting on, a service worker stores only a fixed set of interface files and sample art. Close all site tabs and reopen to activate a new release.
 
@@ -200,6 +200,10 @@ For a local exercise, set `CHROMIUM_PATH` to a Chromium executable and run `HIST
 ## One profile on multiple devices
 
 Choose **I have a profile → Link this device** on the new device and **Settings → Devices → Add device** on the original. Compare each set of eight words before confirming. The new device generates its own keys. The original authorizes them and retains authority over profile changes, blocks, link cuts, account proofs and device management. Keep a current backup of the original. [See the steps and recovery guidance](docs/guide.html#devices).
+
+If the original uses a service, it can include the address and whether access requires an invitation. Compare the address on both screens. The new device asks whether to connect or stay local. An invited device uses its own grant to connect, without another invitation. Keep the address unchecked for a client that needs the older manual setup.
+
+When included, the encrypted approval carries a `302.approval/1` object with `service` (canonical origin and a boolean `restricted`) and `preferences` (the ordinary versioned private data). This is a 302.social convention inside LLAP's opaque application data. The address is absent from device requests, grants, public updates and subsequent private sync. It carries no invitation, credential or permission to invite others.
 
 For a large approval, choose **Receive directly** on the new device and **Send directly** on the original after the grant. This [optional WebRTC transfer](docs/protocol/protocol.md#direct-approval-return) uses a dedicated data channel and does not turn on ongoing live sharing. It carries the same encrypted file you can open manually. A delivery receipt leaves the second comparison and local setup to you. If you stop halfway through, use **Remove unfinished device** on the original.
 

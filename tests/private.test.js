@@ -2,7 +2,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Session } from '../docs/app/session.js'
-import { personal, versionChanges, exportPrivate, importPrivate } from '../docs/app/device-state.js'
+import {
+  personal,
+  versionChanges,
+  exportPrivate,
+  importPrivate,
+  openApprovalData,
+} from '../docs/app/device-state.js'
 import { startPairing, grantFor } from '../docs/protocol/pairing.js'
 import { conversationId, openMail } from '../docs/protocol/mail.js'
 import { publishAuthor } from '../docs/protocol/author.js'
@@ -293,4 +299,37 @@ test('check-ins follow the exact report version and sync privately, including th
     [newer.id],
   )
   assert.ok(!JSON.stringify(await s.packet()).includes('pauseReports'))
+})
+
+test('only an approval may suggest a service, never a preference update', async () => {
+  const { s, secondary } = await setup()
+  const service = { origin: 'https://group.example.org', restricted: true }
+  const raw = await exportPrivate(s.net, s.me, s.prefs, secondary.grant, false, service)
+  const plain = await exportPrivate(s.net, s.me, s.prefs, secondary.grant, false)
+  assert.deepEqual(openApprovalData(plain), { applicationData: plain, service: null })
+  assert.deepEqual(openApprovalData(raw), { applicationData: plain, service })
+  await assert.rejects(importPrivate(s.net, secondary, personal(), raw))
+  const { prefs } = await importPrivate(
+    s.net,
+    secondary,
+    personal(),
+    openApprovalData(raw).applicationData,
+  )
+  assert.equal(prefs.transport.size, 0)
+  const parsed = JSON.parse(raw)
+  for (const change of [
+    { origin: 'https://group.example.org/path' },
+    { origin: 'https://group.example.org/?more' },
+    { origin: 'https://group.example.org#invite' },
+    { origin: 'http://group.example.org' },
+    { origin: 'https://name@group.example.org' },
+    { restricted: 0 },
+    { token: 'not a field' },
+  ]) {
+    const bad = { ...service, ...change }
+    assert.throws(() => openApprovalData(JSON.stringify({ ...parsed, service: bad })))
+    await assert.rejects(exportPrivate(s.net, s.me, s.prefs, secondary.grant, false, bad))
+  }
+  assert.throws(() => openApprovalData(JSON.stringify({ ...parsed, verification: true })))
+  await assert.rejects(s.privateUpdate(secondary.grant, { service }))
 })

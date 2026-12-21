@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { audio, record, ready, photo } from './chat-media.mjs'
 import { tab, connectRelay, phrase } from './flows.mjs'
 import { saveBackup, openFile } from './backup.mjs'
-import { pair } from './pair.mjs'
+import { pair, secondPhrase } from './pair.mjs'
 import { invitationText } from '../docs/protocol/relay-access.js'
 
 import { phone, options, setup, create, open, confirm, getInvite } from './invited.mjs'
@@ -416,5 +416,35 @@ test(
       assert.ok(['/v1/media', '/v1/media/read'].includes(path))
     }
     await c.clean()
+  },
+)
+
+test(
+  'an invited profile can keep the second device local or omit the service address from an approval',
+  options,
+  async (t) => {
+    const { site, url, base, r } = await setup(t)
+    const a = await tab(site, phone)
+    await create(a, url, 'Alex')
+    await confirm(a)
+    const copy = await tab(site, phone)
+    await pair(a, copy, base, true, { connect: false })
+    await copy.has('Saved in this browser', 'main')
+    assert.equal(await copy.js('window.serviceRequests'), 0)
+    await copy.go()
+    await copy.fill('password', secondPhrase)
+    await copy.button('Unlock')
+    await copy.has('Saved in this browser', 'main')
+    await copy.clean()
+    const manual = await tab(site, phone)
+    await pair(a, manual, base, true, { share: false })
+    await manual.button('What’s on your mind?')
+    await manual.fill('text', 'Checking the address I entered myself')
+    await manual.button('Post')
+    await a.has('Checking the address I entered myself', 'main')
+    assert.equal(r.net.people.size, 1)
+    assert.equal(r.net.devices.size, 2)
+    await manual.clean()
+    await a.clean()
   },
 )

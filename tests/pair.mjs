@@ -16,7 +16,13 @@ export async function deviceMenu(p) {
   await p.button('Account and settings')
   await p.button('Devices')
 }
-export async function pair(a, b, relay = '', restricted = false) {
+export async function pair(
+  a,
+  b,
+  relay = '',
+  restricted = false,
+  { share = true, connect = true } = {},
+) {
   await b.button('I have a profile')
   await b.button('Link this device')
   const first = await words(b)
@@ -28,6 +34,11 @@ export async function pair(a, b, relay = '', restricted = false) {
   await paste(a, 'device request', request)
   assert.deepEqual(await words(a), first)
   await a.fill('label', 'Living room laptop')
+  if (relay) {
+    await a.has(relay, '.serviceOffer')
+    assert.equal(await a.js('document.querySelector("[name=includeService]").checked'), true)
+    if (!share) await a.click('[name=includeService]')
+  } else assert.equal(await a.js('!!document.querySelector("[name=includeService]")'), false)
   await a.button('Approve my device')
   assert.ok(await a.js('!document.querySelector("[name=matches]").validity.valid'))
   await a.click('[name=matches]')
@@ -38,20 +49,55 @@ export async function pair(a, b, relay = '', restricted = false) {
   const file = await code(a)
   assert.ok(file.startsWith('llap:private:1:'))
   assert.ok(!file.includes('Living room laptop'))
+  if (relay) {
+    assert.ok(!file.includes(relay))
+    assert.ok(!request.includes(relay))
+    // Count only requests by this new profile. The original stays online.
+    await b.js(`(() => {
+      const send = window.fetch
+      window.serviceRequests = 0
+      window.fetch = function(resource,...args) {
+        const address = new URL(resource.url ?? resource, document.baseURI)
+        if (address.origin === ${JSON.stringify(relay)} && address.pathname.startsWith('/v1/'))
+          window.serviceRequests++
+        return send.call(this, resource,...args)
+      }
+    })()`)
+  }
   await paste(b, 'approval', file)
   await b.has('Is this your profile?', 'dialog')
   assert.deepEqual(await words(b), second)
   await b.snap('device-confirm')
   await b.click('[name=matches]')
   await b.fill('password', secondPhrase)
-  if (relay) {
+  if (relay && share) {
+    await b.has(relay, '.deviceDelivery')
+    await b.has(restricted ? 'Only people admitted' : 'Anyone with this address', '.deviceDelivery')
+    assert.equal(await b.js('!!document.querySelector("[name=relay]")'), false)
+    await b.button('Finish linking')
+    assert.equal(
+      await b.js('document.querySelector("[name=delivery]").validity.valueMissing'),
+      true,
+    )
+    await b.js('document.querySelector(".deviceDelivery").scrollIntoView({block:"center"})')
+    await b.snap('device-service')
+    await b.click(connect ? '[name=delivery][value=connect]' : '[name=delivery][value=local]')
+  } else if (relay) {
+    assert.equal(await b.js('!!document.querySelector(".deviceDelivery")'), false)
+    assert.ok(
+      !(await b.js(
+        'document.querySelector("dialog").innerText.includes(' + JSON.stringify(relay) + ')',
+      )),
+    )
     await b.js('document.querySelector("form .localSetup").open=true')
     await b.fill('relay', relay)
     if (restricted) await b.click('[name=restricted]')
     await b.click('[name=publish]')
   }
+  if (relay) assert.equal(await b.js('window.serviceRequests'), 0)
   await b.button('Finish linking')
   await b.ready()
+  if (relay) assert.equal((await b.js('window.serviceRequests')) > 0, connect)
   await a.button('Done')
   await a.has('Living room laptop', 'dialog')
   await a.snap('devices')

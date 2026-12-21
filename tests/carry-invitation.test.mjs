@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { tab, phrase } from './flows.mjs'
+import { phone, options, setup, open, confirm } from './invited.mjs'
+
+async function paste(p, value) {
+  await p.fill('privateLink', value)
+  await p.button('Review invitation')
+}
+test(
+  'move a one-use link from a chat browser to an installed app with no service contact before consent',
+  options,
+  async (t) => {
+    const { site, url, traffic, r, base } = await setup(t)
+    const chat = await tab(site, phone)
+    await open(chat, url)
+    await chat.snap('carry-intro')
+    await chat.click('.carryInvitation summary')
+    await chat.js(
+      'Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.copied=text}}});true',
+    )
+    await chat.button('Copy invitation')
+    await chat.wait('!!window.copied')
+    assert.equal(await chat.js('window.copied'), url)
+    await chat.snap('carry-steps')
+    await chat.js('Object.defineProperty(navigator,"clipboard",{value:undefined});true')
+    await chat.button('Copy invitation')
+    await chat.wait('document.activeElement.name==="transferInvite"')
+    assert.equal(await chat.js('document.activeElement.value'), url)
+    await chat.button('Dismiss invitation')
+    assert.ok(!(await chat.js('document.querySelector("[name=transferInvite]")')))
+    await chat.close()
+    const app = await tab(site, phone)
+    await app.has('I have an invitation')
+    await app.snap('carry-home')
+    await app.button('I have an invitation')
+    await app.snap('carry-open')
+    for (const wrong of [
+      url.replace(site.url, 'https://elsewhere.invalid'),
+      url.replace('/#', '/other/#'),
+      url.replace('#', '?test#'),
+      'https://example.invalid',
+      'llap:join:1:broken',
+    ]) {
+      await paste(app, wrong)
+      await app.wait('!document.querySelector("dialog[open] [role=alert]").hidden')
+      assert.equal(await app.js('document.querySelector("[name=privateLink]").value'), '')
+      assert.equal(await app.js('location.hash'), '')
+    }
+    await paste(app, url.replace(/:[0-9]+$/, ':1'))
+    await app.has('invitation expired', 'dialog[open]')
+    await paste(app, ' ' + url + '\n')
+    await app.has('An invitation to join friends')
+    await app.has(base)
+    assert.equal(await app.js('location.hash'), '')
+    await app.button('Start my network')
+    await app.fill('name', 'Taylor')
+    await app.fill('password', phrase)
+    await app.click('[name=consent]')
+    await app.button('Create my network')
+    await app.has('Join your friends?', 'dialog')
+    assert.deepEqual(traffic, [])
+    assert.equal(r.net.events.size, 0)
+    await confirm(app)
+    assert.equal(r.net.events.size, 1)
+    assert.ok(traffic.every((x) => !x.referer && !x.cookie && !x.path.includes('join:')))
+    await app.clean()
+  },
+)
+
+test(
+  'a first local profile can review an invitation on a locked or open screen without replacing a profile',
+  options,
+  async (t) => {
+    const { site, url, traffic, r } = await setup(t)
+    const app = await tab(site, phone)
+    await app.enroll('Rin')
+    await app.ready()
+    await app.go()
+    await app.button('I have an invitation')
+    await paste(app, new URL(url).hash)
+    await app.has('Unlock to review')
+    await app.fill('password', phrase)
+    await app.button('Unlock')
+    await app.has('Join your friends?', 'dialog')
+    await app.has('Rin', 'dialog')
+    await app.button('Keep this profile in my browser')
+    await app.button('Account and settings')
+    await app.button('I have an invitation')
+    await paste(app, new URL(url).hash.slice(1))
+    await app.has('Join your friends?', 'dialog')
+    assert.deepEqual(traffic, [])
+    await confirm(app, false)
+    assert.equal(r.net.events.size, 1)
+    assert.equal([...r.net.people.values()][0].name, 'Rin')
+    await app.clean()
+  },
+)

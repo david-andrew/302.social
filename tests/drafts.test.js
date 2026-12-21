@@ -155,3 +155,87 @@ test('private draft histories validate slots, revision shapes, content and delet
   await assert.rejects(send(['read', key, 100, 2, b.grant, [[c.grant, 1]]]))
   assert.equal(prefs.drafts.get(key).text, 'here')
 })
+
+const writing = (text) => ({ text, topic: 'Places', place: 'The quay', photo: false, alt: '' })
+test('posts and replies use exact private addresses and clear with their signed publication', async () => {
+  const { s, a, b, file, accept } = await setup()
+  const key = 'post.' + b.grant
+  const target = await s.send({ type: 'post', text: 'One place', topic: '', place: '' })
+  const second = await s.send({ type: 'reply', parent: target.id, text: 'Under here' })
+  const root = 'reply.' + target.id,
+    reply = 'reply.' + second.id
+  await s.changePreferences((p) => {
+    editDraft(p, key, a, writing('Work in progress'))
+    editDraft(p, root, a, { text: 'Root words' })
+    editDraft(p, reply, a, { text: 'A different response' })
+  })
+  const shared = await file(a, s.prefs)
+  assert.equal(JSON.parse(shared).format, '302.private/3')
+  const prior = (await accept(b, personal(), shared)).prefs
+  assert.deepEqual(prior.drafts, s.prefs.drafts)
+  const base = draftRows(s.prefs, reply, a.id)
+  const count = s.net.events.size
+  await assert.rejects(
+    s.send({ type: 'reply', parent: target.id, text: 'Wrong' }, a, { key: reply, base }),
+    /which draft/,
+  )
+  assert.equal(s.net.events.size, count)
+  const written = await s.send(
+    { type: 'reply', parent: second.id, text: 'A different response' },
+    a,
+    { key: reply, base },
+  )
+  assert.equal(s.net.events.size, count + 1)
+  assert.equal(s.net.events.get(written.id).body.parent, second.id)
+  assert.equal(s.prefs.drafts.has(reply), false)
+  assert.equal(s.prefs.drafts.get(root).text, 'Root words')
+  assert.equal(s.prefs.drafts.get(key).text, 'Work in progress')
+  await assert.rejects(s.send(written.body, a, { key: reply, base }), /draft changed/)
+  const next = (await accept(b, prior, await file(a, s.prefs))).prefs
+  assert.equal(next.drafts.has(reply), false)
+  assert.equal((await accept(b, next, shared)).prefs.drafts.has(reply), false)
+})
+
+test('two unpublished versions must be resolved, and a fork never authorizes publication', async () => {
+  const { s, a, b, file, accept } = await setup()
+  const key = 'post.' + b.grant
+  editDraft(s.prefs, key, a, writing('First'))
+  const other = (await accept(b, personal(), await file(a, s.prefs))).prefs
+  const old = draftRows(s.prefs, key, a.id)
+  editDraft(s.prefs, key, a, writing('A revised'))
+  editDraft(other, key, b, writing('B revised'))
+  s.prefs = (await accept(a, s.prefs, await file(b, other))).prefs
+  const rows = draftRows(s.prefs, key, a.id)
+  const count = s.net.events.size
+  const body = { type: 'post', text: 'A revised', topic: 'Places', place: 'The quay' }
+  await assert.rejects(s.send(body, a, { key, base: old }), /draft changed/)
+  await assert.rejects(s.send(body, a, { key, base: rows }), /Choose a draft/)
+  assert.equal(s.net.events.size, count)
+  const resolved = editDraft(s.prefs, key, a, writing('A revised'), rows)
+  await s.send(body, a, { key, base: resolved })
+  assert.equal(s.prefs.drafts.has(key), false)
+  assert.equal(s.net.events.size, count + 1)
+})
+
+test('private writing rejects photos, mixed draft types and unrecognized reply targets', async () => {
+  const { a, b, accept } = await setup()
+  const bad = (key, value, format = '302.private/3') =>
+    assert.rejects(
+      accept(
+        b,
+        personal(),
+        JSON.stringify({ format, entries: [['drafts', key, value, 1, a.id]], keys: [] }),
+      ),
+      /private data/,
+    )
+  const key = 'post.' + b.grant
+  await bad(key, writing('new'), '302.private/1')
+  await bad(key, writing('new'), '302.private/2')
+  await bad(key, { ...writing('new'), image: 'anything' })
+  await bad(key, { ...writing('new'), photo: 'yes' })
+  await bad(key, writing('x'.repeat(4001)))
+  await bad(key, { ...blankDraft(), text: 'a message' })
+  await bad('post.bad', writing('new'))
+  await bad('reply.' + b.grant, { text: 'a device is not a parent' })
+  await bad('reply.' + a.id, null)
+})

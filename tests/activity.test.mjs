@@ -88,7 +88,7 @@ test('read and clear followed replies privately on a small screen', async (t) =>
   await a.has('Following replies', 'dialog')
   await a.closeModal()
   await a.button('Catch up')
-  await a.has('That reflection!', 'dialog')
+  await a.has('By Sentinel Beach?', 'dialog')
   await a.snap('catch-up')
   await a.click('.activityCard')
   await a.wait('!!document.querySelector("dialog .matchedReply")')
@@ -96,11 +96,11 @@ test('read and clear followed replies privately on a small screen', async (t) =>
   await a.button('Mark this page as seen')
   await a.has('You’re caught up.', 'dialog')
   await a.button('Seen')
-  await a.has('That reflection!', 'dialog')
+  await a.has('By Sentinel Beach?', 'dialog')
   await a.button('Move this page to New')
   await a.has('Nothing marked as seen', 'dialog')
   await a.button('New')
-  await a.has('That reflection!', 'dialog')
+  await a.has('By Sentinel Beach?', 'dialog')
   await a.closeModal()
   await a.button('Open 3 replies')
   await a.button('Following replies')
@@ -108,7 +108,7 @@ test('read and clear followed replies privately on a small screen', async (t) =>
   await a.closeModal()
   await a.button('Catch up')
   assert.ok(
-    !(await a.js('document.querySelector("dialog").innerText.includes("That reflection!")')),
+    !(await a.js('document.querySelector("dialog").innerText.includes("By Sentinel Beach?")')),
   )
   await a.clean()
 })

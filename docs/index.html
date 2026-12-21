@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https: wss:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f8f9f6">
-  <meta name="description" content="A social network that starts with people you’ve met. Read a conversation or learn how to build a network of your own.">
-  <title>Your network · 302.social</title>
+  <meta name="description" content="Link up in person, chat with friends and follow conversations through people you know. No ads or infinite scroll. Open source.">
+  <title>302.social · A social network you build in person</title>
   <link rel="icon" href="art/icon.svg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
@@ -20,42 +20,68 @@
 <div id="app" class="welcome">
   <header><div class="welcomeTop">
     <a class="logo" href="./" aria-label="302.social home">
-        <svg width="39" height="36" viewBox="0 0 42 38" fill="none" aria-hidden="true"><path d="M4 28V22Q4 10 16 10H36M27 2L36 10L27 18M14 19V22Q14 29 21 29H36" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        302<span>.social</span>
-      </a>
-    <a class="text" href="guide.html">How it works <svg class="i" aria-hidden="true"><use href="art/icons.svg#ArrowUpRight"></use></svg></a>
+      <svg width="34" height="31" viewBox="0 0 42 38" fill="none" aria-hidden="true"><path d="M4 28V22Q4 10 16 10H36M27 2L36 10L27 18M14 19V22Q14 29 21 29H36" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      302<span>.social</span>
+    </a>
+    <nav aria-label="Explore">
+      <a href="guide.html">Guide</a>
+      <a class="trySample" href="mock/">Try the demo</a>
+    </nav>
   </div></header>
   <main id="main" tabindex="-1">
-    <section class="welcomeHero">
-      <div class="intro">
-        <h1>Your network starts with <em>hello.</em></h1>
-        <p>Meet in person. Confirm each other. Stay in touch with friends and the people they know.</p>
-        <div class="entry" hidden>
-          <button class="primary" type="button" id="begin">Start my network <svg class="i" aria-hidden="true"><use href="art/icons.svg#ArrowRight"></use></svg></button>
-          <button class="secondary" type="button" id="return">I have a profile</button>
-        </div>
-        <noscript><div class="notice">You can read the guide and explore conversations here. Signing links or opening private messages needs JavaScript on your device. If you scanned a code, <a href="guide.html#links">read how to meet</a> and scan again on a device with JavaScript.</div></noscript>
-        <a class="trySample" href="mock/"><svg class="i" aria-hidden="true"><use href="art/icons.svg#Compass"></use></svg> Explore a sample network</a>
+    <h1>A social network you build in person.</h1>
+    <div class="intro">
+      <div class="pitchCopy">
+        <p>When you meet a friend, scan a QR code, compare eight words and confirm on both phones. That’s a link.</p>
+        <p>Only people in your network can message you. If a friend of a friend writes to you, you can see who connects you.</p>
+        <p>Start a group chat, call a friend or share a post with threaded replies. 302.social is <a href="source.html">open source</a>, with no ads or infinite scroll.</p>
       </div>
-      <img src="art/hello.svg" alt="" width="560" height="510">
-    </section>
-    <section class="welcomeNotes" aria-label="What to expect">
-      <div><h2><svg class="i" aria-hidden="true"><use href="art/icons.svg#Link2"></use></svg> You choose your links</h2>
-        <p>Only people with a path to you can get in touch. You can still read posts from people you follow outside your circle.</p></div>
-      <div><h2><svg class="i" aria-hidden="true"><use href="art/icons.svg#BookOpen"></use></svg> A feed with an end</h2>
-        <p>Catch up in order, join a discussion or find a tip by place. When you reach the end, you’re done.</p></div>
-      <div><h2><svg class="i" aria-hidden="true"><use href="art/icons.svg#ShieldCheck"></use></svg> Know what’s shared</h2>
-        <p>This is an early experiment. Public updates can travel beyond your network. <a href="guide.html#safety">Read the privacy guide</a> before starting.</p></div>
+      <div class="entry" hidden>
+        <button class="primary" type="button" id="begin">Create a profile</button>
+        <button type="button" id="return">I have a profile</button>
+      </div>
+      <noscript><p>You can <a href="mock/#read">read the sample feed</a> and try the example below. You’ll need JavaScript to create or open a profile and accept invitations.</p></noscript>
+    </div>
+    <section class="welcomeInfo" aria-labelledby="infoTitle">
+      <h2 id="infoTitle">Before you join</h2>
+      <p>302.social is in early testing. <a href="guide.html#group">Try it with a couple of friends.</a></p>
+      <details>
+        <summary>How far can a link reach?</summary>
+        <p>There’s no limit on the number of links between you. Try adding or removing one in this example.</p>
+        <figure class="linkExample">
+          <div class="connectionSketch" aria-hidden="true">
+            <span>You</span><i class="between"></i><span class="far">Sam</span><i class="far"></i><span class="far">Nina</span>
+          </div>
+          <figcaption>
+            <label class="exampleChoice"><input type="checkbox" id="sampleLink" checked aria-describedby="exampleResult">You’ve met Sam</label>
+            <p id="exampleResult" aria-live="polite">
+              <span class="linkOn">Sam and Nina have met. Because you’re linked to Sam, either of them can message you.</span>
+              <span class="linkOff">Sam and Nina can still message each other. Neither can message you because there’s no path to you.</span>
+            </p>
+          </figcaption>
+        </figure>
+        <p>You can block someone to stop messages. You can also <a href="guide.html#writers">follow public posts</a> outside your network. Following someone doesn’t let them message you.</p>
+      </details>
+      <details>
+        <summary>What can other people see?</summary>
+        <p>Messages, group chats and calls are encrypted. Anyone with a copy of the network can see public posts, links, reports, blocks and who messaged whom. <a href="guide.html#safety">Read about privacy.</a></p>
+      </details>
+      <details>
+        <summary>Do I need to run a server?</summary>
+        <p>If a friend sent you an invitation, all you need is a browser. One volunteer can <a href="host.html">host the group</a> so friends can pick up messages later. Without a host you can <a href="guide.html#live">connect while you’re both online</a> or exchange files.</p>
+      </details>
+      <details>
+        <summary>Does this keep bots out?</summary>
+        <p>A link records two people saying they met. Someone can be fooled, lie, or hand an account to a bot. You can see who linked to an account and <a href="guide.html#links">check a link again</a> if something feels off.</p>
+      </details>
     </section>
   </main>
   <footer>
     <a href="guide.html#about">Why 302?</a>
-    <a href="guide.html#offline">Use offline</a>
     <a href="host.html">Host a group</a>
-    <a href="mock/#read">Read without scripts</a>
     <a id="readWriter" href="guide.html#writers">Read a writer page</a>
     <a href="source.html">Source &amp; licenses</a>
-    <a href="protocol/protocol.md">🖖 Open protocol</a>
+    <a href="protocol/protocol.md">LLAP protocol</a>
   </footer>
   <dialog aria-label="Your profile"></dialog>
 </div>

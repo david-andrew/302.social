@@ -22,7 +22,7 @@ async function checkPhoto(p) {
   })
   await p.send('DOM.setFileInputFiles', {
     nodeId,
-    files: [fileURLToPath(new URL('../docs/art/scene6.jpg', import.meta.url))],
+    files: [fileURLToPath(new URL('./fixtures/photos/scene6.jpg', import.meta.url))],
   })
   await p.wait('document.querySelector("dialog img.preview")?.naturalWidth>0')
   await p.fill('alt', 'A step-free entrance')

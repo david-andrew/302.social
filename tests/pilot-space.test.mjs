@@ -2,10 +2,12 @@
 
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readFile } from 'node:fs/promises'
+import { serve } from '../server.mjs'
 import { fixture } from './browser.mjs'
 import { tab } from './flows.mjs'
 // Illustrative daily totals across one group, one device per profile.
-// Measure real signed records made from bundled photos and a text screenshot.
+// Measure real signed records made from test photos and a text screenshot.
 // No connection to a service and no estimate of actual human behavior.
 async function simulate() {
   const { identity } = await import('/protocol/events.js')
@@ -14,7 +16,7 @@ async function simulate() {
   const { privatePhoto } = await import('/app/capture.js')
   const cases = []
   for (let i of [4, 6, 8, 11])
-    cases.push(await privatePhoto(await (await fetch('/art/scene' + i + '.jpg')).blob()))
+    cases.push(await privatePhoto(await (await fetch('/fixture/scene' + i + '.jpg')).blob()))
   const c = document.createElement('canvas')
   c.width = 1080
   c.height = 1350
@@ -89,7 +91,12 @@ async function simulate() {
 }
 
 test('a daily mix of 30 short messages, 10 links and 3 photos fits the suggested pilot budgets', async (t) => {
-  const site = await fixture(t)
+  const site = await fixture(t, async (req, res) => {
+    if (!/^\/fixture\/scene(?:4|6|8|11)\.jpg$/.test(req.url)) return serve(req, res)
+    const photo = new URL('./fixtures/photos/' + req.url.split('/').pop(), import.meta.url)
+    res.writeHead(200, { 'content-type': 'image/jpeg' })
+    res.end(await readFile(photo))
+  })
   const p = await tab(site)
   const sizes = await p.js('(' + simulate.toString() + ')()')
   assert.deepEqual(

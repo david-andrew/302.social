@@ -181,7 +181,7 @@ test(
     await later.button('Unlock')
     await later.has('Join your friends?', 'dialog')
     await confirm(later, false)
-    await later.has('Bring a friend along', 'main')
+    await later.has('Invite your first friend', 'main')
     assert.equal(r.net.tip, before)
     assert.equal(
       traffic.filter((item) => item.method === 'POST' && item.path === '/v1/events').length,
@@ -231,7 +231,7 @@ test(
     assert.equal(traffic.length, hits)
     await later.click('[name=agree]')
     await later.button('Finish signup')
-    await later.has('Bring a friend along', 'main')
+    await later.has('Invite your first friend', 'main')
     assert.equal(service.r.net.people.size, 1)
     assert.equal(traffic.filter((v) => v.method === 'POST' && v.path === '/v1/events').length, 1)
     await later.clean()

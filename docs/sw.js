@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-57'
+const version = '302-shell-58'
 const scope = self.registration.scope
 const cacheName = version + '@' + scope
 const paths = [
@@ -8,7 +8,6 @@ const paths = [
   'index.html',
   'mock/',
   'mock/index.html',
-  'art/hello.svg',
   'guide.html',
   'host.html',
   'app/hosting.js',
@@ -29,8 +28,6 @@ const paths = [
   'art/icon.svg',
   'art/icon192.png',
   'art/icon512.png',
-  ...Array.from({ length: 11 }, (_, i) => 'art/p' + (i + 1) + '.jpg'),
-  ...[4, 6, 8, 11].map((i) => 'art/scene' + i + '.jpg'),
   'protocol/protocol.md',
   'protocol/vectors.json',
   'protocol/comparison.json',

@@ -51,7 +51,7 @@ test('setup keeps a long paste intact and changing the passphrase preserves hist
   const site = await fixture(t),
     a = await tab(site)
   await a.size(360, 840)
-  await a.button('Start my network')
+  await a.button('Create a profile')
   const valid = () => a.js('document.querySelector("[name=password]").checkValidity()')
   for (const n of [15, 16, 64, 65, 1023, 1024, 1025]) {
     await a.fill('password', '🖖'.repeat(n))
@@ -117,7 +117,7 @@ test('offline generation uses five to eight private words and keeps them out of 
     downloadThroughput: 0,
     uploadThroughput: 0,
   })
-  await a.button('Start my network')
+  await a.button('Create a profile')
   await a.fill('name', 'Sage')
   await a.js('document.querySelector("[name=consent]").click()')
   assert.equal(await a.js('document.querySelector(".phraseTools select").value'), '6')
@@ -143,7 +143,7 @@ test('offline generation uses five to eight private words and keeps them out of 
   await a.js(
     'globalThis.secret=document.querySelector("[name=password]").value;document.querySelector("[name=keptPhrase]").click()',
   )
-  await a.button('Create my network')
+  await a.button('Create profile')
   await a.button('Later in Settings')
   await a.button('Link up')
   await a.packet()

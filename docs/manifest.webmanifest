@@ -1,6 +1,7 @@
 {
   "name": "302.social",
   "short_name": "302.social",
+  "description": "A social network you build in person. Chat, call and share posts with people connected to you.",
   "start_url": "./",
   "display": "standalone",
   "theme_color": "#f8f9f6",

@@ -61,11 +61,11 @@ async function open(p, url) {
 }
 async function create(p, url, name) {
   await open(p, url)
-  await p.button('Start my network')
+  await p.button('Create a profile')
   await p.fill('name', name)
   await p.fill('password', phrase)
   await p.click('[name=consent]')
-  await p.button('Create my network')
+  await p.button('Create profile')
   await p.has('Join your friends?', 'dialog')
 }
 async function confirm(p, fresh = true) {

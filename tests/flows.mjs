@@ -36,7 +36,7 @@ export async function tab(site, options = {}) {
     )
   }
   const enroll = async (name, relay = '') => {
-    await button('Start my network')
+    await button('Create a profile')
     await fill('name', name)
     await fill('password', phrase)
     if (relay) {
@@ -45,7 +45,7 @@ export async function tab(site, options = {}) {
       await js('document.querySelector("[name=publish]").click()')
     }
     await js('document.querySelector("[name=consent]").click()')
-    await button('Create my network')
+    await button('Create profile')
     await button('Later in Settings')
     await wait('!document.querySelector("dialog[open]")')
   }

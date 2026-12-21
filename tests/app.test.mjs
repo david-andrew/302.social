@@ -37,7 +37,7 @@ test('sample, threaded discussions, search, explicit outside follows and a rehea
   await a.has('Search results')
   await a.button('Clear search')
   await a.button('Find people')
-  await a.has('Robin Field')
+  await a.has('Robin')
   await a.button('Follow')
   await a.wait(
     '!!document.querySelector(".peopleList button.secondary")?.textContent.includes("Following")',
@@ -46,7 +46,7 @@ test('sample, threaded discussions, search, explicit outside follows and a rehea
   await a.button('Following')
   await a.has('first ferry')
   assert.equal(await a.js('document.body.innerText.includes("first lemons")'), false)
-  await a.button('Robin Field')
+  await a.button('Robin')
   await a.has('You have no path', 'dialog')
   assert.ok(!(await a.js('document.querySelector("dialog").innerText.includes("Message")')))
   await a.closeModal()
@@ -111,9 +111,9 @@ test('static 302.social can link two browsers by hand, deliver a note and open o
 test('a visitor sees setup, a returning person sees a lock, and samples touch no device data', async (t) => {
   const site = await fixture(t)
   const a = await tab(site)
-  await a.has('Start my network')
+  await a.has('Create a profile')
   await a.snap('welcome')
-  assert.ok(!(await a.js('document.body.innerText.includes("Maya Chen")')))
+  assert.ok(!(await a.js('document.body.innerText.includes("Maya")')))
   await a.size(390, 844)
   await a.snap('welcome-mobile')
   for (const width of [320, 720, 800, 1100]) {

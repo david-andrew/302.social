@@ -2,7 +2,7 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { fileURLToPath } from 'node:url'
+import { choosePhoto } from './chat-media.mjs'
 import { fixture } from './browser.mjs'
 import { tab, connect, transfer, phrase } from './flows.mjs'
 import { pair, privateSync } from './pair.mjs'
@@ -15,15 +15,7 @@ const drafts = async (p) => {
 }
 
 async function checkPhoto(p) {
-  const { root } = await p.send('DOM.getDocument')
-  const { nodeId } = await p.send('DOM.querySelector', {
-    nodeId: root.nodeId,
-    selector: 'dialog[open] input[type=file]',
-  })
-  await p.send('DOM.setFileInputFiles', {
-    nodeId,
-    files: [fileURLToPath(new URL('./fixtures/photos/scene6.jpg', import.meta.url))],
-  })
+  await choosePhoto(p)
   await p.wait('document.querySelector("dialog img.preview")?.naturalWidth>0')
   await p.fill('alt', 'A step-free entrance')
 }

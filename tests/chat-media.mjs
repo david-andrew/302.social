@@ -17,9 +17,7 @@ async function record(p) {
   await silent(p)
   await ready(p)
 }
-async function photo(p) {
-  await p.button('Photo')
-  await p.has('Choose a photo', 'dialog')
+export async function choosePhoto(p) {
   const { root } = await p.send('DOM.getDocument')
   const { nodeId } = await p.send('DOM.querySelector', {
     nodeId: root.nodeId,
@@ -29,6 +27,11 @@ async function photo(p) {
     nodeId,
     files: [fileURLToPath(new URL('./fixtures/photos/scene6.jpg', import.meta.url))],
   })
+}
+async function photo(p) {
+  await p.button('Photo')
+  await p.has('Choose a photo', 'dialog')
+  await choosePhoto(p)
   await p.wait('document.querySelector(".messageMedia img")?.naturalWidth > 0')
   await p.fill('alt', 'A quiet place to meet')
   await p.fill('caption', 'Near the old station')

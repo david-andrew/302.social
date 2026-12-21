@@ -10,9 +10,9 @@ import { invitationText } from '../docs/protocol/relay-access.js'
 const relaySource = new URL('../../llap/protocol/relay.js', import.meta.url)
 const options = { skip: !existsSync(relaySource) }
 const phone = { width: 375, height: 812 }
-async function setup(t, settings = {}) {
+async function setup(t, settings = {}, pages) {
   const { relay } = await import(relaySource)
-  const { site: origin, instance, provider } = await localTLS(t)
+  const { site: origin, instance, provider } = await localTLS(t, pages)
   const site = {
     ...origin,
     url: provider,

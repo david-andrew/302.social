@@ -4,6 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { runInNewContext } from 'node:vm'
+import { serve } from '../server.mjs'
 import { tab, connectRelay, phrase } from './flows.mjs'
 import { phone, options, setup, create, confirm, getInvite } from './invited.mjs'
 
@@ -98,15 +99,19 @@ function simulatedBrowser() {
     configurable: true,
   })
 }
-async function two(t) {
+async function two(t, pages) {
   const signals = []
-  const info = await setup(t, {
-    pushContact: 'https://operator.example/',
-    pushRequest: async (endpoint, init) => {
-      signals.push({ endpoint, init })
-      return { status: 201 }
+  const info = await setup(
+    t,
+    {
+      pushContact: 'https://operator.example/',
+      pushRequest: async (endpoint, init) => {
+        signals.push({ endpoint, init })
+        return { status: 201 }
+      },
     },
-  })
+    pages,
+  )
   const { site, url, r } = info
   const a = await tab(site, phone)
   await create(a, url, 'Jess')
@@ -241,5 +246,93 @@ test(
     await a.has('Still in the chat', '.threadList')
     assert.equal(signals.length, 0)
     await a.clean()
+  },
+)
+
+test(
+  'an alert after a service restart opens the updated app with group replies and the private draft intact',
+  options,
+  async (t) => {
+    const worker = await readFile(new URL('../docs/sw.js', import.meta.url), 'utf8')
+    let version = '302-shell-10003'
+    const service = await two(t, (req, res) => {
+      if (req.url !== '/sw.js') return serve(req, res)
+      res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' })
+      res.end(worker.replace(/302-shell-\d+/, version))
+    })
+    const { site, a, b, signals } = service
+    await a.closeModal()
+    await b.closeModal()
+    const third = await tab(site, phone)
+    await create(third, await getInvite(a), 'Casey')
+    await confirm(third)
+    await connectRelay(b, third, service.r)
+    await b.button('Messages')
+    await b.button('New group')
+    await b.fill('group', 'Book exchange')
+    await b.click('.pickPerson:nth-child(1) input')
+    await b.click('.pickPerson:nth-child(2) input')
+    await b.button('Start conversation')
+    await b.fill('text', 'Monday or Friday?')
+    await b.button('Send message')
+    await b.has('Saved by the service', '.bubbles')
+    await a.wait('!!document.querySelector("nav [data-unread]")')
+    await a.button('Messages')
+    await a.click('.openChat:has(.groupFace)')
+    await a.has('Monday or Friday?', '.bubbles')
+    await a.button('Chat alerts')
+    await a.button('Turn on alerts')
+    await a.has('Selected on this device', 'dialog')
+    await a.button('Back')
+    await a.fill('text', 'I still need to check')
+    await a.has('Draft saved', 'dialog')
+    await a.wait('!document.querySelector("nav [data-unread]")')
+    version = '302-shell-10004'
+    await a.js('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
+    await a.wait('navigator.serviceWorker.ready.then(reg=>reg.waiting?.state==="installed")')
+    await a.close()
+    await b.close()
+    await third.close()
+    await service.restart()
+    const sender = await tab(site, { ...phone, context: third.context })
+    await sender.fill('password', phrase)
+    await sender.button('Unlock')
+    await sender.ready()
+    await sender.button('Messages')
+    await sender.click('.openChat:has(.groupFace)')
+    await sender.has('Monday or Friday?', '.bubbles')
+    await sender.fill('text', 'Friday works for me')
+    await sender.button('Send message')
+    await sender.has('Saved by the service', '.bubbles')
+    assert.equal(signals.length, 1)
+    assert.equal(signals[0].init.body, undefined)
+    await sender.close()
+    // Use the worker's generic destination. No notification goes to the OS.
+    const back = await tab(site, { ...phone, context: a.context })
+    await back.wait('caches.keys().then(keys=>keys.some(key=>key.startsWith("302-shell-10004@")))')
+    await back.send('Page.navigate', { url: site.url + '/index.html#messages' })
+    await back.has('Welcome back')
+    assert.equal(await back.js('location.hash'), '')
+    assert.doesNotMatch(
+      await back.js('document.body.innerText'),
+      /Friday|Book exchange|I still need/,
+    )
+    await back.fill('password', phrase)
+    await back.button('Unlock')
+    await back.has('Messages', 'main h1')
+    await back.has('I still need to check', '.threadList')
+    await back.wait(
+      'document.querySelector(".openChat:has(.groupFace) .unreadCount")?.textContent==="1"',
+    )
+    await back.snap('return-after-upgrade')
+    await back.click('.openChat:has(.groupFace)')
+    await back.has('Friday works for me', '.bubbles')
+    assert.equal(
+      await back.js('document.querySelector("dialog [name=text]").value'),
+      'I still need to check',
+    )
+    assert.equal(await back.js('document.querySelectorAll(".messageLine").length'), 2)
+    await back.wait('!document.querySelector("nav [data-unread]")')
+    await back.clean()
   },
 )

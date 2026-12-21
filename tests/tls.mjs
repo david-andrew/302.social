@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process'
 import { fixture } from './browser.mjs'
 import { serve } from '../server.mjs'
 
-export const localTLS = async (t) => {
+export const localTLS = async (t, pages = serve) => {
   // Temporary loopback certificate. Only this exact public key is accepted
   // by this isolated browser. No changes to the machine's trust settings.
   const dir = await mkdtemp(join(tmpdir(), '302-tls-'))
@@ -51,7 +51,7 @@ export const localTLS = async (t) => {
     })
     return 'https://127.0.0.1:' + s.address().port
   }
-  const provider = await instance(serve)
+  const provider = await instance(pages)
   return {
     instance,
     certfile,

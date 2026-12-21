@@ -82,7 +82,7 @@ test('another direct link adds a second way in, and a preview explains which con
   await a.has('Complete a triangle', 'main')
   await a.button('Explore your paths')
   await a.button('Direct · 2 people')
-  await a.click('.person button[title="Blair"]')
+  await a.click('dialog[open] .person button[title="Blair"]')
   await a.button('Unlink or block')
   await a.has('You can still reach Blair through Casey', 'dialog')
   await a.has('1 conversation would close (1 group)', 'dialog')

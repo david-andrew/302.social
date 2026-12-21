@@ -98,3 +98,39 @@ test(
     await app.clean()
   },
 )
+
+test(
+  'a new profile can act on a group invitation from home or Link up before publishing anything',
+  options,
+  async (t) => {
+    const { site, url, traffic, r } = await setup(t)
+    const app = await tab(site, { width: 320, height: 715 })
+    await app.enroll('Rin')
+    await app.ready()
+    await app.has('group invitation', 'main')
+    assert.equal(await app.js('document.querySelector(".networkCard, .sort, .topics")'), null)
+    assert.equal(
+      await app.js('document.documentElement.scrollWidth===document.documentElement.clientWidth'),
+      true,
+    )
+    await app.snap('first-invitation')
+    await app.button('What’s on your mind?')
+    await app.has('before you publish', 'dialog')
+    await app.closeModal()
+    await app.button('Link up')
+    await app.has('before making a link', 'dialog')
+    await app.button('I have an invitation')
+    await paste(app, url)
+    await app.has('Join your friends?', 'dialog')
+    await app.button('Keep this profile in my browser')
+    await app.button('I have an invitation')
+    await paste(app, url)
+    await app.has('Join your friends?', 'dialog')
+    assert.deepEqual(traffic, [])
+    await confirm(app, false)
+    await app.has('Invite your first friend', 'main')
+    assert.equal(await app.js('document.querySelector(".firstLinks")'), null)
+    assert.equal(r.net.events.size, 1)
+    await app.clean()
+  },
+)

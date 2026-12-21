@@ -57,3 +57,54 @@ test('read the feed, expand a reply and navigate the guide with scripting disabl
   )
   assert.deepEqual(site.errors, [])
 })
+
+test('the guide index and volunteer instructions can be reached directly on a small phone without scripts', async (t) => {
+  const site = await fixture(t)
+  const p = await site.page({ scripts: false, path: '/guide.html', width: 390, height: 844 })
+  const fits = async () => {
+    assert.equal(
+      await p.js('document.documentElement.scrollWidth - document.documentElement.clientWidth'),
+      0,
+    )
+  }
+  await p.snap('manual-phone')
+  await p.click('header a[href="#contents"]')
+  await p.wait('document.querySelector(".guideIndex").open')
+  await p.snap('manual-index')
+  assert.deepEqual(
+    await p.js(
+      `[...document.querySelectorAll('main .prose[id],main .prose h3[id]')].filter(t=>!document.querySelector('#contents a[href="#'+t.id+'"]')).map(t=>t.id)`,
+    ),
+    [],
+  )
+  assert.deepEqual(
+    await p.js(
+      `[...document.querySelectorAll('a[href^="#"]')].filter(a=>!document.getElementById(a.hash.slice(1))).map(a=>a.hash)`,
+    ),
+    [],
+  )
+  await p.size(320, 720)
+  await fits()
+  await p.click('#contents a[href="#recovery"]')
+  await p.wait(
+    'location.hash==="#recovery" && document.querySelector("#recovery").getBoundingClientRect().top<240',
+  )
+  await p.snap('manual-recovery')
+  await p.size(1160, 870)
+  await p.click('header a[href="#contents"]')
+  await p.wait('location.hash==="#contents"')
+  await p.snap('manual-wide')
+  await p.click('#contents a[href="#group"]')
+  await p.click('#group a[href$="#volunteer"]')
+  await p.wait('document.querySelector("#ask")?.open')
+  await p.click('a[href="#tryHosting"]')
+  await p.wait('document.querySelector("#practice").open')
+  await p.size(320, 720)
+  await fits()
+  await p.go('/source.html')
+  await fits()
+  await p.snap('source-phone')
+  await p.click('.openApp')
+  await p.wait('!!document.querySelector(".welcomeInfo")')
+  assert.deepEqual(site.errors, [])
+})

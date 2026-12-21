@@ -26,7 +26,7 @@ for (const name of ['index.html', 'guide.html', 'source.html', 'host.html']) {
   text = text
     .replace('<base href="../">', '<base href="./">')
     .replace('data-sample="true"', 'data-sample="true" data-home="https://302.social/"')
-    .replace('class="reader hosting"', 'class="reader hosting" data-sample="true"')
+    .replace('class="welcome manual hosting"', 'class="welcome manual hosting" data-sample="true"')
     .replaceAll('href="mock/#', 'href="./#')
     .replaceAll('href="mock/"', 'href="./"')
     .replaceAll("connect-src 'self' https: wss:", "connect-src 'self'")
@@ -35,10 +35,7 @@ for (const name of ['index.html', 'guide.html', 'source.html', 'host.html']) {
       'href="sw.js">offline cache code',
       'href="https://302.social/sw.js">main site’s offline cache code',
     )
-    .replace(
-      'href="./" class="secondary linkButton">Open app',
-      'href="https://302.social/" class="secondary linkButton">Open app',
-    )
+    .replaceAll('href="./" class="openApp"', 'href="https://302.social/" class="openApp"')
   // The practice instructions need the real app. Source and license
   // links elsewhere refer to the exact sample people are reading.
   if (name !== 'host.html')

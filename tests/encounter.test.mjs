@@ -352,3 +352,103 @@ test(
     await b.clean()
   },
 )
+
+test(
+  'a pasted meeting code can be reviewed from the invitation box without connecting',
+  localOnly,
+  async (t) => {
+    const site = await localSite(t)
+    const a = await tab(site)
+    const b = await tab(site, { width: 320, height: 720 })
+    await a.enroll('Ari')
+    await redirectLocal(a)
+    await redirectLocal(b)
+    const raw = await start(a)
+    const link = await phoneLink(a)
+    await b.js(
+      'window.dials = 0; window.media = 0; window.WebSocket=class extends window.WebSocket {constructor(...args) { super(...args); window.dials++ }}; navigator.mediaDevices.getUserMedia=async()=>{window.media++;throw new DOMException("Camera unavailable","NotFoundError")}',
+    )
+    await b.button('I have an invitation')
+    const enter = async (code) => {
+      await b.fill('privateLink', code)
+      await b.button('Review invitation')
+      await b.has('Review meeting', 'dialog[open]')
+      assert.equal(
+        await b.js('document.querySelectorAll("dialog[open] button.primary:not([hidden])").length'),
+        1,
+      )
+    }
+    await enter('llap:meet:1:bad')
+    await b.button('Review meeting')
+    await b.has('incomplete or expired', 'dialog[open]')
+    await enter(link)
+    await b.fill('privateLink', 'different')
+    assert.equal(
+      await b.js('document.querySelector("dialog[open]").innerText.includes("Review meeting")'),
+      false,
+    )
+    await enter(raw)
+    assert.equal(await b.js('document.querySelector("[name=privateLink]").value'), '')
+    await b.snap('meeting-via-invitation')
+    await b.button('Review meeting')
+    await b.has('Meet Ari in person?', '.incomingMeeting')
+    await b.button('Dismiss meeting')
+    await b.enroll('Blair')
+    await b.button('I have an invitation')
+    await enter(link)
+    await b.button('Review meeting')
+    await b.has('Meet Ari?', 'dialog')
+    assert.deepEqual(await b.js('[window.dials,window.media,location.hash]'), [0, 0, ''])
+    await b.button('Connect screens')
+    assert.deepEqual(await words(a), await words(b))
+    await b.button('Something doesn’t match')
+    await a.clean()
+    await b.clean()
+  },
+)
+
+test(
+  'mixing a group invitation, a meeting code and an offline update never joins or confirms',
+  localOnly,
+  async (t) => {
+    const { site, a, b } = await setup(t)
+    await b.size(360, 760)
+    await b.button('Link up')
+    const update = await b.packet()
+    const meeting = await start(a)
+    await b.accept(meeting)
+    await b.has('That’s a meeting code', 'dialog')
+    await b.click('.toast.problem')
+    await b.closeModal()
+    await paste(a, update)
+    await a.has('That looks like an update', 'dialog [role=status]')
+    await a.js(
+      'window.trips=[]; const fetchSite=window.fetch; window.fetch=(url,...opts)=>{if(String(url).startsWith("https://group.example")){trips.push(url);return Promise.reject(Error("Unexpected request"))}return fetchSite(url,...opts)}',
+    )
+    const { invitationText } = await import('../docs/protocol/relay-access.js')
+    const group = (origin) =>
+      invitationText({ origin, code: 'A'.repeat(43), until: Date.now() + 60000 })
+    await paste(a, group('https://first.example'))
+    await a.has('Review group invitation', 'dialog')
+    assert.equal(await a.js('document.querySelector("[name=invite]").value'), '')
+    await a.fill('invite', 'different')
+    assert.equal(
+      await a.js('document.querySelector("dialog").innerText.includes("Review group invitation")'),
+      false,
+    )
+    await paste(a, site.url + '/#' + group('https://group.example'))
+    await a.button('Review group invitation')
+    await a.has('Join this group?', 'dialog h2')
+    await a.has('https://group.example', 'dialog')
+    assert.equal(
+      await a.js('document.querySelector("dialog").innerText.includes("first.example")'),
+      false,
+    )
+    assert.deepEqual(await a.js('[window.trips,packets]'), [[], []])
+    await a.button('Continue without joining')
+    await a.button('Messages')
+    await a.has('No conversations yet', 'main')
+    await a.clean()
+    await b.clean()
+  },
+)

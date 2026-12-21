@@ -123,8 +123,13 @@ test('crossing offline confirmations and a previous check-in never hide the fina
   const site = await fixture(t)
   const a = await tab(site)
   const b = await tab(site)
+  await a.size(320, 740)
   await a.enroll('Avery')
-  await b.enroll('Blair')
+  await b.enroll('Blair' + 'W'.repeat(43))
+  const fits = () =>
+    a.js(
+      'document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth + 1',
+    )
   const swap = async () => {
     const x = await a.packet()
     const y = await b.packet()
@@ -145,8 +150,10 @@ test('crossing offline confirmations and a previous check-in never hide the fina
     for (const p of [a, b]) {
       await p.has('Check both screens', 'dialog h2')
       assert.equal(await p.js('document.querySelectorAll("dialog .done").length'), 0)
+      if (p === a) assert.ok(await fits(), 'Save file button fits the full name')
       await p.button('Both screens are ready')
       await p.has('You’re linked!', 'dialog h2')
+      if (p === a) assert.ok(await fits(), 'Name and message button fit the screen')
       await p.closeModal()
     }
   }

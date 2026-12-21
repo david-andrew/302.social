@@ -121,6 +121,83 @@ test(
 )
 
 test(
+  'meeting partners can opt in together, exchange a greeting and catch up after a break',
+  localOnly,
+  async (t) => {
+    const { a, b } = await setup(t)
+    const one = await start(a)
+    await start(b)
+    await paste(b, one)
+    assert.deepEqual(await words(a), await words(b))
+    await Promise.all([confirm(a), confirm(b)])
+    await linked(a)
+    await linked(b)
+    await a.size(375, 812)
+    await a.snap('meeting-ready')
+    for (const p of [a, b]) {
+      await p.button('Set up live sharing')
+      await p.has('Live sharing off', 'dialog')
+      assert.ok(!(await p.js('document.querySelector("[name=accept]").checked')))
+      await p.click('[name=ice]')
+      await p.click('[name=accept]')
+      await p.button('Turn on live sharing')
+      if (p === a) await a.has('Waiting for Blair', 'dialog')
+    }
+    for (const [p, name] of [
+      [a, 'Blair'],
+      [b, 'Ari'],
+    ]) {
+      await p.wait(
+        'document.querySelector("dialog")?.innerText.includes("Connected to ' + name + '")',
+        15000,
+      )
+      if (p === a) await a.snap('meeting-live')
+      await p.button('Message ' + name)
+      await p.has('Connected now', 'dialog')
+    }
+    const send = async (p, text) => {
+      await p.fill('text', text)
+      await p.button('Send message')
+      await p.has(text, '.bubbles')
+    }
+    const unlock = async (p) => {
+      await p.go()
+      await p.fill('password', phrase)
+      await p.button('Unlock')
+      await p.ready()
+    }
+    await send(a, 'We just met.')
+    await b.has('We just met.', '.bubbles')
+    await send(b, 'Hello back!')
+    await a.has('Hello back!', '.bubbles')
+    await b.go('/test')
+    await a.wait(
+      'document.querySelector(".chatPresence")?.innerText.includes("No direct connection")',
+      15000,
+    )
+    await send(a, 'Did the link work again?')
+    await a.wait(
+      'document.querySelector(".messageLine:last-child .copyStatus")?.innerText.includes("Saved here")',
+    )
+    await a.go('/test')
+    await unlock(b)
+    await b.button('Messages')
+    await b.click('.openChat')
+    await b.has('Hello back!', '.bubbles')
+    assert.ok(
+      !(await b.js('document.querySelector(".bubbles").innerText.includes("Did the link")')),
+    )
+    await unlock(a)
+    await b.wait(
+      'document.querySelector(".bubbles")?.innerText.includes("Did the link work again?")',
+      20000,
+    )
+    await a.clean()
+    await b.clean()
+  },
+)
+
+test(
   'simultaneous invitation scans converge on a single data channel and one set of releases',
   localOnly,
   async (t) => {

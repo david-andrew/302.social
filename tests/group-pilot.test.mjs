@@ -72,6 +72,43 @@ async function openChat(p) {
 }
 
 test(
+  'a new relay link opens the right conversation or a group with the new friend selected',
+  options,
+  async (t) => {
+    const { join, r } = await groupSite(t)
+    const a = await join('Ari'),
+      b = await join('Bella'),
+      c = await join('Clio')
+    await connectRelay(a, b, r, { stay: true })
+    await a.has('Your shared relay keeps messages', 'dialog')
+    assert.ok(
+      !(await a.js('document.querySelector("dialog").innerText.includes("Start a group chat")')),
+    )
+    await a.button('Message Bella')
+    await b.button('Message Ari')
+    await send(a, 'Checking in while we are here.')
+    await b.has('Checking in while we are here.', '.bubbles')
+    await a.closeModal()
+    await b.closeModal()
+    await connectRelay(a, c, r, { stay: true })
+    await a.snap('relay-linked')
+    await a.button('Start a group chat')
+    await a.has('Clio', '.selectedPeople')
+    assert.equal(await a.js('document.querySelectorAll(".selectedPeople button").length'), 1)
+    await a.click('.pickPerson input:not(:checked)')
+    await a.fill('group', 'Our weekly links')
+    await a.button('Start conversation')
+    await send(a, 'Welcome! Any news?')
+    await c.button('Done')
+    await c.button('Open conversation')
+    await c.has('Welcome! Any news?', '.bubbles')
+    assert.ok(
+      !(await c.js('document.querySelector("dialog").innerText.includes("Checking in while")')),
+    )
+    for (const p of [a, b, c]) await p.clean()
+  },
+)
+test(
   'a linked trio can exchange news, a picture and replies with no overlap, then lose a path',
   options,
   async (t) => {

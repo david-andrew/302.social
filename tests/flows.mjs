@@ -139,7 +139,7 @@ export async function scanFrom(a, b, selector) {
   )
 }
 
-export async function connectRelay(a, b, relay) {
+export async function connectRelay(a, b, relay, { stay = false } = {}) {
   const links = () => [...relay.net.edges.values()].reduce((n, set) => n + set.size, 0)
   const before = links()
   await a.button('Link up')
@@ -157,6 +157,7 @@ export async function connectRelay(a, b, relay) {
   await a.has('You’re linked!')
   await b.has('You’re linked!')
   assert.equal(links(), before + 2)
+  if (stay) return
   await a.closeModal()
   await b.closeModal()
 }

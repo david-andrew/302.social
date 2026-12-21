@@ -1,0 +1,49 @@
+{
+  "digest": "a5f35bcb9d5e7da6186b743d0f38a836681d59e85c1f9bb0be1389a22cce6ed6",
+  "edition": {
+    "format": "llap.author/1",
+    "author": "dE7KGoA3kDhKGULFGI9stYyZDFxiW6iFSWhE6oF-bSA",
+    "profile": {
+      "kind": "person",
+      "name": "River",
+      "bio": "A public reading example."
+    },
+    "issued": 1700000000005,
+    "posts": [
+      {
+        "source": "WRULp-BmaENAFuNjf4M8EyaYYMGgYTt4FSHJlQoUhp0",
+        "time": 1700000000002,
+        "body": {
+          "type": "post",
+          "text": "A slow walk.",
+          "topic": "Outdoors",
+          "place": "The park"
+        },
+        "id": "m70cGRLVybdjcw0BKRAD49JmlTa0P1VmxMEmkecsu5A"
+      },
+      {
+        "source": "7LNp3chSAH1AlhxMr-uc7_G-3dvh_P1maEit7A0KT18",
+        "time": 1700000000003,
+        "body": {
+          "type": "post",
+          "text": "Book swap · 3 pm",
+          "topic": "Outdoors",
+          "place": "The park"
+        },
+        "id": "PNBjaEOKKU-gQ8GcX77quuIB-8zVa1sFPIW1YMZC--E"
+      },
+      {
+        "source": "9s_8g_-qcmk9IfPjfBN6aqes10TRq6i_QJzI2WzzFMI",
+        "time": 1700000000004,
+        "body": {
+          "type": "post",
+          "text": "Cool & sunny <today>\nHola",
+          "topic": "Outdoors",
+          "place": "The park"
+        },
+        "id": "55DHNCxqnlqqoR0gqE3GDUr8m1_X_vnxlKeuj8_ZUuk"
+      }
+    ],
+    "sig": "ucjQHfteCCUesfbcf6GxokA0OBBDPzl7GEy5CP_FE7BZYhNPuhlqK_Ubb9RllPK4lgE0vKpqQKQay3mfr5ODAg"
+  }
+}

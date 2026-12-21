@@ -8,6 +8,7 @@ import { fixture } from './browser.mjs'
 import { tab, phrase, connect, transfer, scanFrom } from './flows.mjs'
 import { serve } from '../server.mjs'
 import { challenge } from '../docs/protocol/membership.js'
+import { canon } from '../docs/protocol/events.js'
 
 test('the camera reads another tab’s actual QR and does not sign for its owner', async (t) => {
   const site = await fixture(t)
@@ -118,6 +119,7 @@ test(
     await b.button('Create response')
     await b.wait('!!document.querySelector("[name=response]")')
     const proof = await b.js('JSON.parse(document.querySelector("[name=response]").value)')
+    assert.equal(await b.js('document.querySelector("[name=response]").value'), canon(proof))
     const [root, peer] = r.net.people.keys()
     assert.deepEqual(await check.check(proof, r.net, root), { id: peer, hops: 1, connected: true })
     await b.closeModal()

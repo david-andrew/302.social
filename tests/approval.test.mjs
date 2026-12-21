@@ -9,7 +9,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fixture } from './browser.mjs'
 import { tab, phrase, connect } from './flows.mjs'
@@ -258,3 +259,33 @@ test(
     await garden.clean()
   },
 )
+
+if (process.env.LLAP_CHECK)
+  test('the standalone C verifier accepts a response copied from an original device', async (t) => {
+    const site = await fixture(t)
+    const a = await tab(site)
+    await a.enroll('Jordan')
+    await a.button('Account and settings')
+    const id = await a.js('document.querySelector("dialog .selectable").textContent')
+    await a.button('Verify for another app')
+    const checker = spawn(process.env.LLAP_CHECK, ['https://garden.example'], { timeout: 15000 })
+    const done = once(checker, 'close')
+    const lines = createInterface({ input: checker.stdout, crlfDelay: Infinity })
+    t.after(() => {
+      lines.close()
+      if (checker.exitCode === null) checker.kill()
+    })
+    const reader = lines[Symbol.asyncIterator]()
+    const question = (await reader.next()).value
+    const { v, origin, until, nonce } = JSON.parse(question)
+    // A copy tool can reorder request fields. The returned proof is canonical.
+    await a.fill('request', JSON.stringify({ v, origin, until, nonce }))
+    await a.has('https://garden.example', 'dialog')
+    await a.button('Create response')
+    await a.wait('!!document.querySelector("[name=response]")')
+    const proof = await a.js('document.querySelector("[name=response]").value')
+    checker.stdin.end(proof + '\n')
+    assert.equal((await reader.next()).value, 'Signature verified for ' + id)
+    assert.equal((await done)[0], 0)
+    await a.clean()
+  })

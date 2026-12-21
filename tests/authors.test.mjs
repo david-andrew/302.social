@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { join } from 'node:path'
+import { pathToFileURL, fileURLToPath } from 'node:url'
+import { readFile, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fixture } from './browser.mjs'
 import { tab, phrase } from './flows.mjs'
 import { identity } from '../docs/protocol/events.js'
 import { Network } from '../docs/protocol/network.js'
 import { publishAuthor, readAuthor } from '../docs/protocol/author.js'
+import { readingCopy, readWriterFile, maxReadingBytes } from '../docs/app/edition.js'
+import { utf } from '../docs/protocol/codec.js'
 
 const edition = async (name) => {
   const net = new Network()
@@ -98,11 +106,15 @@ test('an external edition requires consent and is pinned to one writer even if t
   const writer = await edition('Sol')
   const other = await edition('Sol')
   const file = 'https://publisher.example/notes.json'
-  const setPage = (page) => r.js('window.currentEdition=' + JSON.stringify(page))
+  const setPage = (page) =>
+    r.js(
+      'window.currentEdition=' +
+        JSON.stringify(typeof page === 'string' ? page : JSON.stringify(page)),
+    )
   await r.js(
     'window.req=[];const originalFetch=window.fetch;window.fetch=(url,opt)=>{if(String(url)!==' +
       JSON.stringify(file) +
-      ')return originalFetch(url,opt);req.push([String(url),opt.credentials,opt.redirect,opt.referrerPolicy]);return Promise.resolve(new Response(JSON.stringify(window.currentEdition)))}',
+      ')return originalFetch(url,opt);req.push([String(url),opt.credentials,opt.redirect,opt.referrerPolicy]);return Promise.resolve(new Response(window.currentEdition))}',
   )
   const first = await writer('First edition')
   await setPage(first)
@@ -118,7 +130,7 @@ test('an external edition requires consent and is pinned to one writer even if t
   await r.has('First edition', 'main')
   assert.deepEqual(await r.js('window.req'), [[file, 'omit', 'error', 'no-referrer']])
   await r.button('Check for updates')
-  await setPage(await writer('Second edition'))
+  await setPage(await readingCopy(await writer('Second edition')))
   await r.button('Check selected pages')
   await r.has('New edition saved', 'dialog')
   await r.has('Second edition', 'main')
@@ -138,4 +150,169 @@ test('an external edition requires consent and is pinned to one writer even if t
   assert.equal(await r.js('window.req.length'), 4)
   assert.ok(!(await r.js('document.querySelector("main").innerText.includes("Check for updates")')))
   await r.clean()
+})
+
+async function choose(page, file) {
+  const { root } = await page.send('DOM.getDocument')
+  const { nodeId } = await page.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: 'dialog[open] input[type=file]',
+  })
+  await page.send('DOM.setFileInputFiles', { nodeId, files: [file] })
+}
+test('a writer downloads only the selected post and photo, a reader with scripts off opens it offline, and a guest checks it before signup', async (t) => {
+  const site = await fixture(t)
+  const w = await tab(site)
+  await w.enroll('Ali & Bea')
+  await w.button('New post')
+  await w.fill('text', 'Do not include this post')
+  await w.button('Post')
+  await w.has('Do not include this post', 'main')
+  await w.button('New post')
+  const words = 'Morning on the coast\nBring a mug & look for the benches by the water.'
+  const alt = 'Kettle & a "pour over" <at dawn>'
+  await w.fill('text', words)
+  await w.fill('topic', 'Outdoors')
+  await w.fill('place', 'West Beach')
+  await choose(w, fileURLToPath(new URL('../docs/art/scene6.jpg', import.meta.url)))
+  await w.fill('alt', alt)
+  await w.button('Post')
+  await w.has('Morning on the coast', 'main')
+  await w.button('Profile')
+  await w.button('Share my posts')
+  await w.click('dialog [name=selection]')
+  await w.button('Prepare writer page')
+  await site.call('Browser.setDownloadBehavior', {
+    behavior: 'allow',
+    downloadPath: site.profile,
+    eventsEnabled: true,
+    browserContextId: w.context,
+  })
+  await w.button('Save reading copy')
+  const file = join(site.profile, 'writer.html')
+  for (let n = 0; n < 150 && !existsSync(file); n++) await delay(25)
+  const contents = await readFile(file)
+  const page = await readWriterFile(contents)
+  assert.deepEqual(
+    page.posts.map((p) => p.body.text),
+    [words],
+  )
+  assert.equal(page.profile.name, 'Ali & Bea')
+  assert.equal(page.posts[0].body.alt, alt)
+  const local = await site.page({ path: null, scripts: false, width: 360, height: 820 })
+  await local.send('Network.enable')
+  await local.send('Network.emulateNetworkConditions', {
+    offline: true,
+    latency: 0,
+    downloadThroughput: 0,
+    uploadThroughput: 0,
+  })
+  await local.go(pathToFileURL(file).href)
+  assert.equal(await local.js('document.querySelector("h1").innerText'), 'Ali & Bea')
+  assert.equal(await local.js('document.querySelector("article .writing").textContent'), words)
+  assert.equal(await local.js('document.querySelector("img").alt'), alt)
+  await local.wait('document.querySelector("article img").naturalWidth > 10')
+  assert.equal(
+    await local.js('document.querySelector(".tags").innerText'),
+    '#Outdoors · West Beach',
+  )
+  assert.equal(
+    await local.js('document.querySelectorAll("script,iframe,object,embed,form").length'),
+    0,
+  )
+  assert.ok(await local.js('!document.body.innerText.includes("Do not include")'))
+  await local.snap('reading-edition')
+  await local.click('summary')
+  await local.wait('document.querySelector("details").open')
+  assert.equal(await local.js('document.querySelector("code").textContent'), page.author)
+  for (const width of [320, 768, 1200]) {
+    await local.size(width, 850)
+    assert.ok(
+      await local.js('document.documentElement.scrollWidth===document.documentElement.clientWidth'),
+    )
+  }
+  const guest = await tab(site)
+  await guest.wait('!!document.querySelector(".entry:not([hidden])")')
+  await guest.click('#readWriter')
+  await guest.has('No upload or account needed', 'dialog[open]')
+  const changed = join(site.profile, 'changed.html')
+  await writeFile(changed, contents.toString().replace('West Beach', 'East Beach'))
+  await choose(guest, changed)
+  await guest.has('differs from the signed edition', 'dialog[open]')
+  await guest.click('.toast.problem')
+  await choose(guest, file)
+  await guest.has('Signature checked', 'dialog[open]')
+  await guest.has('Morning on the coast', 'dialog[open]')
+  assert.ok(
+    await guest.js('!document.querySelector("dialog[open]").innerText.includes("Do not include")'),
+  )
+  assert.equal(await guest.js('location.hash'), '')
+  await guest.button('Continue to follow')
+  await guest.fill('name', 'Ira')
+  await guest.fill('password', phrase)
+  await guest.click('[name=consent]')
+  await guest.button('Create my network')
+  await guest.button('Later in Settings')
+  await guest.button('Add to Following')
+  await guest.has('Morning on the coast', 'main')
+  await guest.has('Reading only', 'main')
+  await guest.clean()
+})
+
+test('a reading copy escapes text, carries exactly the signed data and rejects a changed rendering or different key', async () => {
+  const write = await edition('Bee <&> "Bea"')
+  const other = await edition('Bee <&> "Bea"')
+  const original = await write('One <em>two</em> & three.\nمرحبا بالعالم')
+  const html = await readingCopy(original)
+  assert.ok(html.includes('One &lt;em&gt;two&lt;/em&gt; &amp; three.'))
+  assert.equal(html.includes('<em>two</em>'), false)
+  assert.deepEqual(await readWriterFile(utf(html)), original)
+  assert.deepEqual(await readWriterFile(utf(JSON.stringify(original))), original)
+  assert.equal(await readingCopy(await readWriterFile(utf(html))), html)
+  await assert.rejects(
+    readWriterFile(utf(html), (await other('elsewhere')).author),
+    /different writer/,
+  )
+  for (const input of [
+    html + ' ',
+    html.slice(0, -1),
+    html.replace('West Beach', 'New Beach'),
+    html.replace('lang="en"', 'lang="it"'),
+    html.replace('default-src', 'other'),
+    html.replace('llap-author-v1', 'llap-author-v2'),
+    html.replace('>eyJ', '>ABZ'),
+    '<html>Other page</html>',
+  ])
+    await assert.rejects(readWriterFile(utf(input)))
+  await assert.rejects(readWriterFile(new Uint8Array(maxReadingBytes + 1)))
+})
+
+test('the original v1 reading template stays reproducible across releases', async () => {
+  const { digest, edition } = JSON.parse(
+    await readFile(new URL('fixtures/reading-v1.json', import.meta.url), 'utf8'),
+  )
+  const html = await readingCopy(edition)
+  assert.equal(createHash('sha256').update(html).digest('hex'), digest)
+  assert.deepEqual(await readWriterFile(utf(html)), edition)
+})
+
+test('a reader can check an original file from the locked screen without opening saved keys', async (t) => {
+  const site = await fixture(t)
+  const reader = await tab(site)
+  await reader.enroll('Rey')
+  const { edition } = JSON.parse(
+    await readFile(new URL('fixtures/reading-v1.json', import.meta.url), 'utf8'),
+  )
+  const file = join(site.profile, 'writer.json')
+  await writeFile(file, JSON.stringify(edition))
+  await reader.go('/')
+  await reader.has('Welcome back')
+  await reader.click('a[href="#read-writer"]')
+  await reader.has('Read a writer page', 'dialog[open]')
+  await choose(reader, file)
+  await reader.has('A slow walk.', 'dialog[open]')
+  await reader.closeModal()
+  await reader.has('Welcome back')
+  assert.equal(await reader.js('document.querySelector("[name=password]").value'), '')
+  await reader.clean()
 })

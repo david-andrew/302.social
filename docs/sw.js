@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-51'
+const version = '302-shell-52'
 const scope = self.registration.scope
 const cacheName = version + '@' + scope
 const paths = [
@@ -36,10 +36,10 @@ const paths = [
   ...'LICENSE english spanish french italian portuguese czech japanese korean chinese_simplified chinese_traditional'
     .split(' ')
     .map((name) => 'words/' + name + '.txt'),
-  ...'approval audience author call changes channel codec connection consensus delivery device-return devices encounter envelope events extensions fields history links live mail media membership network network-file pairing qr-parts reach receipts relay-access relay-view rendezvous review routes statement tools transfer translations words'
+  ...'alerts approval audience author call changes channel codec connection consensus delivery device-return devices encounter envelope events extensions fields history links live mail media membership network network-file pairing qr-parts reach receipts relay-access relay-view rendezvous review routes statement tools transfer translations words'
     .split(' ')
     .map((name) => 'protocol/' + name + '.js'),
-  ...'account activity attachments audience authors calls call-view capture carrier chat-find compare consensus conversations demo device-state devices discovery dom drafts edition encounter explore feed guides link live live-view local main offline operator passphrase pending people polls qr qr-series reach recovery relay-settings reviews service-invite session storage store talk tools translations vault verification views web-links writing'
+  ...'account activity alerts attachments audience authors calls call-view capture carrier chat-find compare consensus conversations demo device-state devices discovery dom drafts edition encounter explore feed guides link live live-view local main offline operator passphrase pending people polls qr qr-series reach recovery relay-settings reviews service-invite session storage store talk tools translations vault verification views web-links writing'
     .split(' ')
     .map((name) => 'app/' + name + '.js'),
   'vendor/qrcodegen.js',
@@ -78,8 +78,8 @@ self.addEventListener('message', (event) => {
           !self.registration.installing
         ) {
           await save()
-          reply.postMessage({ complete: true, version })
-        } else reply.postMessage({ complete: !missing, version })
+          reply.postMessage({ complete: true, version, alerts: true })
+        } else reply.postMessage({ complete: !missing, version, alerts: true })
       } catch {
         reply.postMessage({ error: true })
       } finally {
@@ -111,5 +111,35 @@ self.addEventListener('fetch', (event) => {
       .open(cacheName)
       .then((cache) => cache.match(url.href))
       .then((hit) => hit || fetch(request)),
+  )
+})
+
+// The push provider gets no message body. Ignore any unexpected data too.
+// This worker never reads a profile, fetches mail or accepts a destination.
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    self.registration.showNotification('302.social', {
+      body: 'New activity in Messages.',
+      icon: new URL('art/icon192.png', scope).href,
+      tag: '302-inbox',
+    }),
+  )
+})
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window' })
+      const app = windows.find((client) => {
+        const url = new URL(client.url)
+        url.hash = ''
+        url.search = ''
+        return url.href === scope || url.href === new URL('index.html', scope).href
+      })
+      if (app) {
+        await app.focus()
+        app.postMessage('302.inbox')
+      } else await self.clients.openWindow(new URL('#messages', scope).href)
+    })(),
   )
 })

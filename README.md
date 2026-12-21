@@ -105,6 +105,12 @@ The optional event relay supports [local capacity reports and reserved space](ht
 
 Choose **Who can read this?** for a list of receiving devices, including your own. The app compares them with the last message you sent in that conversation or the list you saw when you opened it. A newly added receiving device, apart from the device you’re using, prompts a review before you send a message, prepare a file or start a call. Review returns to your draft. You can also compare [device words](docs/guide.html#device-words) in person. They identify a public key binding. This check depends on the updates available here and cannot detect a copied key.
 
+### Opt-in chat alerts
+
+An invitation-only operator can enable [generic Web Push](https://github.com/david-andrew/llap#offer-optional-chat-alerts). From a conversation, choose the bell to see what this shares before allowing notifications. The choice covers the exact people on this device for 90 days. **Settings → Chat alerts** lists selections and lets you turn them off. Other devices start without alerts. No browser permission prompt appears at signup.
+
+The [worker](docs/sw.js) never decrypts a message. It displays fixed local text and routes a click to Messages, preserving an open draft or unlock screen. The service knows the push endpoint and selected chats. The browser’s push provider learns timing. [Read the limitations and phone setup](docs/guide.html#alerts) before use. Tests use an isolated notification harness and a simulated provider. Test the actual device, provider and relay independently before counting on delivery.
+
 ### Delivery through email and other apps
 
 For browser-only profiles, choose **Send via another app** after sending a message, letter, photo or voice note. Review the audience and prepare one [encrypted update](docs/protocol/protocol.md#encrypted-delivery-through-another-channel) for everyone else in the conversation. It contains the entire signed public history. Individual messages inside retain their own encryption. Drafts, follows and device secrets stay out. The carrier can see recipient slot IDs and approximate size.

@@ -29,6 +29,12 @@ Alternatively run `node server.mjs` using Node 24.12 or later. Use HTTPS for oth
 5. For a server-backed group, choose **Optional shared relay** when creating the profile. This posts the whole public record to a server you choose. Use a trusted HTTPS LLAP origin. With the two repositories side by side, `node server.mjs --relay` can host a local development relay on the same origin. Enter its loopback URL explicitly. The optional server uses SQLite in `data/relay.sqlite` or `DB`. It’s for local tests.
 6. To try another app, use **Settings → Verify for another app** with the [one-time verification example](https://github.com/david-andrew/llap/blob/main/examples/check.js). Only answer requests you started on the original site.
 
+## Consensus and translations
+
+Open **Explore → Consensus** to search claims, sources and objections. A post or reply can have its own claim. Every counterargument has its own tally. Responses are public and revisable. The app shows counts, uncertainty and how responses reach you. You can filter by the number of contributing first links. The same extension supports reviews of current reports, without automatic moderation.
+
+Use **Explore → Translations** for the volunteer queue. Try two versions of the Yosemite post in the sample. A source can have requests in any supported language tag, multiple translations, a translator’s note, acknowledgments and user-defined review criteria. Each criterion is a separate discussion. Reading preferences stay with the protected profile. See the [guide](docs/guide.html#agreement) and [LLAP extension definitions](docs/protocol/protocol.md#consensus-extension).
+
 ## With JavaScript off
 
 The HTML sample feed includes topics, full-size photos and nested discussions. The [guide](docs/guide.html) and [protocol](docs/protocol/protocol.md) work without scripts. An author can choose **Post options → Save a reading copy** to share just their own post as standalone HTML. It includes their display name and any attached photo. No keys, network history or replies are exported. A reading copy cannot verify a signature or show later changes.

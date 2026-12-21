@@ -22,6 +22,14 @@ test('read the feed, expand a reply and navigate the guide with scripting disabl
     await p.js('document.querySelector("blockquote blockquote").innerText'),
     /picnic area/,
   )
+  await p.click('#spanish summary')
+  await p.wait(
+    'document.querySelector("#spanish").open && document.querySelectorAll("#spanish [lang=es]").length===2',
+  )
+  await p.click('#arguments summary')
+  await p.wait(
+    'document.querySelector("#arguments").open && document.querySelector("#arguments").innerText.includes("Challenge")',
+  )
   for (const width of [1024, 768, 390, 320]) {
     await p.size(width, 844)
     assert.equal(

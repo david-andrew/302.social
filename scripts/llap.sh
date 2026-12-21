@@ -22,7 +22,7 @@ sync_file() {
   fi
 }
 mode=${1:-check}
-for name in codec fields events extensions history membership network routes transfer words; do
+for name in codec consensus fields events extensions history membership network routes transfer translations words; do
   sync_file "protocol/$name.js"
 done
 sync_file docs/protocol.md

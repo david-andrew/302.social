@@ -28,6 +28,7 @@ import {
 } from './dom.js'
 import { conversationId, roster, maxMembers, maxLetter } from '../protocol/mail.js'
 import { conversationStatus } from './live-view.js'
+import { callActions } from './call-view.js'
 import {
   activeThreads,
   threadOf,
@@ -574,6 +575,7 @@ export function chat(a, m, signal) {
       ),
     fine('Text and subjects are encrypted. Participants and times are public.'),
     conversationStatus(a, m, signal),
+    callActions(a, m),
     events.length > limit &&
       btn(
         'Earlier messages',

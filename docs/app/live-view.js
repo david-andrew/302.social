@@ -13,6 +13,8 @@ import {
   sub,
   note,
   fine,
+  label,
+  toast,
   link,
   submit,
   strong,
@@ -68,6 +70,25 @@ export function liveSettings(a, m, signal) {
       ' interruptions'
   })
   const settings = s.prefs.transport
+  const calls = h(
+    'select',
+    { name: 'calls' },
+    h('option', { value: 'network' }, 'Anyone in my network'),
+    h('option', { value: 'direct' }, 'My direct links only'),
+    h('option', { value: 'off' }, 'No incoming calls'),
+  )
+  calls.value = settings.get('calls') ?? 'network'
+  if (s.prefs.live)
+    calls.onchange = () => {
+      const value = calls.value
+      void s
+        .changePreferences((p) => p.transport.set('calls', value))
+        .then(() => toast('Incoming calls updated.'))
+        .catch(() => {
+          calls.value = settings.get('calls') ?? 'network'
+          toast('Couldn’t save that choice.', true)
+        })
+    }
   return stack(
     title('Live sharing'),
     panel,
@@ -101,6 +122,7 @@ export function liveSettings(a, m, signal) {
               ? 'Private sync with your devices is on.'
               : 'Private sync with your devices is off.',
           ),
+          label('Who can call this device?', calls),
           btn(
             'Turn off live sharing',
             async () => {
@@ -129,9 +151,14 @@ export function liveSettings(a, m, signal) {
           form(
             async (d) => {
               if (!d.get('accept')) throw Error('Review what you share before continuing.')
-              await enableLive(s, true, { devices: !!d.get('devices'), ice: !!d.get('ice') })
+              await enableLive(s, true, {
+                devices: !!d.get('devices'),
+                ice: !!d.get('ice'),
+                calls: d.get('calls'),
+              })
               if (a.modal === m) a.renderModal()
             },
+            label('Who can call this device?', calls),
             check(
               'devices',
               'Also sync saved posts, follows, drafts and preferences privately with my other linked devices.',

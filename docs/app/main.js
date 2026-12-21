@@ -21,6 +21,8 @@ import {
 import { Session } from './session.js'
 import { stored } from './store.js'
 import { Live } from './live.js'
+import { Calls } from './calls.js'
+import { callBar, placeCall, call } from './call-view.js'
 import { liveSettings, sharingLabel } from './live-view.js'
 import { view } from './views.js'
 import {
@@ -53,6 +55,8 @@ const nav = [
 ]
 const root = document.getElementById('app')
 const modalViews = {
+  call,
+  placeCall,
   live: liveSettings,
   start,
   settings,
@@ -114,6 +118,9 @@ class App {
   constructor(s) {
     this.s = s
     this.live = new Live(s)
+    this.audio = div('audioRack')
+    this.dock = div('callDock')
+    this.calls = new Calls(this.live, this.audio)
     this.open = open
     this.main = h('main', { id: 'main', tabindex: -1 })
     this.right = h('aside', { class: 'right' })
@@ -148,10 +155,16 @@ class App {
           this.top,
         ),
       ),
+      this.audio,
+      this.dock,
       div('wrap layout', this.left, this.main, this.right),
       this.dialog,
     )
     this.render()
+    this.observeCalls = this.calls.subscribe(() => {
+      if (this.modal?.kind === 'call') this.renderModal(true)
+      else this.renderCallBar()
+    })
     this.observeLive = this.live.subscribe(() => {
       const label = this.main.querySelector('.liveSummary')
       if (label) label.textContent = sharingLabel(this.live)
@@ -166,6 +179,7 @@ class App {
           'transfer',
           'chat',
           'letterView',
+          'placeCall',
           'profile',
           'post',
           'polls',
@@ -181,6 +195,8 @@ class App {
     s.watch()
   }
   destroy() {
+    this.observeCalls?.()
+    this.calls.close()
     this.observeLive?.()
     this.live.close()
     this.unsubscribe?.()
@@ -247,7 +263,14 @@ class App {
     this.modals = []
     this.dialog.close()
     this.dialog.replaceChildren()
+    this.renderCallBar()
     document.querySelectorAll('.toast').forEach((el) => el.remove())
+  }
+  renderCallBar() {
+    this.dialog.querySelector('.callBar')?.remove()
+    this.dock.replaceChildren()
+    const bar = callBar(this)
+    if (bar) (this.dialog.open ? this.dialog : this.dock).prepend(bar)
   }
   renderModal(refresh = false) {
     const m = this.modal
@@ -270,6 +293,7 @@ class App {
     const heading = body.querySelector('h2')
     this.dialog.setAttribute('aria-label', heading?.textContent || '302.social')
     if (!this.dialog.open) this.dialog.showModal()
+    this.renderCallBar()
     this.dialog.scrollTop = y
     if (refresh && activeName) {
       const next = this.dialog.querySelector('[name="' + CSS.escape(activeName) + '"]')

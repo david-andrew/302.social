@@ -21,7 +21,7 @@ export function endpoints(s, id) {
   ]
   return slots.filter((slot) => permitted(s.net, s.me, slot))
 }
-export function enableLive(s, active, { devices = false, ice = false } = {}) {
+export function enableLive(s, active, { devices = false, ice = false, calls = 'network' } = {}) {
   if (s.demo || (!s.vault && active)) throw Error('Use your own profile for live sharing.')
   if (active && (!globalThis.RTCPeerConnection || !globalThis.WebSocket || s.frozen))
     throw Error('Live connections are unavailable on this device.')
@@ -31,6 +31,7 @@ export function enableLive(s, active, { devices = false, ice = false } = {}) {
     if (!p.transport.has('room')) p.transport.set('room', freshNonce())
     p.transport.set('devices', devices)
     p.transport.set('ice', ice)
+    p.transport.set('calls', calls)
   })
 }
 
@@ -333,12 +334,17 @@ export class Live {
   open(c) {
     const prior = this.peers.get(c.peer.slot)
     // Simultaneous dials converge on the same channel at both ends.
-    if (!this.allowed(c.peer) || (prior && c.outgoing !== this.s.slot < c.peer.slot)) {
+    const preferredOutgoing = this.s.slot < c.peer.slot
+    if (
+      !this.allowed(c.peer) ||
+      (prior && (prior.outgoing === preferredOutgoing || c.outgoing !== preferredOutgoing))
+    ) {
       c.pc.close()
       return
     }
     const peer = new Peer(this, c)
     this.peers.set(peer.slot, peer)
+    if (prior) this.calls?.replaced(prior)
     prior?.close()
     this.stats.connections++
     this.changed()

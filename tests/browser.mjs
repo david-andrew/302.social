@@ -92,9 +92,17 @@ export async function fixture(t, handler = serve, flags = []) {
     await rm(profile, { force: true, recursive: true, maxRetries: 3 })
   })
   await once(chrome, 'spawn')
-  async function page({ scripts = true, width = 1440, height = 1000, path = '/', context } = {}) {
+  async function page({
+    scripts = true,
+    width = 1440,
+    height = 1000,
+    path = '/',
+    context,
+    target,
+  } = {}) {
     const browserContextId = context || (await call('Target.createBrowserContext')).browserContextId
-    const { targetId } = await call('Target.createTarget', { url: 'about:blank', browserContextId })
+    const { targetId } =
+      target ?? (await call('Target.createTarget', { url: 'about:blank', browserContextId }))
     const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true })
     const send = (method, params) => call(method, params, sessionId)
     const size = (width, height) =>

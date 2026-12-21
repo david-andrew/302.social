@@ -2889,3 +2889,12 @@ dialog:has([name=subject]) .bubbles { max-height: 21dvh; }
   .answerList { grid-template-columns: minmax(0,1fr); gap: 2px; }
   .answerList dd { margin-bottom: 5px; }
 }
+.proofGate { margin-block: clamp(12px, 4vh, 45px); gap: 18px; }
+.proofGate h1 { margin: 0; font-size: 28px; }
+.proofGate p { margin: 0; }
+.proofGate .proofOrigin { display: block; color: var(--ink); font-size: 18px; margin-top: 6px; overflow-wrap: anywhere; }
+.proofGate code { font-size: 14px; }
+@media (max-width: 460px) {
+  .proofGate { padding: 22px 18px; }
+  .proofGate h1 { font-size: 24px; }
+}

@@ -31,6 +31,12 @@ Alternatively run `node server.mjs` using Node 24.12 or later. Use HTTPS for oth
 5. For a server-backed group, choose **Optional shared relay** when creating the profile. This posts the whole public record to a server you choose. Use a trusted HTTPS LLAP origin. With the two repositories side by side, `node server.mjs --relay` can host a local development relay on the same origin. Enter its loopback URL explicitly. The optional server uses SQLite in `data/relay.sqlite` or `DB`. It’s for local tests.
 6. To try another app, use **Settings → Verify for another app** with the [one-time verification example](https://github.com/david-andrew/llap/blob/main/examples/check.js). Only answer requests you started on the original site.
 
+## Verify a profile from another site
+
+Open the [standalone LLAP example](https://github.com/david-andrew/llap/blob/main/examples/browser.html) on your own HTTPS origin or use [the small browser helper](https://github.com/david-andrew/llap#ask-from-a-browser). The app opens a dedicated approval window on 302.social. Both sides check the browser’s origin and window reference. The user unlocks the original device and approves a single request. The response contains a stable public ID, the request and a signature. A stable ID is linkable across sites. A verifier checks the original challenge once and chooses its own graph and root. Developers can implement the [same flow](docs/protocol/protocol.md#browser-approval) on their own profile provider.
+
+Only approve a request you initiated at an address you recognize. The approval window never contacts a relay. Its local device state may be stale. Copied requests can claim arbitrary origins. Read the [guide to verification](docs/guide.html#verification) before using the manual fallback.
+
 ## One-scan meetings
 
 The five-minute QR contains a signed introduction, independent of your history size. Before the comparison, the other person can learn your name, public keys and network address. The meeting service sees your IP address, reusable room identifier and connection timing. The optional Google STUN service sees your IP address. Direct connections can fail on restrictive networks. The meeting channel has no audio or video transceivers and closes when you leave. It doesn’t enable ongoing live sharing.
@@ -118,6 +124,8 @@ IndexedDB stores the keys encrypted with AES-256-GCM using a passphrase-derived 
 To replace a device, use **I have a profile → Restore from a backup**. A full backup carries your encrypted history and preferences. Get current updates from friends before writing. Use one active copy of a signing key. Conflicting signed versions can freeze that profile. If your original device is compromised, a backup cannot disable it. Ask friends to cut the old link, make a new profile and meet again.
 
 ## Checks and sources
+
+The cross-origin test needs the adjacent LLAP example and the OpenSSL CLI. It creates an ephemeral certificate for two loopback origins and accepts that key only in a disposable headless browser profile.
 
 ```sh
 node --test --test-concurrency=1 tests/*.test.js

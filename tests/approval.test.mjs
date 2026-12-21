@@ -260,6 +260,88 @@ test(
   },
 )
 
+test(
+  'an organizer exports a matching file and deadline for a different HTTPS site without running a relay',
+  { skip: !existsSync(club) },
+  async (t) => {
+    const { configuredClub } = await import(club)
+    const { site, provider, instance } = await localTLS(t)
+    const garden = await tab(site),
+      member = await tab(site)
+    for (const [p, name] of [
+      [garden, 'Sage'],
+      [member, 'Ash'],
+    ]) {
+      await p.go(provider + '/')
+      await p.enroll(name)
+    }
+    await connect(garden, member)
+    await site.call('Browser.setDownloadBehavior', {
+      behavior: 'allow',
+      downloadPath: site.profile,
+      eventsEnabled: true,
+      browserContextId: garden.context,
+    })
+    await garden.js('navigator.clipboard.writeText=async value=>{globalThis.copied=value}')
+    await garden.size(375, 812)
+    await garden.button('Account and settings')
+    await garden.button('Exchange updates')
+    await garden.button('Use in an app I run')
+    await garden.has('whole public history', 'dialog')
+    await garden.snap('operator')
+    await garden.js(
+      'const select=document.querySelector("dialog select"); select.value="15"; select.dispatchEvent(new Event("change"))',
+    )
+    const started = Date.now()
+    await garden.button('Prepare network file')
+    await garden.has('Use until', 'dialog')
+    await garden.snap('operator-ready')
+    await garden.button('1 · Save network file')
+    await garden.button('2 · Copy settings')
+    const settings = await garden.js('globalThis.copied')
+    const pin = JSON.parse(settings)
+    assert.deepEqual(Object.keys(pin).sort(), ['root', 'tip', 'until'])
+    assert.ok(pin.until >= started + 900000 && pin.until <= Date.now() + 900000)
+    assert.equal(await garden.js('document.querySelector("[name=networkPin]").value'), settings)
+    const file = join(site.profile, '302-update.llap')
+    for (let i = 0; i < 100 && !existsSync(file); i++) await delay(25)
+    const text = await readFile(file, 'utf8')
+    assert.equal(JSON.parse(text).tip, pin.tip)
+    assert.equal(JSON.parse(text).sender, pin.root)
+    assert.ok(!text.includes(phrase))
+    await garden.closeModal()
+    let app
+    const origin = await instance((req, res) => app(req, res))
+    app = configuredClub({
+      APP_ORIGIN: origin,
+      LLAP_PIN: settings,
+      LLAP_FILE: file,
+      PROVIDER: provider,
+    })
+    const visitor = await site.page({
+      context: member.context,
+      path: origin + '/',
+      width: 375,
+      height: 800,
+    })
+    await visitor.wait('document.querySelector("#rule").innerText.includes("using a saved copy")')
+    await visitor.snap('operator-garden')
+    assert.equal(
+      await visitor.js('document.body.innerText.includes(' + JSON.stringify(pin.root) + ')'),
+      false,
+    )
+    const popup = await request(site, visitor)
+    await popup.wait('!!document.querySelector("[name=password]")')
+    await popup.js('document.querySelector("[name=password]").value=' + JSON.stringify(phrase))
+    await popup.click('button[type=submit]')
+    await popup.wait('document.querySelector("h1")?.innerText==="Share a proof?"')
+    await popup.click('button.primary')
+    await visitor.wait('document.querySelector("#result").innerText.includes("greenhouse")')
+    await garden.clean()
+    await member.clean()
+  },
+)
+
 if (process.env.LLAP_CHECK)
   test('the standalone C verifier accepts a response copied from an original device', async (t) => {
     const site = await fixture(t)

@@ -67,6 +67,8 @@ The app checks current paths between every pair before opening or sending. A blo
 
 For browser-only profiles, choose **Send via another app** after sending a message or letter. Review the audience and prepare one [encrypted update](docs/protocol/protocol.md#encrypted-delivery-through-another-channel) for everyone else in the conversation. It contains the entire signed public history. Individual messages inside retain their own encryption. Drafts, follows and device secrets stay out. The carrier can see recipient slot IDs and approximate size.
 
+For repeat exchanges, **Prepare just the changes** skips history previously supplied by every receiving device. The sender keeps up to 128 record IDs per slot for the last 64 slots inside the encrypted profile. These hints are excluded from device sync and forgotten on restore. Clear them in **Storage and backups → What takes up space?**. If a device no longer has the required records or runs an earlier client, prepare the full file instead. Both formats require the same consent.
+
 Recipients open the same attachment under **Messages → Open encrypted update** or paste its text. A small update also fits a QR. The browser checks current paths within the group before accepting it. Reopening an update does not duplicate messages. 302.social never selects a carrier or sends SMS. The [system share menu](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share) appears on supported devices only after a separate tap. File downloads and copy and paste work independently.
 
 ## Live sharing

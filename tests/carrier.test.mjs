@@ -6,7 +6,7 @@ import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
-import { tab, connect, transfer } from './flows.mjs'
+import { tab, connect, transfer, phrase } from './flows.mjs'
 
 async function receive(a, text) {
   await a.button('Messages')
@@ -130,4 +130,74 @@ test('one encrypted update reaches every other group member without native shari
     await other.clean()
   }
   await a.clean()
+})
+
+test('compact replies survive lock, merge once and can fall back to a full encrypted file', async (t) => {
+  const site = await fixture(t),
+    a = await tab(site),
+    b = await tab(site)
+  await a.enroll('Ari')
+  await b.enroll('Bo')
+  await connect(a, b)
+  await a.button('Messages')
+  await a.button('Message')
+  await a.button('Letter')
+  await a.fill('subject', 'Trip notes')
+  await a.fill('text', 'Map and meeting details. '.repeat(410))
+  await a.button('Send letter')
+  await a.has('Trip notes', 'dialog')
+  const first = await prepare(a)
+  await a.closeModal()
+  await receive(b, first)
+  await b.has('Trip notes', 'dialog')
+  await b.closeModal()
+  await b.button('Account and settings')
+  await b.button('Lock this device')
+  await b.has('Welcome back')
+  await b.fill('password', phrase)
+  await b.button('Unlock')
+  await b.ready()
+  await b.button('Messages')
+  await b.click('.openChat')
+  await b.fill('text', 'See you at the gate.')
+  await b.button('Send message')
+  await b.has('See you at the gate.', 'dialog')
+  await b.size(375, 812)
+  await b.button('Send via another app')
+  await b.has('Include 1 signed record', 'dialog')
+  await b.snap('compact')
+  await b.button('Prepare just the changes')
+  await b.has('Changes only.', 'dialog')
+  const readCode = () => b.js('document.querySelector("[name=encrypted]").value')
+  const tiny = await readCode()
+  assert.ok(tiny.startsWith('llap:changes:1:'))
+  await b.button('Make a full file instead')
+  await b.has('Full file.', 'dialog')
+  const full = await readCode()
+  assert.ok(full.startsWith('llap:delivery:1:'))
+  assert.ok(tiny.length < full.length / 2)
+  await b.closeModal()
+  await receive(a, tiny)
+  await a.has('See you at the gate.', 'dialog .bubbles')
+  await a.closeModal()
+  await receive(a, tiny)
+  await a.has('already here', 'dialog')
+  assert.equal(await a.js('document.querySelectorAll(".messageLine").length'), 2)
+  await a.closeModal()
+  await b.button('Account and settings')
+  await b.button('Storage and backups')
+  await b.click('dialog details summary')
+  await b.button('Clear exchange hints')
+  await b.wait('!document.querySelector("dialog").textContent.includes("Clear exchange hints")')
+  await b.closeModal()
+  await b.button('Messages')
+  await b.click('.openChat')
+  await b.has('Trip notes', 'dialog')
+  await b.button('Send via another app')
+  assert.equal(
+    await b.js('document.querySelector("dialog").innerText.includes("Prepare just the changes")'),
+    false,
+  )
+  await a.clean()
+  await b.clean()
 })

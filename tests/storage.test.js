@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Session } from '../docs/app/session.js'
 import { snapshot } from '../docs/app/local.js'
-import { personal, privateChanges, exportPrivate } from '../docs/app/device-state.js'
+import { personal, privateChanges, exportPrivate, withReceipt } from '../docs/app/device-state.js'
 import { maxBatch, maxBundleBytes, utf } from '../docs/protocol/codec.js'
 import { wireOf } from '../docs/protocol/network.js'
 import { usage, backupStatus, rememberBackup } from '../docs/app/storage.js'
@@ -54,4 +54,20 @@ test('reminders stay off the wire and distinguish changed passwords, signed chan
   assert.match(backupStatus(s).reason, /signed/)
   s.vault.password.salt = 'second'
   assert.match(backupStatus(s).reason, /passphrase/)
+})
+
+test('shared-history hints stay local, affect no backup comparison and evict the oldest slot', async () => {
+  const s = await Session.sample()
+  let prefs = s.prefs
+  const tips = [s.net.tip]
+  for (let i = 0; i < 65; i++) prefs = withReceipt(prefs, { slot: 'device-' + i, tips })
+  tips[0] = 'changed'
+  assert.equal(prefs.exchangeHints.size, 64)
+  assert.ok(!prefs.exchangeHints.has('device-0'))
+  assert.deepEqual(prefs.exchangeHints.get('device-1'), [s.net.tip])
+  assert.equal(withReceipt(prefs, { slot: 'device-1', tips: [s.net.tip] }), prefs)
+  assert.equal(s.prefs.exchangeHints.size, 0)
+  assert.deepEqual(privateChanges(s.prefs, prefs), [])
+  const raw = await exportPrivate(s.net, s.me, prefs, null, false)
+  assert.ok(!raw.includes('device-1') && !raw.includes('exchangeHints'))
 })

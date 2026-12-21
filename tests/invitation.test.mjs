@@ -4,6 +4,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { audio, record, ready, photo } from './chat-media.mjs'
 import { localTLS } from './tls.mjs'
 import { tab, connectRelay, phrase } from './flows.mjs'
 import { saveBackup, openFile } from './backup.mjs'
@@ -49,6 +51,7 @@ async function setup(t, settings = {}) {
     url,
     site,
     traffic,
+    file,
     base,
     async restart() {
       current.close()
@@ -368,5 +371,128 @@ test(
       false,
     )
     await copy.clean()
+  },
+)
+
+test(
+  'a trio can return for a shared file without pulling it into previews, backups or search',
+  options,
+  async (t) => {
+    const { site, url, r, traffic, file } = await setup(t, {
+      maxMediaBytes: 1024 * 1024,
+      mediaDays: 90,
+    })
+    const join = async (name) => {
+      const p = await tab(site, phone)
+      await create(
+        p,
+        name === 'Jesse' ? url : site.url + '/#' + invitationText(r.access.issue()),
+        name,
+      )
+      await confirm(p)
+      return p
+    }
+    const a = await join('Jesse'),
+      b = await join('Mira'),
+      c = await join('June')
+    await connectRelay(a, b, r)
+    await connectRelay(a, c, r)
+    await b.close()
+    await a.button('Messages')
+    await a.button('New group')
+    await a.fill('group', 'Late links')
+    await a.click('.pickPerson:nth-child(1) input')
+    await a.click('.pickPerson:nth-child(2) input')
+    await a.button('Start conversation')
+    await a.fill('text', 'My next idea')
+    await a.has('Draft saved', 'dialog')
+    const before = r.stats().historyBytes
+    const reads = () =>
+      traffic.filter((r) => r.path === '/v1/media/read' && r.method === 'POST').length
+    await photo(a)
+    await a.has('Load on request · up to 90 days', 'dialog')
+    assert.equal(await a.js('document.querySelector("[name=keepFile]:checked").value'), 'service')
+    await a.snap('service-photo-choice')
+    await a.button('Send photo')
+    await a.has('A quiet place to meet', '.bubbles')
+    await a.has('Shared for up to 90 days', '.bubbles')
+    assert.equal(await a.js('document.querySelector("[name=text]").value'), 'My next idea')
+    const afterPhoto = r.stats()
+    assert.equal(afterPhoto.mediaFiles, 1)
+    assert.ok(afterPhoto.historyBytes - before < 3000)
+    assert.ok(afterPhoto.mediaBytes > 50000)
+    assert.equal(reads(), 0)
+    await audio(a)
+    await record(a)
+    await a.fill('caption', 'Listen for the train')
+    await a.button('Send voice note')
+    await a.has('Listen for the train', '.bubbles')
+    assert.equal(r.stats().mediaFiles, 2)
+    assert.ok(r.stats().historyBytes - before < 6000)
+    await a.closeModal()
+    await a.button('Account and settings')
+    await a.button('Storage and backups')
+    await a.has('Temporary files', 'dialog')
+    await a.snap('service-file-usage')
+    await a.closeModal()
+    const returning = await tab(site, { ...phone, context: b.context })
+    await returning.fill('password', phrase)
+    await returning.button('Unlock')
+    await returning.has('2 unread messages', 'main')
+    await returning.button('Open conversation')
+    await returning.has('A quiet place to meet', '.bubbles')
+    await returning.has('Listen for the train', '.bubbles')
+    await returning.snap('temporary-files')
+    await returning.button('Find in chat')
+    await returning.fill('chatSearch', 'old station')
+    await returning.has('1 match', 'dialog')
+    await returning.click('.foundEntry')
+    await returning.has('A quiet place to meet', '.bubbles')
+    assert.equal(reads(), 0)
+    await returning.button('Show photo')
+    await returning.wait('document.querySelector(".messageMedia img")?.naturalWidth > 0')
+    await returning.button('Enlarge photo')
+    await returning.wait('document.querySelector(".photoViewer img")?.naturalWidth > 0')
+    await returning.button('Back to conversation')
+    await returning.wait('document.querySelector(".messageMedia img")?.naturalWidth > 0')
+    assert.equal(reads(), 1)
+    await returning.button('Open voice note')
+    await ready(returning)
+    assert.equal(reads(), 2)
+    assert.ok(await returning.js('document.querySelector("dialog audio").paused'))
+    await returning.closeModal()
+    await returning.clean()
+    // Expired bytes are unavailable but the caption stays useful.
+    const db = new DatabaseSync(file)
+    db.exec('UPDATE relay_media SET expires=0')
+    db.close()
+    await c.button('Open conversation')
+    await c.has('A quiet place to meet', '.bubbles')
+    await c.button('Show photo')
+    await c.has('File unavailable. It may have expired.', '.bubbles')
+    await c.has('Near the old station', '.bubbles')
+    assert.equal(await c.js('document.querySelector(".messageMedia img")'), null)
+    assert.equal(reads(), 3)
+    assert.deepEqual(site.errors.splice(0), [
+      'Failed to load resource: the server responded with a status of 404 (Not Found)',
+    ])
+    await c.fill('text', 'I can still reply here.')
+    await c.button('Send message')
+    await c.has('I can still reply here.', '.bubbles')
+    await photo(c)
+    await c.click('[name=keepFile][value=inline]')
+    await c.fill('alt', 'Another meeting place')
+    const previous = r.stats().historyBytes
+    await c.button('Send photo')
+    await c.has('Another meeting place', '.bubbles')
+    assert.ok(r.stats().historyBytes - previous > 50000)
+    assert.equal(r.stats().mediaFiles, 0)
+    assert.equal(reads(), 3)
+    for (const { referer, cookie, path } of traffic.filter((x) => x.path.startsWith('/v1/media'))) {
+      assert.equal(referer, undefined)
+      assert.equal(cookie, undefined)
+      assert.ok(['/v1/media', '/v1/media/read'].includes(path))
+    }
+    await c.clean()
   },
 )

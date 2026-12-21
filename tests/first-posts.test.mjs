@@ -11,7 +11,7 @@ async function invite(p, url) {
   await p.wait('!location.hash && document.querySelector("dialog[open]")')
 }
 async function post(p, text, photo = false) {
-  await p.button('What’s on your mind?')
+  await p.button('Write a public post')
   await p.fill('text', text)
   if (photo) {
     await p.fill('topic', 'Outdoors')
@@ -20,7 +20,7 @@ async function post(p, text, photo = false) {
     await p.wait('document.querySelector("dialog img.preview")?.naturalWidth>0')
     await p.fill('alt', 'The view from the path')
   }
-  await p.button('Post')
+  await p.button('Post publicly')
   await p.has(text, 'main')
   await p.wait('!document.querySelector("dialog[open]")')
 }
@@ -31,6 +31,26 @@ async function reopen(p, site) {
   await next.ready()
   return next
 }
+
+test('an invitation from the post editor keeps the unfinished text private', options, async (t) => {
+  const { site, url, traffic, r } = await setup(t)
+  const p = await tab(site, phone)
+  await p.enroll('Pat')
+  await p.button('Write a public post')
+  await p.fill('text', 'Private draft before joining')
+  await p.button('I have an invitation')
+  await p.fill('privateLink', url)
+  await p.button('Review invitation')
+  await p.has('Join this group?', 'dialog')
+  assert.doesNotMatch(await p.js('document.querySelector("dialog").innerText'), /Private draft/)
+  assert.deepEqual(traffic, [])
+  await confirm(p, false)
+  assert.equal(r.net.events.size, 1)
+  await p.button('Saved')
+  await p.button('Drafts')
+  await p.has('Private draft before joining', 'dialog')
+  await p.clean()
+})
 
 test(
   'a late invitation previews all earlier names and posts, shares only on approval and leaves drafts private',
@@ -56,7 +76,7 @@ test(
     await post(p, 'Along the towpath', true)
     await post(p, 'Second public note')
     await post(p, 'Third public note')
-    await p.button('What’s on your mind?')
+    await p.button('Write a public post')
     await p.fill('text', 'Never published')
     await p.button('Save draft')
     await p.wait('!document.querySelector("dialog[open]")')

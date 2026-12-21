@@ -7,7 +7,7 @@ import { secondPhrase, deviceMenu, pair, privateSync, paste } from './pair.mjs'
 async function post(p, text) {
   await p.button('New post')
   await p.fill('text', text)
-  await p.button('Post')
+  await p.button('Post publicly')
   await p.has(text, 'main')
 }
 test('pair two independent browsers, merge offline work and bookmarks, then retire the laptop', async (t) => {

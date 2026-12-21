@@ -87,7 +87,7 @@ test(
       'Array.from(crypto.getRandomValues(new Uint8Array(3600)),n=>String.fromCharCode(65+n%26)).join("")',
     )
     await a.fill('text', 'Pine trees beside the old depot. ' + detail)
-    await a.button('Post')
+    await a.button('Post publicly')
     await a.has('Pine trees', 'main')
     await a.size(375, 820)
     await start(a)

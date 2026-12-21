@@ -41,9 +41,9 @@ async function setup(t) {
 }
 
 async function publish(a, text) {
-  await a.button('What’s on your mind?')
+  await a.button('Write a public post')
   await a.fill('text', text)
-  await a.button('Post')
+  await a.button('Post publicly')
   await a.has(text, 'main')
   await a.wait('!document.querySelector("dialog[open]")')
 }
@@ -69,7 +69,7 @@ test(
     const { a, site, r, file, traffic } = await setup(t)
     await a.enroll('Maya')
     await publish(a, 'The orchard in bloom')
-    await a.button('What’s on your mind?')
+    await a.button('Write a public post')
     await a.fill('text', 'Private unfinished directions')
     await a.button('Save draft')
     await a.wait('!document.querySelector("dialog[open]")')
@@ -138,7 +138,7 @@ test(
     await a.button('Drafts')
     await a.has('Private unfinished directions', 'dialog')
     await a.button('Continue post')
-    await a.button('Post')
+    await a.button('Post publicly')
     await a.has('Private unfinished directions', 'main article')
     assert.equal(traffic.filter(([m]) => m === 'POST').length, 2)
     assert.equal(r.net.events.size, 4)
@@ -155,7 +155,7 @@ test(
     const { site, a, r, traffic } = await setup(t)
     await a.enroll('Morgan', site.url)
     await publish(a, 'Sent before losing service')
-    await a.button('What’s on your mind?')
+    await a.button('Write a public post')
     await a.fill('text', 'Only in this browser')
     await a.button('Save draft')
     await a.wait('!document.querySelector("dialog[open]")')
@@ -191,7 +191,7 @@ test(
     await a.button('Drafts')
     await a.has('Only in this browser', 'dialog')
     await a.button('Continue post')
-    await a.button('Post')
+    await a.button('Post publicly')
     await a.has('Only in this browser', 'main article')
     assert.equal(r.net.tip, before)
     assert.equal(traffic.filter(([m]) => m === 'POST').length, 2)

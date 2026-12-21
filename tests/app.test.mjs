@@ -21,8 +21,21 @@ test('sample, threaded discussions, search, explicit outside follows and a rehea
   }
   await a.size(1366, 900)
   await a.button('Open 3 replies')
+  await a.size(375, 812)
+  assert.doesNotMatch(await a.js('document.querySelector("dialog").innerText'), /Check a claim/)
+  assert.equal(await a.js('document.querySelector(".thread [type=submit]").offsetHeight'), 0)
+  assert.ok(await a.js('document.querySelector(".comment p").getBoundingClientRect().bottom < 540'))
+  await a.snap('reading-replies')
+  await a.button('Reply options')
+  await a.button('Check a claim')
+  await a.has('By Sentinel Beach?', 'dialog')
+  await a.button('Back')
+  await a.button('Back')
+  await a.wait('!!document.querySelector(".thread [name=reply]")')
   await a.fill('reply', 'Can we visit by bus?')
-  await a.button('Send')
+  await a.has('Post reply', 'dialog')
+  await a.size(1366, 900)
+  await a.button('Post reply')
   await a.has('Can we visit by bus?', 'dialog')
   await a.button('Upvote')
   await a.wait(
@@ -47,7 +60,7 @@ test('sample, threaded discussions, search, explicit outside follows and a rehea
   await a.has('first ferry')
   assert.equal(await a.js('document.body.innerText.includes("first lemons")'), false)
   await a.button('Robin')
-  await a.has('You have no path', 'dialog')
+  await a.has('neither of you can message the other', 'dialog')
   assert.ok(!(await a.js('document.querySelector("dialog").innerText.includes("Message")')))
   await a.closeModal()
   await a.button('Link up')
@@ -72,7 +85,7 @@ test('static 302.social can link two browsers by hand, deliver a note and open o
   await connect(a, b)
   await a.button('New post')
   await a.fill('text', 'The picnic is at noon.')
-  await a.button('Post')
+  await a.button('Post publicly')
   await a.has('The picnic')
   await a.button('Messages')
   await a.button('Message')
@@ -137,6 +150,25 @@ test('a visitor sees setup, a returning person sees a lock, and samples touch no
   await a.ready()
   await a.button('Profile')
   await a.has('Casey')
+  await a.size(320, 720)
+  await a.button('Account settings')
+  await a.has('Devices and backups', 'dialog')
+  await a.has('Chats and sharing', 'dialog')
+  await a.has('Privacy and sign-in', 'dialog')
+  assert.ok(
+    await a.js(
+      'document.querySelector("dialog .actions:first-of-type").innerText.includes("Lock this device")',
+    ),
+  )
+  assert.ok(!(await a.js('document.querySelector("dialog .actions details").open')))
+  await a.click('dialog .actions details summary')
+  assert.ok(await a.js('document.querySelector("dialog code").offsetHeight > 0'))
+  assert.ok(
+    await a.js(
+      'document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth',
+    ),
+  )
+  await a.closeModal()
   await a.clean()
   const fresh = await site.page({ path: '/mock/' })
   await fresh.wait('document.querySelector("main h1")?.textContent==="Your feed"')

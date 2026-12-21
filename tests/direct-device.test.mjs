@@ -68,7 +68,7 @@ test(
         'Array.from(crypto.getRandomValues(new Uint8Array(3800)),n=>String.fromCharCode(65+n%26)).join("")',
       )
       await a.fill('text', 'Map ' + i + ' ' + body)
-      await a.button('Post')
+      await a.button('Post publicly')
       await a.has('Map ' + i, 'main')
     }
     await b.size(375, 812)
@@ -115,6 +115,7 @@ test(
     const { a, b } = await setup(t)
     await b.button('Receive directly')
     await b.has('Waiting for your original device', 'dialog')
+    await b.has('Cancelling only stops the transfer', 'dialog')
     await b.button('Cancel transfer')
     await b.has('Receive directly', 'dialog')
     await grant(a, b)

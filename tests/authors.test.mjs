@@ -36,7 +36,7 @@ test('a writer shares just one post and a reader opens the link before signing u
   for (const text of ['Leave this out', 'A garden in bloom']) {
     await w.button('New post')
     await w.fill('text', text)
-    await w.button('Post')
+    await w.button('Post publicly')
     await w.has(text, 'main')
   }
   await w.button('Profile')
@@ -67,6 +67,8 @@ test('a writer shares just one post and a reader opens the link before signing u
   await r.button('Create profile')
   await r.button('Later in Settings')
   await r.has('Outside your network', 'dialog')
+  await r.has('Open a newer link or file', 'dialog')
+  await r.has('Following is private', 'dialog')
   await r.button('Add to Following')
   await r.has('A garden in bloom', 'main')
   await r.has('Reading only', 'main')
@@ -75,7 +77,7 @@ test('a writer shares just one post and a reader opens the link before signing u
   await r.button('Bookmark')
   await r.wait('!!document.querySelector("[aria-label=\\"Remove bookmark\\"]")')
   await r.button('View Amara')
-  await r.has('You have no path', 'dialog')
+  await r.has('neither of you can message the other', 'dialog')
   assert.ok(!(await r.js('document.querySelector("dialog").innerText.includes("Message")')))
   await r.closeModal()
   await r.click('.tabs button:first-child')
@@ -126,6 +128,7 @@ test('an external edition requires consent and is pinned to one writer even if t
   assert.deepEqual(await r.js('window.req'), [])
   await r.button('Check for posts')
   await r.has('First edition', 'dialog')
+  await r.has('You choose when to check publisher.example', 'dialog')
   await r.button('Add to Following')
   await r.has('First edition', 'main')
   assert.deepEqual(await r.js('window.req'), [[file, 'omit', 'error', 'no-referrer']])
@@ -166,7 +169,7 @@ test('a writer downloads only the selected post and photo, a reader with scripts
   await w.enroll('Ali & Bea')
   await w.button('New post')
   await w.fill('text', 'Do not include this post')
-  await w.button('Post')
+  await w.button('Post publicly')
   await w.has('Do not include this post', 'main')
   await w.button('New post')
   const words = 'Morning on the coast\nBring a mug & look for the benches by the water.'
@@ -176,7 +179,7 @@ test('a writer downloads only the selected post and photo, a reader with scripts
   await w.fill('place', 'West Beach')
   await choose(w, fileURLToPath(new URL('./fixtures/photos/scene6.jpg', import.meta.url)))
   await w.fill('alt', alt)
-  await w.button('Post')
+  await w.button('Post publicly')
   await w.has('Morning on the coast', 'main')
   await w.button('Profile')
   await w.button('Share my posts')
@@ -241,7 +244,8 @@ test('a writer downloads only the selected post and photo, a reader with scripts
   await guest.has('differs from the signed edition', 'dialog[open]')
   await guest.click('.toast.problem')
   await choose(guest, file)
-  await guest.has('Signature checked', 'dialog[open]')
+  await guest.has('Anyone can choose this name', 'dialog[open]')
+  await guest.has('haven’t changed since they were signed', 'dialog[open]')
   await guest.has('Morning on the coast', 'dialog[open]')
   assert.ok(
     await guest.js('!document.querySelector("dialog[open]").innerText.includes("Do not include")'),

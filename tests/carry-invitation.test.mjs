@@ -110,7 +110,7 @@ test(
     await app.has('group invitation', 'main')
     const firstScreen = await app.js('document.querySelector("main").innerText')
     assert.ok(
-      firstScreen.indexOf('I have an invitation') < firstScreen.indexOf('What’s on your mind?'),
+      firstScreen.indexOf('I have an invitation') < firstScreen.indexOf('Write a public post'),
     )
     assert.doesNotMatch(firstScreen, /eight words|QR code|both phones|Exchange updates/)
     assert.equal(
@@ -130,7 +130,7 @@ test(
       true,
     )
     await app.snap('first-invitation')
-    await app.button('What’s on your mind?')
+    await app.button('Write a public post')
     await app.has('before you publish', 'dialog')
     await app.closeModal()
     await app.button('Link up')

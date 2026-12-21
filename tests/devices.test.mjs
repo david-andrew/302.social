@@ -38,7 +38,7 @@ test('a backup restores network data, never exports a passkey and contains no po
   await a.enroll('Mira')
   await a.button('New post')
   await a.fill('text', 'My first post is in this backup.')
-  await a.button('Post')
+  await a.button('Post publicly')
   await a.has('My first post')
   const file = await saveBackup(site, a)
   const backup = await readFile(file, 'utf8')
@@ -151,7 +151,7 @@ test('a verified stale backup stays read-only until reviewed, then continues fro
   async function publish(p, text) {
     await p.button('New post')
     await p.fill('text', text)
-    await p.button('Post')
+    await p.button('Post publicly')
     await p.has(text, 'main')
   }
   await publish(original, 'After the backup')
@@ -204,9 +204,9 @@ test('storage distinguishes a download, an actual backup check and newer private
     a = await tab(site)
   await a.size(360, 800)
   await a.enroll('Sky')
-  await a.button('What’s on your mind?')
+  await a.button('Write a public post')
   await a.fill('text', 'A note for later')
-  await a.button('Post')
+  await a.button('Post publicly')
   await a.has('A note for later', 'main')
   const file = await saveBackup(site, a)
   await a.js(`globalThis.askCount=0;
@@ -280,14 +280,14 @@ test(
     )
     await a.button('New post')
     await a.fill('text', 'One post reached the relay')
-    await a.button('Post')
+    await a.button('Post publicly')
     await a.has('One post reached the relay', 'main')
     assert.equal(await a.js('window.lost'), true)
     assert.equal(r.stats().submitted, 2)
     assert.equal(r.net.events.size, 2)
     await a.button('New post')
     await a.fill('text', 'Please keep what I wrote')
-    await a.button('Post')
+    await a.button('Post publicly')
     await a.has('relay has too little space', 'dialog')
     assert.equal(
       await a.js('document.querySelector("dialog [name=text]").value'),

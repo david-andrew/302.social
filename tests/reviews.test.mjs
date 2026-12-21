@@ -52,7 +52,7 @@ test('review reports privately, temporarily fold posts and previews, and snooze 
   await a.has('First post from Casey')
   await a.button('My network')
   await a.has('1 profile with new reports')
-  await a.has('1 link to check again')
+  await a.has('Check in with Flo', '.reviewLink')
   await a.click('.reviewLink')
   await a.has('2 new reports')
   await a.button('Remind me in 30 days')

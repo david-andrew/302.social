@@ -114,6 +114,8 @@ test(
     await b.enroll('Blair', site.url)
     await a.button('Link up')
     await b.button('Link up')
+    await a.js('document.querySelector(".myCodeLookup").open=true')
+    await b.wait('!!document.querySelector(".myCode code")?.textContent')
     const code = await b.js('document.querySelector(".myCode code").textContent')
     await a.fill('code', code)
     await a.button('Check')

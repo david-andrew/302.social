@@ -6,10 +6,10 @@ const dest = new URL('../../mock.302.social/docs/', import.meta.url)
 await access(new URL('../.git', dest))
 await mkdir(dest, { recursive: true })
 await copyFile(new URL('../LICENSE', source), new URL('../LICENSE', dest))
-for (const folder of ['app', 'art', 'fonts', 'vendor', 'protocol']) {
+for (const folder of ['app', 'art', 'fonts', 'vendor', 'protocol', 'words']) {
   await mkdir(new URL(folder + '/', dest), { recursive: true })
   for (const item of await readdir(new URL(folder + '/', source), { withFileTypes: true })) {
-    if (!item.isFile() || !/^[a-z0-9.-]+\.(js|css|jpg|svg|woff2|json|png|txt|md)$/i.test(item.name))
+    if (!item.isFile() || !/^[a-z0-9_.-]+\.(js|css|jpg|svg|woff2|json|png|txt|md)$/i.test(item.name))
       throw Error('Unexpected file in ' + folder)
     const path = folder + '/' + item.name
     await copyFile(new URL(path, source), new URL(path, dest))

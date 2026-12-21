@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-3'
+const version = '302-shell-4'
 const paths = [
   './',
   'index.html',
@@ -26,10 +26,14 @@ const paths = [
   ...[4, 6, 8, 11].map((i) => 'art/scene' + i + '.jpg'),
   'protocol/protocol.md',
   'protocol/vectors.json',
-  ...'codec events extensions fields history membership network transfer'
+  'protocol/comparison.json',
+  ...'LICENSE english spanish french italian portuguese czech japanese korean chinese_simplified chinese_traditional'
+    .split(' ')
+    .map((name) => 'words/' + name + '.txt'),
+  ...'codec events extensions fields history membership network routes transfer words'
     .split(' ')
     .map((name) => 'protocol/' + name + '.js'),
-  ...'account demo dom feed link local main people polls qr session store talk vault views'
+  ...'account compare demo dom feed link local main people polls qr session store talk vault views'
     .split(' ')
     .map((name) => 'app/' + name + '.js'),
   'vendor/qrcodegen.js',

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { test } from 'node:test'
-import { join } from 'node:path'
+import { saveBackup, openFile } from './backup.mjs'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
@@ -32,31 +32,6 @@ test('the camera reads another tab’s actual QR and does not sign for its owner
   await a.clean()
 })
 
-async function saveBackup(site, a) {
-  await site.call('Browser.setDownloadBehavior', {
-    behavior: 'allow',
-    downloadPath: site.profile,
-    eventsEnabled: true,
-    browserContextId: a.context,
-  })
-  await a.button('Account and settings')
-  await a.button('Back up profile')
-  await a.button('Download backup')
-  await a.has('Backup requested')
-  const metadata = site.events.find((e) => e.method === 'Browser.downloadWillBegin')
-  const file = join(site.profile, metadata?.params?.suggestedFilename ?? 'missing')
-  for (let n = 0; n < 100 && !existsSync(file); n++)
-    await new Promise((resolve) => setTimeout(resolve, 25))
-  return file
-}
-async function openFile(b, file) {
-  const { root } = await b.send('DOM.getDocument')
-  const { nodeId } = await b.send('DOM.querySelector', {
-    nodeId: root.nodeId,
-    selector: 'dialog[open] input[type=file]',
-  })
-  await b.send('DOM.setFileInputFiles', { nodeId, files: [file] })
-}
 test('a backup restores network data, never exports a passkey and contains no post text', async (t) => {
   const site = await fixture(t)
   const a = await tab(site)

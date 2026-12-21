@@ -1,0 +1,280 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { localTLS } from './tls.mjs'
+import { tab, connectRelay, phrase } from './flows.mjs'
+import { saveBackup, openFile } from './backup.mjs'
+import { pair } from './pair.mjs'
+import { invitationText } from '../docs/protocol/relay-access.js'
+
+const relaySource = new URL('../../llap/protocol/relay.js', import.meta.url)
+const options = { skip: !existsSync(relaySource) }
+const phone = { width: 375, height: 812 }
+async function setup(t) {
+  const { relay } = await import(relaySource)
+  const { site: origin, instance, provider } = await localTLS(t)
+  const site = {
+    ...origin,
+    url: provider,
+    page: async (options) => {
+      const raw = await origin.page(options)
+      return { ...raw, go: (path = '/') => raw.go(new URL(path, provider).href) }
+    },
+  }
+  const traffic = []
+  let current
+  const base = await instance((req, res) => {
+    traffic.push({
+      method: req.method,
+      path: req.url,
+      referer: req.headers.referer,
+      cookie: req.headers.cookie,
+    })
+    return current.handle(req, res)
+  })
+  const file = join(site.profile, 'group.sqlite')
+  current = await relay(file, { accessOrigin: base })
+  t.after(() => {
+    current.close()
+  })
+  const invite = current.access.issue({ host: true })
+  const url = site.url + '/#' + invitationText(invite)
+  return {
+    get r() {
+      return current
+    },
+    url,
+    site,
+    traffic,
+    base,
+    async restart() {
+      current.close()
+      current = await relay(file, { accessOrigin: base })
+    },
+  }
+}
+async function open(p, url) {
+  await p.send('Page.navigate', { url })
+  await p.has('An invitation to join friends')
+  assert.equal(await p.js('location.hash'), '')
+}
+async function create(p, url, name) {
+  await open(p, url)
+  await p.button('Start my network')
+  await p.fill('name', name)
+  await p.fill('password', phrase)
+  await p.click('[name=consent]')
+  await p.button('Create my network')
+  await p.has('Join your friends?', 'dialog')
+}
+async function confirm(p, fresh = true) {
+  await p.click('[name=agree]')
+  await p.button('Join this service')
+  if (fresh) await p.button('Later in Settings')
+  await p.wait('!document.querySelector("dialog[open]")')
+  await p.ready()
+}
+async function getInvite(p) {
+  await p.button('Account and settings')
+  await p.button('Invite a friend')
+  await p.button('Make one invitation')
+  await p.wait('document.querySelector("dialog [name=invitationUrl]")?.value')
+  const url = await p.js('document.querySelector("dialog [name=invitationUrl]").value')
+  await p.button('Done')
+  return url
+}
+test(
+  'an invitation waits for consent, joining shares no link, and members catch up after a service restart',
+  options,
+  async (t) => {
+    const setupInfo = await setup(t)
+    const { site, url, traffic, base } = setupInfo
+    const a = await tab(site, phone)
+    await create(a, url, 'Robin')
+    await a.snap('join-service')
+    await a.button('Join this service')
+    assert.equal(traffic.length, 0)
+    assert.equal(setupInfo.r.net.events.size, 0)
+    await confirm(a)
+    assert.equal(setupInfo.r.net.events.size, 1)
+    await a.button('Messages')
+    await a.has('No conversations yet', 'main')
+    const friend = await getInvite(a)
+    assert.equal(new URL(friend).origin, site.url)
+    const b = await tab(site, phone)
+    const count = traffic.filter((item) => item.method === 'POST').length
+    await open(b, friend)
+    await b.snap('invitation-service')
+    await b.button('Dismiss invitation')
+    assert.equal(traffic.filter((item) => item.method === 'POST').length, count)
+    await create(b, friend, 'Alex')
+    await confirm(b)
+    await b.button('Messages')
+    await b.has('No conversations yet', 'main')
+    assert.equal(setupInfo.r.net.events.size, 2)
+    await b.button('Account and settings')
+    await b.has('Invitation-only relay', 'dialog')
+    assert.equal(
+      await b.js('document.querySelector("dialog").innerText.includes("Invite a friend")'),
+      false,
+    )
+    await b.closeModal()
+    await connectRelay(a, b, setupInfo.r)
+    await a.clean()
+    await b.close()
+    await setupInfo.restart()
+    await a.wait('!!document.querySelector("main .contactList")', 12000)
+    await a.button('Message')
+    await a.fill('text', 'Testing an invitation only room')
+    await a.button('Send message')
+    await a.has('Testing an invitation only room', '.bubbles')
+    const other = await tab(site, { ...phone, context: b.context })
+    await other.fill('password', phrase)
+    await other.button('Unlock')
+    await other.button('Open conversation')
+    await other.has('Testing an invitation only room', '.bubbles')
+    await other.fill('text', 'I see it')
+    await other.button('Send message')
+    await a.has('I see it', '.bubbles')
+    assert.ok(traffic.every((r) => !r.path.includes('join:') && !r.referer && !r.cookie))
+
+    // The deliberate restart discarded the old bearer. Chromium records
+    // a 401 for that one request before the active device logs in again.
+    assert.deepEqual(site.errors.splice(0), [
+      'Failed to load resource: the server responded with a status of 401 (Unauthorized)',
+    ])
+    await a.clean()
+    await other.clean()
+  },
+)
+test(
+  'an existing first profile can join and pair a separate device without a second invitation',
+  options,
+  async (t) => {
+    const { url, site, base, r } = await setup(t)
+    const a = await tab(site)
+    await a.enroll('Casey')
+    await a.js('location.hash=' + JSON.stringify(new URL(url).hash))
+    await a.has('Join your friends?', 'dialog')
+    await confirm(a, false)
+    assert.equal(r.net.people.size, 1)
+    const b = await tab(site)
+    await pair(a, b, base, true)
+    await b.button('New post')
+    await b.fill('text', 'From a linked device')
+    await b.button('Post')
+    await a.has('From a linked device', 'main')
+    await b.button('Account and settings')
+    assert.equal(
+      await b.js('document.querySelector("dialog").innerText.includes("Invite a friend")'),
+      false,
+    )
+    await a.clean()
+    await b.clean()
+  },
+)
+
+test(
+  'losing the first receipt and reopening the invitation retries the same saved profile',
+  options,
+  async (t) => {
+    const { site, url, r, traffic } = await setup(t)
+    const original = await tab(site, phone)
+    await create(original, url, 'Jo')
+    await original.js(
+      '(' +
+        function () {
+          const send = window.fetch
+          window.fetch = async function (url, init) {
+            const response = await send(url, init)
+            if (new URL(url).pathname === '/v1/events' && init?.method === 'POST') {
+              await response.text()
+              throw new TypeError('Failed to fetch')
+            }
+            return response
+          }
+        }.toString() +
+        ')()',
+    )
+    await original.click('[name=agree]')
+    await original.button('Join this service')
+    await original.has('Your profile is saved in this browser', 'dialog')
+    assert.equal(r.net.events.size, 1)
+    const before = r.net.tip
+    const saved = await original.js(
+      'import("/app/store.js").then(async m=>m.stored()).then(v=>({browser:v.browser,id:v.id,serialized:JSON.stringify(v)}))',
+    )
+    assert.equal(saved.browser, true)
+    assert.equal(saved.id, [...r.net.people.keys()][0])
+    assert.equal(saved.serialized.includes(url.split(':').at(-2)), false)
+    await original.close()
+    const later = await tab(site, { context: original.context })
+    await open(later, url)
+    await later.fill('password', phrase)
+    await later.button('Unlock')
+    await later.has('Join your friends?', 'dialog')
+    await confirm(later, false)
+    await later.has('Bring a friend along', 'main')
+    assert.equal(r.net.tip, before)
+    assert.equal(
+      traffic.filter((item) => item.method === 'POST' && item.path === '/v1/events').length,
+      2,
+    )
+    await later.clean()
+  },
+)
+test(
+  'a restricted backup is restored offline first and can be reviewed and moved back with the same identity',
+  options,
+  async (t) => {
+    const { site, url, r, base, traffic } = await setup(t)
+    const a = await tab(site)
+    await create(a, url, 'Sky')
+    await confirm(a)
+    const file = await saveBackup(site, a)
+    await a.wait('!document.querySelector("dialog[open]")')
+    await a.button('New post')
+    await a.fill('text', 'After the last backup')
+    await a.button('Post')
+    await a.has('After the last backup', 'main')
+    await a.close()
+    const count = traffic.length
+    const copy = await tab(site)
+    await copy.button('I have a profile')
+    await openFile(copy, file)
+    await copy.fill('password', phrase)
+    await copy.button('Unlock')
+    await copy.has('Finish restoring', 'dialog')
+    assert.equal(traffic.length, count)
+    async function check() {
+      await copy.fill('server', base)
+      await copy.click('[name=restricted]')
+      await copy.button('Check relay')
+      await copy.has('History matches', 'dialog')
+      await copy.click('[name=trust]')
+    }
+    await copy.button('Check with a relay')
+    await check()
+    await copy.button('Check and add changes')
+    await copy.has('After the last backup', 'dialog')
+    await copy.click('[name=retired]')
+    await copy.button('Resume using this profile')
+    await copy.has('Ready to publish')
+    await copy.button('Account and settings')
+    await copy.button('Shared relay')
+    await check()
+    await copy.button('Use this relay')
+    await copy.has('Using the shared relay')
+    await copy.button('Account and settings')
+    await copy.has('Invite a friend', 'dialog')
+    assert.equal(r.net.events.size, 2)
+    assert.equal(
+      traffic.slice(count).some((r) => r.path === '/v1/events' && r.method === 'POST'),
+      false,
+    )
+    await copy.clean()
+  },
+)

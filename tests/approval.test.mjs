@@ -2,14 +2,12 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createServer } from 'node:https'
-import { X509Certificate, createHash } from 'node:crypto'
+import { localTLS as localOrigins } from './tls.mjs'
 import { once } from 'node:events'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { execFileSync, spawn } from 'node:child_process'
+import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fixture } from './browser.mjs'
@@ -19,48 +17,7 @@ import { readTransferText } from '../docs/protocol/transfer.js'
 
 const example = new URL('../../llap/examples/browser.html', import.meta.url)
 const localTLS = async (t) => {
-  // Temporary loopback certificate. Only this exact public key is accepted
-  // by this isolated browser. No changes to the machine's trust settings.
-  const dir = await mkdtemp(join(tmpdir(), '302-approval-'))
-  t.after(() => rm(dir, { recursive: true, force: true }))
-  const certfile = join(dir, 'test.crt'),
-    keyfile = join(dir, 'test.key')
-  execFileSync(
-    'openssl',
-    [
-      'req',
-      '-x509',
-      '-newkey',
-      'rsa:2048',
-      '-sha256',
-      '-nodes',
-      '-days',
-      '1',
-      '-subj',
-      '/CN=localhost',
-      '-addext',
-      'subjectAltName=IP:127.0.0.1',
-      '-keyout',
-      keyfile,
-      '-out',
-      certfile,
-    ],
-    { stdio: 'ignore' },
-  )
-  const cert = await readFile(certfile),
-    key = await readFile(keyfile)
-  const spki = new X509Certificate(cert).publicKey.export({ type: 'spki', format: 'der' })
-  const pin = createHash('sha256').update(spki).digest('base64')
-  async function instance(handle) {
-    const s = createServer({ cert, key }, handle).listen(0, '127.0.0.1')
-    await once(s, 'listening')
-    t.after(() => {
-      s.closeAllConnections()
-      s.close()
-    })
-    return 'https://127.0.0.1:' + s.address().port
-  }
-  const provider = await instance(serve)
+  const { instance, provider, site } = await localOrigins(t)
   const requester = await instance(async (req, res) => {
     if (req.url === '/examples/browser.html' || req.url === '/examples/browser.js') {
       const html = req.url.endsWith('.html')
@@ -72,12 +29,7 @@ const localTLS = async (t) => {
     if (req.url === '/favicon.ico') return res.writeHead(204).end()
     return serve(req, res)
   })
-  return {
-    instance,
-    provider,
-    requester,
-    site: await fixture(t, serve, ['--ignore-certificate-errors-spki-list=' + pin]),
-  }
+  return { instance, provider, site, requester }
 }
 
 async function request(site, client) {

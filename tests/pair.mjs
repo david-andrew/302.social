@@ -16,7 +16,7 @@ export async function deviceMenu(p) {
   await p.button('Account and settings')
   await p.button('Devices')
 }
-export async function pair(a, b, relay = '') {
+export async function pair(a, b, relay = '', restricted = false) {
   await b.button('I have a profile')
   await b.button('Link this device')
   const first = await words(b)
@@ -47,6 +47,7 @@ export async function pair(a, b, relay = '') {
   if (relay) {
     await b.js('document.querySelector("form .localSetup").open=true')
     await b.fill('relay', relay)
+    if (restricted) await b.click('[name=restricted]')
     await b.click('[name=publish]')
   }
   await b.button('Finish linking')

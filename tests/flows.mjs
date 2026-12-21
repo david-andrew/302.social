@@ -87,9 +87,11 @@ export async function connect(a, b) {
   await a.accept(await b.packet())
   await a.has('Your turn to confirm', 'dialog')
   await a.button('We’re together · Confirm')
-  await a.has('You’re linked!', 'dialog')
+  await a.has('Check both screens', 'dialog h2')
   await b.accept(await a.packet())
-  await b.has('You’re linked!', 'dialog')
+  await b.has('You’re linked!', 'dialog h2')
+  await a.button('Both screens are ready')
+  await a.has('You’re linked!', 'dialog h2')
   await a.closeModal()
   await b.closeModal()
 }

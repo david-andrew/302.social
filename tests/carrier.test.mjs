@@ -41,10 +41,19 @@ test('an encrypted file works by copy, download and native handoff, with no unse
   await a.fill('text', 'I found my keys.')
   await a.button('Save to chat')
   await a.has('I found my keys.', 'dialog')
-  await a.has('Saved here. To deliver', '.bubbles')
+  await a.has('Saved here. Not sent automatically.', '.bubbles')
   await a.size(320, 465)
   await a.wait('!!document.querySelector("dialog[data-compact] .chatSettings[hidden]")')
   await a.has('Save here, then share', 'dialog')
+  await a.has('Send via another app', '.bubbles')
+  await a.has('Live sharing', '.bubbles')
+  assert.equal(await a.js('document.querySelectorAll(".chatDelivery").length'), 1)
+  assert.ok(
+    await a.js(`[...document.querySelectorAll('.bubbles .chatDelivery button')].every(el=>{
+    const r=el.getBoundingClientRect(),box=el.closest(".bubbles").getBoundingClientRect()
+    return r.height && r.top>=box.top-1 && r.bottom<=box.bottom+1
+  })`),
+  )
   await a.snap('deliveryCompact')
   assert.ok(
     await a.js(

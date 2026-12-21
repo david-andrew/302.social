@@ -22,6 +22,7 @@ test('a first visit explains reach without signing in or running scripts', async
     assert.match(intro, /for people only/i)
     assert.match(intro, /rely on each other to keep bots out/i)
     assert.match(intro, /chat with friends/i)
+    assert.match(intro, /their networks join/)
     assert.match(intro, /long chain of people who’ve met/)
     assert.match(intro, /who connects you/)
     assert.match(intro, /no ads or infinite scroll/i)

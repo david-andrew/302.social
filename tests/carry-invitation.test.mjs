@@ -109,6 +109,7 @@ test(
     await app.ready()
     await app.has('group invitation', 'main')
     const firstScreen = await app.js('document.querySelector("main").innerText')
+    assert.match(firstScreen, /You can’t use it after you link up/)
     assert.ok(
       firstScreen.indexOf('I have an invitation') < firstScreen.indexOf('Write a public post'),
     )

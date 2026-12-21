@@ -13,7 +13,8 @@ const reduce = (p) =>
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
   })
 async function frames(a) {
-  await a.button('Show smaller codes')
+  await a.wait('!!document.querySelector("dialog .qrChoice > button")')
+  await a.click('dialog .qrChoice > button')
   await a.has('Code 1 of ', 'dialog')
   await a.has('Play', '.qrControls')
   return a.js('Number(document.querySelector(".qrSteps b").textContent.split(" ").pop())')
@@ -88,9 +89,20 @@ test('offline cameras assemble a long update from the middle, keep a partial sca
   await b.has('Waiting for Kim', 'dialog')
   await a.accept(await b.packet())
   await a.button('We’re together · Confirm')
-  await a.has('You’re linked!', 'dialog')
-  await a.has('scan this last code', 'dialog')
+  await a.has('Check both screens', 'dialog h2')
+  await a.has('If Lee is still waiting', 'dialog')
+  await a.has('Save file for Lee', 'dialog')
   await a.wait('!!document.querySelector("dialog .packetCode .qrChoice button")')
+  assert.match(
+    await a.js('document.querySelector("dialog .qrChoice > button").textContent'),
+    /^Show \d+ codes$/,
+  )
+  assert.equal(
+    await a.js(
+      'document.querySelectorAll("dialog .done,dialog video,dialog [name=theirs]").length',
+    ),
+    0,
+  )
   assert.ok(
     await a.js(
       'document.querySelector("dialog .packetCode button svg").getBoundingClientRect().width <= 24',
@@ -99,13 +111,17 @@ test('offline cameras assemble a long update from the middle, keep a partial sca
   )
   assert.ok(
     await a.js(`document.querySelector("dialog .exchange").compareDocumentPosition(
-      [...document.querySelectorAll("dialog button")].find(b=>b.textContent.trim()==="Done")
+      [...document.querySelectorAll("dialog button")].find(b=>b.textContent.trim()==="Both screens are ready")
     ) & Node.DOCUMENT_POSITION_FOLLOWING`),
-    'the return code comes before Done, even though this phone is already linked',
+    'the return code comes before the final step, even though this phone is already linked',
   )
   await a.snap('last-code')
   await b.accept(await a.packet())
-  await b.has('You’re linked!', 'dialog')
+  await b.has('You’re linked!', 'dialog h2')
+  assert.equal(await b.js('document.querySelectorAll("dialog .exchange").length'), 0)
+  await a.button('Both screens are ready')
+  await a.has('You’re linked!', 'dialog h2')
+  await a.snap('met-both')
   await b.closeModal()
   await a.closeModal()
   await b.wait('videoTracks.every(t=>t.readyState==="ended")')
@@ -162,7 +178,7 @@ test('an encrypted conversation can use automatic playback, manual controls and 
   await a.button('Prepare encrypted update')
   await a.has('Encrypted update ready', 'dialog')
   await a.js('document.querySelector(".qrChoice").closest("details").open=true')
-  await a.button('Show smaller codes')
+  await a.click('dialog .qrChoice > button')
   await a.has('Code 2 of ', '.qrSteps')
   await a.button('Pause')
   await a.button('Previous code')

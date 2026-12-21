@@ -38,7 +38,7 @@ test('unfinished first meetings survive closing the sheet and a withdrawal defea
   await a.has('Your turn to confirm', 'dialog')
   assert.equal(await visible(a, 'Withdraw my confirmation'), false)
   await a.button('We’re together · Confirm')
-  await a.has('You’re linked!', 'dialog')
+  await a.has('Check both screens', 'dialog h2')
   await a.closeModal()
   await b.button('My network')
   await b.button('1 unfinished meeting')
@@ -117,6 +117,41 @@ test('meeting expiry clears both the prompt and the previous word checklist', as
   await a.button('My network')
   assert.equal(await visible(a, 'unfinished meeting', 'main'), false)
   await a.clean()
+})
+
+test('crossing offline confirmations and a previous check-in never hide the final handoff', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site)
+  const b = await tab(site)
+  await a.enroll('Avery')
+  await b.enroll('Blair')
+  const swap = async () => {
+    const x = await a.packet()
+    const y = await b.packet()
+    await a.accept(y)
+    await b.accept(x)
+  }
+  for (const repeat of [false, true]) {
+    for (const p of [a, b]) await p.button('Link up')
+    await swap()
+    for (const p of [a, b]) {
+      await p.has(repeat ? 'Check in again' : 'Is this who you met?', 'dialog h2')
+      await p.button('We’re together · Confirm')
+      await p.has('Waiting for', 'dialog h2')
+    }
+    // Both people captured the other phone's first confirmation, so
+    // neither update showed the new pair together.
+    await swap()
+    for (const p of [a, b]) {
+      await p.has('Check both screens', 'dialog h2')
+      assert.equal(await p.js('document.querySelectorAll("dialog .done").length'), 0)
+      await p.button('Both screens are ready')
+      await p.has('You’re linked!', 'dialog h2')
+      await p.closeModal()
+    }
+  }
+  await a.clean()
+  await b.clean()
 })
 
 test('two unmatched confirmations caused by clock skew explain why the pair is still waiting', async (t) => {

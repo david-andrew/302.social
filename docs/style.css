@@ -2655,6 +2655,10 @@ button:disabled {
 .deviceScanner > button { width: 100%; }
 .deviceInput .localSetup form, .exchange textarea { margin-top: 12px; }
 .deviceInput textarea, .exchange textarea { overflow-wrap: anywhere; }
+.directReturn { padding: 15px; background: #f5f8f5; border-radius: 15px; }
+.directReturn form { gap: 10px; }
+.directReturn .consent { margin: 2px 0; font-size: 13px; }
+.directReturn .notice { padding: 0; }
 
 /* Conversations, from a one-line note to a letter */
 .threadList { padding: 5px 18px; min-width: 0; }

@@ -103,3 +103,33 @@ export async function transfer(a, b) {
   await a.closeModal()
   await b.closeModal()
 }
+
+// Supply the QR drawn by another browser as camera frames.
+export async function scanFrom(a, b, selector) {
+  const image = await b.js('document.querySelector(' + q(selector) + ').toDataURL()')
+  await a.js('globalThis.imageURL=' + JSON.stringify(image))
+  await a.js(
+    '(' +
+      function () {
+        navigator.mediaDevices.getUserMedia = async () => {
+          const image = new Image()
+          image.src = globalThis.imageURL
+          await image.decode()
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 810
+          const ctx = canvas.getContext('2d')
+          ctx.imageSmoothingEnabled = false
+          const stream = canvas.captureStream(10)
+          globalThis.videoTracks ??= []
+          globalThis.videoTracks.push(...stream.getTracks())
+          function draw() {
+            ctx.drawImage(image, 0, 0, 810, 810)
+            if (stream.active) requestAnimationFrame(draw)
+          }
+          draw()
+          return stream
+        }
+      }.toString() +
+      ')()',
+  )
+}

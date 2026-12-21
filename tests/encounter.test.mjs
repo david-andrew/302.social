@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tab } from './flows.mjs'
+import { tab, scanFrom } from './flows.mjs'
 import { localOnly, localSite, redirectLocal } from './rendezvous.mjs'
 
 async function setup(t) {
@@ -86,34 +86,10 @@ test(
     await a.size(375, 820)
     await start(a)
     await a.snap('one-scan')
-    const code = await a.js('document.querySelector(".meetingCodes canvas").toDataURL()')
-    await b.js('window.inviteImage=' + JSON.stringify(code))
-    await b.js(
-      '(' +
-        function () {
-          navigator.mediaDevices.getUserMedia = async () => {
-            const image = new Image()
-            image.src = inviteImage
-            await image.decode()
-            const canvas = document.createElement('canvas')
-            canvas.width = canvas.height = 810
-            const ctx = canvas.getContext('2d')
-            ctx.imageSmoothingEnabled = false
-            const stream = canvas.captureStream(10)
-            window.tracks = stream.getTracks()
-            function draw() {
-              ctx.drawImage(image, 0, 0, 810, 810)
-              if (stream.active) requestAnimationFrame(draw)
-            }
-            draw()
-            return stream
-          }
-        }.toString() +
-        ')()',
-    )
+    await scanFrom(b, a, '.meetingCodes canvas')
     await start(b)
     assert.deepEqual(await words(a), await words(b))
-    await b.wait('tracks.every(t=>t.readyState==="ended")')
+    await b.wait('videoTracks.every(t=>t.readyState==="ended")')
     assert.deepEqual(await a.js('packets'), [])
     await b.snap('one-scan-compare')
     await confirm(b)

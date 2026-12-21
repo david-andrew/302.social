@@ -494,7 +494,7 @@ export class Session {
     await s.send({ type: 'profile', kind: 'person', name, box: me.box, bio: '' })
     return s
   }
-  static async install(approval, password, address = '') {
+  static async install(approval, password, address = '', signal) {
     if (await stored()) throw Error('A profile is already saved here. Reload to unlock it.')
     const { me, net, applicationData } = approval
     const relay = relayOrigin(address)
@@ -502,6 +502,7 @@ export class Session {
     const { prefs } = await importPrivate(net, me, s.prefs, applicationData)
     if (relay) await sync(net, relay, net.events.size)
     if (!canSign(net, me)) throw Error('This device no longer has access.')
+    signal?.throwIfAborted()
     approval.confirm()
     s.fresh = true
     await s.persist(net, prefs)

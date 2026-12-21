@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
-import { tab, phrase, connect, transfer } from './flows.mjs'
+import { tab, phrase, connect, transfer, scanFrom } from './flows.mjs'
 import { serve } from '../server.mjs'
 import { challenge } from '../docs/protocol/membership.js'
 
@@ -17,32 +17,7 @@ test('the camera reads another tab’s actual QR and does not sign for its owner
   await b.enroll('Blair')
   await b.button('Link up')
   await b.packet()
-  const image = await b.js('document.querySelector(".packetCode canvas").toDataURL()')
-  await a.js('globalThis.imageURL=' + JSON.stringify(image))
-  await a.js(
-    '(' +
-      function () {
-        navigator.mediaDevices.getUserMedia = async () => {
-          const image = new Image()
-          image.src = globalThis.imageURL
-          await image.decode()
-          const canvas = document.createElement('canvas')
-          canvas.width = canvas.height = 720
-          const ctx = canvas.getContext('2d')
-          ctx.imageSmoothingEnabled = false
-          const stream = canvas.captureStream(10)
-          globalThis.videoTracks ??= []
-          globalThis.videoTracks.push(...stream.getTracks())
-          function draw() {
-            ctx.drawImage(image, 0, 0, 720, 720)
-            if (stream.active) requestAnimationFrame(draw)
-          }
-          draw()
-          return stream
-        }
-      }.toString() +
-      ')()',
-  )
+  await scanFrom(a, b, '.packetCode canvas')
   await a.button('Link up')
   await a.offline()
   await a.has('Is this who you met?', 'dialog')

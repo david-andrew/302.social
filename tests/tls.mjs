@@ -54,6 +54,7 @@ export const localTLS = async (t) => {
   const provider = await instance(serve)
   return {
     instance,
+    certfile,
     provider,
     site: await fixture(t, serve, ['--ignore-certificate-errors-spki-list=' + pin]),
   }

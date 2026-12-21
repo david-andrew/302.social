@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
-import { tab, phrase, connect, transfer, scanFrom } from './flows.mjs'
+import { tab, phrase, connect, transfer, scanFrom, connectRelay } from './flows.mjs'
 import { serve } from '../server.mjs'
 import { challenge } from '../docs/protocol/membership.js'
 import { canon } from '../docs/protocol/events.js'
@@ -96,22 +96,7 @@ test(
       b = await tab(site)
     await a.enroll('Avery', site.url)
     await b.enroll('Blair', site.url)
-    await a.button('Link up')
-    await b.button('Link up')
-    await a.js('document.querySelector(".myCodeLookup").open=true')
-    await b.wait('!!document.querySelector(".myCode code")?.textContent')
-    const code = await b.js('document.querySelector(".myCode code").textContent')
-    await a.fill('code', code)
-    await a.button('Check')
-    await a.button('We’re together · Confirm')
-    await b.button('Review')
-    await b.has('Your turn to confirm')
-    assert.equal([...r.net.edges.values()][0].size, 0)
-    await b.button('We’re together · Confirm')
-    await a.has('You’re linked!')
-    await b.has('You’re linked!')
-    await a.closeModal()
-    await b.closeModal()
+    await connectRelay(a, b, r)
     const check = challenge('https://example.org')
     await b.button('Account and settings')
     await b.button('Verify for another app')

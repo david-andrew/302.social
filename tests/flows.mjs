@@ -133,3 +133,22 @@ export async function scanFrom(a, b, selector) {
       ')()',
   )
 }
+
+export async function connectRelay(a, b, relay) {
+  await a.button('Link up')
+  await b.button('Link up')
+  await a.js('document.querySelector(".myCodeLookup").open=true')
+  await b.wait('!!document.querySelector(".myCode code")?.textContent')
+  const code = await b.js('document.querySelector(".myCode code").textContent')
+  await a.fill('code', code)
+  await a.button('Check')
+  await a.button('We’re together · Confirm')
+  await b.button('Review')
+  await b.has('Your turn to confirm')
+  assert.equal([...relay.net.edges.values()][0].size, 0)
+  await b.button('We’re together · Confirm')
+  await a.has('You’re linked!')
+  await b.has('You’re linked!')
+  await a.closeModal()
+  await b.closeModal()
+}

@@ -31,6 +31,14 @@ Alternatively run `node server.mjs` using Node 24.12 or later. Use HTTPS for oth
 5. For a server-backed group, choose **Optional shared relay** when creating the profile. This posts the whole public record to a server you choose. Use a trusted HTTPS LLAP origin. With the two repositories side by side, `node server.mjs --relay` can host a local development relay on the same origin. Enter its loopback URL explicitly. The optional server uses SQLite in `data/relay.sqlite` or `DB`. It’s for local tests.
 6. To try another app, use **Settings → Verify for another app** with the [one-time verification example](https://github.com/david-andrew/llap/blob/main/examples/check.js). Only answer requests you started on the original site.
 
+## Keep in touch on different schedules
+
+Browser-only profiles can trade encrypted files through an existing messenger or catch up while both devices have **Live sharing** on. The static website has no background inbox. For a group that needs to open the site at different times, arrange one trusted LLAP relay and choose its address during setup. The relay keeps a public history. Everyone who can reach it can read copies of posts, links, reports, blocks and message addresses. Agree on the audience first. Receiving an update still requires opening the site.
+
+An existing browser profile can [switch to a relay](docs/guide.html#relays) under **Settings → Shared relay**. For a new service, exchange the latest updates, pause writing, choose **Prepare a new relay** on one device and follow the [LLAP setup instructions](https://github.com/david-andrew/llap#start-a-new-relay-from-a-browser-network). Keep the signed file and database outside the public site. The initializer runs locally. It does not deploy a service.
+
+**Check relay** downloads the history without uploading local records. A switch requires every locally known signed record, including records from other people. The app checks again before saving and tracks the relay’s order separately if people received changes in a different order. **Switch to browser only** leaves old copies on the server. Review the last signed change before resuming. Switching ends live sessions and applies only to this device.
+
 ## Verify a profile from another site
 
 Open the [standalone LLAP example](https://github.com/david-andrew/llap/blob/main/examples/browser.html) on your own HTTPS origin or use [the small browser helper](https://github.com/david-andrew/llap#ask-from-a-browser). The app opens a dedicated approval window on 302.social. Both sides check the browser’s origin and window reference. The user unlocks the original device and approves a single request. The response contains a stable public ID, the request and a signature. A stable ID is linkable across sites. A verifier checks the original challenge once and chooses its own graph and root. Developers can implement the [same flow](docs/protocol/protocol.md#browser-approval) on their own profile provider.

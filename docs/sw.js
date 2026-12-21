@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-42'
+const version = '302-shell-43'
 const scope = self.registration.scope
 const cacheName = version + '@' + scope
 const paths = [
@@ -36,10 +36,10 @@ const paths = [
   ...'LICENSE english spanish french italian portuguese czech japanese korean chinese_simplified chinese_traditional'
     .split(' ')
     .map((name) => 'words/' + name + '.txt'),
-  ...'approval audience author call changes channel codec connection consensus delivery device-return devices encounter envelope events extensions fields history links live mail membership network network-file pairing qr-parts reach receipts rendezvous review routes statement tools transfer translations words'
+  ...'approval audience author call changes channel codec connection consensus delivery device-return devices encounter envelope events extensions fields history links live mail membership network network-file pairing qr-parts reach receipts relay-view rendezvous review routes statement tools transfer translations words'
     .split(' ')
     .map((name) => 'protocol/' + name + '.js'),
-  ...'account activity attachments audience authors calls call-view capture carrier compare consensus conversations demo device-state devices discovery dom drafts edition encounter explore feed guides link live live-view local main offline operator passphrase pending people polls qr qr-series reach recovery reviews session storage store talk tools translations vault verification views writing'
+  ...'account activity attachments audience authors calls call-view capture carrier compare consensus conversations demo device-state devices discovery dom drafts edition encounter explore feed guides link live live-view local main offline operator passphrase pending people polls qr qr-series reach recovery relay-settings reviews session storage store talk tools translations vault verification views writing'
     .split(' ')
     .map((name) => 'app/' + name + '.js'),
   'vendor/qrcodegen.js',

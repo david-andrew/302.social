@@ -8,6 +8,7 @@ import { conversationId, openMail } from '../docs/protocol/mail.js'
 import { publishAuthor } from '../docs/protocol/author.js'
 import { view } from '../docs/app/views.js'
 import { guideKey, replyContext } from '../docs/app/discovery.js'
+import { translation } from '../docs/protocol/translations.js'
 import { openSnapshot, snapshot } from '../docs/app/local.js'
 async function setup() {
   const s = await Session.sample()
@@ -100,6 +101,37 @@ test('saved topics and places sync privately by label, including slashes, accent
     })
     await assert.rejects(importPrivate(s.net, secondary, saved, invalid))
   }
+})
+test('a translated reply cannot surface a hidden discussion, a muted writer or a withdrawn version', async () => {
+  const s = await Session.sample()
+  const [result] = view(s).results('Network', 'picnic area')
+  const context = replyContext(view(s), result.post, result.reply.id)
+  const author = s.demo.keys[4]
+  const item = await s.send(
+    translation.event({
+      type: 'version',
+      target: result.reply.id,
+      language: 'fr',
+      text: 'Oui, à quelques pas en amont du coin pique-nique.',
+    }),
+    author,
+  )
+  const find = () => view(s).results('Search', 'quelques  pas')
+  assert.equal(find()[0].versions[0].id, item.id)
+  for (const [field, value] of [
+    ['hidden', context.parent.id],
+    ['hidden', result.reply.id],
+    ['hidden', result.post.id],
+    ['muted', author.id],
+    ['muted', result.reply.author],
+  ]) {
+    await s.toggle(field, value)
+    assert.deepEqual(find(), [])
+    await s.toggle(field, value)
+    assert.equal(find().length, 1)
+  }
+  await s.send(translation.event({ type: 'withdraw', version: item.id }), author)
+  assert.deepEqual(find(), [])
 })
 test('search finds only reachable visible replies and groups matching place labels within the network', async () => {
   const s = await Session.sample()

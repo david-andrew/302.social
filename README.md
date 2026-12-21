@@ -53,7 +53,7 @@ For interrupted links, open **My network → Unfinished meetings** while you’r
 
 **Home → Catch up** gathers current replies to you, discussions you explicitly follow, claims and translation updates. Mark just the visible page as seen. The choice and discussion follows sync privately. Each feed page holds its place as new posts arrive. You can show the waiting posts, return to Home for a fresh view or stop at the end. Removed, blocked and muted content still drops out when the change reaches you.
 
-Search text, reply authors, topics and places locally. Try “picnic area” in the sample network. **Show matching reply** opens the answer with its parent even when it’s deep in a conversation. An outside follow lets you search only that writer’s own posts. [Topics and places](docs/guide.html#places) groups network posts by name and keeps saved shortcuts private across paired devices. The app neither requests your location nor looks up addresses.
+Search text, reply authors, topics and places locally. Try “picnic area” in the sample network. **Show matching reply** opens the answer with its parent even when it’s deep in a conversation. **Show matching translation** opens the exact version with attribution, the original and a way back to the full discussion. Try “recodo del río” to compare two versions. An outside follow lets you search only that writer’s own posts. [Topics and places](docs/guide.html#places) groups network posts by name and keeps saved shortcuts private across paired devices. The app neither requests your location nor looks up addresses.
 
 ## Follow an outside writer
 

@@ -44,6 +44,10 @@ test('read the feed, expand a reply and navigate the guide with scripting disabl
   await p.js('document.fonts.ready.then(()=>true)')
   await p.snap('guide-narrow')
   assert.equal(
+    await p.js('document.querySelector(\'#about a[href="https://xkcd.com/3338/"]\').innerText'),
+    'Internet Friends (xkcd #3338)',
+  )
+  assert.equal(
     await p.js('document.documentElement.scrollWidth'),
     await p.js('document.documentElement.clientWidth'),
   )

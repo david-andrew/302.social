@@ -2,6 +2,8 @@
 
 **HTTP 302 Found. Redirecting the internet back to people.**
 
+Inspired by [Internet Friends, xkcd #3338](https://xkcd.com/3338/).
+
 [Open 302.social](https://302.social/) · [Read without scripts](https://302.social/mock/#read) · [How links work](https://302.social/guide.html) · [🖖 LLAP](https://github.com/david-andrew/llap)
 
 A small social network that starts with people you meet. Both people compare eight words and confirm. Your network includes the people you can reach through those links. You can follow a writer outside your network to read their posts. Only that person gets added to Following. A follow never grants messaging, replying or rating access.

@@ -95,10 +95,15 @@ test('the guide index and volunteer instructions can be reached directly on a sm
   await p.wait('location.hash==="#contents"')
   await p.snap('manual-wide')
   await p.click('#contents a[href="#group"]')
+  await p.wait('location.hash==="#group"')
   await p.click('#group a[href$="#volunteer"]')
-  await p.wait('document.querySelector("#ask")?.open')
+  await p.wait(
+    'document.readyState==="complete" && location.hash==="#volunteer" && document.querySelector("#ask")?.open',
+  )
+  // The fragment can open before the page fonts finish moving inline links.
+  await p.js('document.fonts.ready.then(()=>true)')
   await p.click('a[href="#tryHosting"]')
-  await p.wait('document.querySelector("#practice").open')
+  await p.wait('location.hash==="#tryHosting" && document.querySelector("#practice").open')
   await p.size(320, 720)
   await fits()
   await p.go('/source.html')

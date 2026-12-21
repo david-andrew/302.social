@@ -87,6 +87,9 @@ test('setup keeps a long paste intact and changing the passphrase preserves hist
   await a.button('Change passphrase')
   const next = '🖖'.repeat(1024)
   await a.fill('currentPassword', phrase)
+  await a.button('Show current passphrase')
+  assert.equal(await a.js('document.querySelector("[name=currentPassword]").type'), 'text')
+  await a.button('Hide current passphrase')
   await a.fill('newPassword', next)
   await a.fill('repeat', next)
   await a.button('Save passphrase')
@@ -94,11 +97,19 @@ test('setup keeps a long paste intact and changing the passphrase preserves hist
   await a.button('Done')
   await a.go('/index.html')
   await a.has('Welcome back')
+  await a.snap('returning-mobile')
+  await a.button('Show passphrase')
+  assert.equal(await a.js('document.querySelector("[name=password]").type'), 'text')
+  await a.button('Hide passphrase')
   await a.fill('password', phrase)
   await a.button('Unlock')
-  await a.has('Couldn’t unlock this profile.')
-  await a.js('document.querySelector(".toast").click()')
+  await a.has('Couldn’t unlock this profile.', '.gate [role=alert]')
+  await a.wait('!document.querySelector(".gate [name=password]").disabled')
+  await a.click('.unlockHelp summary')
+  await a.has('Help with a lost device', '.unlockHelp')
+  await a.snap('returning-help')
   await a.fill('password', next)
+  assert.ok(await a.js('document.getElementById("unlockProblem").hidden'))
   await a.button('Unlock')
   await a.has('My saved history.')
   await a.button('Account and settings')
@@ -153,5 +164,51 @@ test('offline generation uses five to eight private words and keeps them out of 
       '(async()=>{const t=await import("./protocol/transfer.js");const update=await t.readTransferText(document.querySelector("[name=mine]").value);return !JSON.stringify([...update.net.events.values()]).includes(secret)})()',
     ),
   )
+  await a.clean()
+})
+
+test('a slow signup locks its submitted choices, ignores a second tap and lets the person retry', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site, { width: 320, height: 680 })
+  await a.button('Create a profile')
+  await a.fill('name', 'Sage')
+  await a.fill('password', phrase)
+  await a.js('document.querySelector("[name=consent]").click()')
+  // Hold one submission open without timing assumptions about the device.
+  await a.js(`(async()=>{
+    const {Session} = await import('/app/session.js')
+    const create = Session.create
+    window.attempts = 0
+    Session.create = async (...args) => {
+      if (++window.attempts > 1) return create(...args)
+      await new Promise(resolve => { window.releaseSignup = resolve })
+      throw Error("Test pause ended")
+    }
+  })()`)
+  await a.button('Create profile')
+  await a.has('Creating profile…', 'dialog')
+  assert.deepEqual(
+    await a.js(`(()=>{
+    const f = document.querySelector('dialog form')
+    f.requestSubmit()
+    return [attempts, f.querySelector('button[type=submit]').disabled,
+      f.elements.name.disabled, f.elements.password.disabled, f.elements.consent.disabled]
+  })()`),
+    [1, true, true, true, true],
+  )
+  await a.js('releaseSignup()')
+  await a.has('Test pause ended')
+  await a.wait('!document.querySelector("dialog form").hasAttribute("aria-busy")')
+  assert.ok(
+    await a.js(`(()=>{
+    const f = document.querySelector('dialog form')
+    return !f.elements.password.disabled && f.elements.name.value === 'Sage' &&
+      f.elements.consent.checked && f.checkValidity()
+  })()`),
+  )
+  await a.button('Create profile')
+  await a.button('Later in Settings')
+  await a.ready()
+  assert.equal(await a.js('attempts'), 2)
   await a.clean()
 })

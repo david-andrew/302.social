@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-56'
+const version = '302-shell-57'
 const scope = self.registration.scope
 const cacheName = version + '@' + scope
 const paths = [
@@ -12,6 +12,7 @@ const paths = [
   'guide.html',
   'host.html',
   'app/hosting.js',
+  'app/device-pages.js',
   'verify.html',
   'source.html',
   'AGPL-3.0-only.txt',

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Small browser fixture using Chromium's built-in test protocol. No packages, display or audio.
 import { spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { once, EventEmitter } from 'node:events'
 import { createServer } from 'node:http'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os'
 import { setTimeout as delay } from 'node:timers/promises'
 import { serve } from '../server.mjs'
 
-export async function fixture(t, handler = serve, flags = []) {
+export async function fixture(t, handler = serve, flags = [], timeoutMs = 12000) {
   const server = createServer(handler).listen(0, '127.0.0.1')
   await once(server, 'listening')
   const url = 'http://127.0.0.1:' + server.address().port
@@ -39,6 +39,7 @@ export async function fixture(t, handler = serve, flags = []) {
     serial = 0
   const pending = new Map()
   const events = []
+  const downloads = new EventEmitter()
   const errors = []
   chrome.stderr.on('data', (chunk) => {
     logs = (logs + chunk).slice(-2000)
@@ -57,8 +58,10 @@ export async function fixture(t, handler = serve, flags = []) {
         }
         if (data.method === 'Log.entryAdded' && data.params.entry.level === 'error')
           errors.push(data.params.entry.text)
-        if (['Browser.downloadProgress', 'Browser.downloadWillBegin'].includes(data.method))
+        if (['Browser.downloadProgress', 'Browser.downloadWillBegin'].includes(data.method)) {
           events.push(data)
+          downloads.emit('update')
+        }
         continue
       }
       const callback = pending.get(data.id)
@@ -70,7 +73,10 @@ export async function fixture(t, handler = serve, flags = []) {
     new Promise((resolve, reject) => {
       if (chrome.exitCode !== null) return reject(Error('Chromium stopped. ' + logs))
       const id = ++serial
-      const timer = setTimeout(() => reject(Error('Timed out in ' + method + ' ' + logs)), 12000)
+      const timer = setTimeout(
+        () => reject(Error('Timed out in ' + method + ' ' + logs)),
+        timeoutMs,
+      )
       pending.set(id, ({ result, error }) => {
         clearTimeout(timer)
         if (error) reject(Error(method + ' ' + error.message))
@@ -178,5 +184,24 @@ export async function fixture(t, handler = serve, flags = []) {
       close: () => call('Target.closeTarget', { targetId }),
     }
   }
-  return { page, call, url, events, profile, errors, server }
+  // Large files can appear on disk before the final byte is there.
+  async function download(since) {
+    const signal = AbortSignal.timeout(10000)
+    for (;;) {
+      const recent = events.slice(since)
+      const meta = recent.find((e) => e.method === 'Browser.downloadWillBegin')?.params
+      if (meta) {
+        const end = recent.find(
+          (e) =>
+            e.method === 'Browser.downloadProgress' &&
+            e.params.guid === meta.guid &&
+            e.params.state !== 'inProgress',
+        )?.params
+        if (end?.state === 'completed') return { ...meta, ...end }
+        if (end) throw Error('The browser cancelled a download.')
+      }
+      await once(downloads, 'update', { signal })
+    }
+  }
+  return { page, call, url, events, profile, errors, server, download }
 }

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { join } from 'node:path'
-import { existsSync } from 'node:fs'
 export async function saveBackup(site, a) {
   await site.call('Browser.setDownloadBehavior', {
     behavior: 'allow',
@@ -10,13 +9,11 @@ export async function saveBackup(site, a) {
   })
   await a.button('Account and settings')
   await a.button('Back up profile')
+  const start = site.events.length
   await a.button('Download backup')
   await a.has('Backup requested')
-  const metadata = site.events.find((e) => e.method === 'Browser.downloadWillBegin')
-  const file = join(site.profile, metadata?.params?.suggestedFilename ?? 'missing')
-  for (let n = 0; n < 100 && !existsSync(file); n++)
-    await new Promise((resolve) => setTimeout(resolve, 25))
-  return file
+  const file = await site.download(start)
+  return file.filePath ?? join(site.profile, file.suggestedFilename)
 }
 export async function openFile(b, file) {
   const { root } = await b.send('DOM.getDocument')

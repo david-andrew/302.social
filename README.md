@@ -189,6 +189,14 @@ Use **Settings → Back up profile → Check a backup file** on the device that 
 
 On a replacement device, **I have a profile → Restore from a backup** starts read-only. Choose **Check with a contact** to import a recent signed update from another trusted device or a linked contact. [Compare the latest actions](docs/protocol/protocol.md#restoring-a-signing-key) and confirm the old copy is out of use before resuming publication. A peer can have stale or incomplete information. Revocations and conflicting histories can leave a restore read-only. Restoring does not disable a stolen key. A stolen original calls for a fresh profile and fresh links. Live sharing and private sync stay off during recovery.
 
+### What a longer history costs
+
+The app still downloads a single portable, encrypted version-one backup. Locally, [device history](docs/app/device-pages.js) keeps complete runs of roughly 128 KiB of signed events in separate encrypted IndexedDB entries. The encrypted index binds each run to the profile, position and signed history. A new draft replaces the preferences and short unfinished tail. New pages and the updated index commit in [one transaction](https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/transaction) with the strict durability hint. A fresh unlock still checks every signature and checkpoint. Forgetting a profile removes all its pages.
+
+The app reads the previous one-record layout and moves larger copies over on their next save. Older builds cannot read the new local layout. Keep a separate backup before downgrading, clearing the browser or moving devices. Close other tabs when updating. Browser storage can still be evicted.
+
+For a local exercise, set `CHROMIUM_PATH` to a Chromium executable and run `HISTORY_DAYS=180 PROFILES=8 node --test tests/profile-history.mjs`. This creates disposable profiles, 43 short encrypted messages per simulated day, five draft saves and five new messages. It checks the restored history, draft and latest reply in a fresh unlock. The two settings accept 1–180 days and 3–8 profiles. It runs on loopback, excludes internet delivery and uses no real profiles.
+
 ## One profile on multiple devices
 
 Choose **I have a profile → Link this device** on the new device and **Settings → Devices → Add device** on the original. Compare each set of eight words before confirming. The new device generates its own keys. The original authorizes them and retains authority over profile changes, blocks, link cuts, account proofs and device management. Keep a current backup of the original. [See the steps and recovery guidance](docs/guide.html#devices).

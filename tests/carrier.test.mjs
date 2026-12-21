@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import test from 'node:test'
+import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { fixture } from './browser.mjs'
+import { tab, connect, transfer } from './flows.mjs'
+
+async function receive(a, text) {
+  await a.button('Messages')
+  await a.button('Open encrypted update')
+  await a.fill('incoming', text)
+  await a.button('Open conversation')
+}
+async function prepare(a) {
+  await a.button('Send via another app')
+  await a.has('full public network history', 'dialog')
+  await a.button('Prepare encrypted update')
+  await a.has('Encrypted update ready', 'dialog')
+  return a.js('document.querySelector("[name=encrypted]").value')
+}
+test('an encrypted file works by copy, download and native handoff, with no unsent draft, double delivery or automatic send', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site),
+    b = await tab(site),
+    c = await tab(site)
+  await a.enroll('Quinn')
+  await b.enroll('Avery')
+  await c.enroll('Kai')
+  await connect(a, b)
+  await a.js(
+    'globalThis.sent=[];navigator.canShare=data=>data.files?.length===1;navigator.share=async data=>{const [file]=data.files;globalThis.sent.push({type:file.type,name:file.name,contents:await file.text()})}',
+  )
+  await a.button('Messages')
+  await a.button('Message')
+  await a.fill('text', 'I found my keys.')
+  await a.button('Send message')
+  await a.has('I found my keys.', 'dialog')
+  await a.fill('text', 'This is only a draft.')
+  await a.has('Draft saved', 'dialog')
+  await a.size(375, 812)
+  await a.snap('deliveryChat')
+  const code = await prepare(a)
+  assert.ok(code.startsWith('llap:delivery:1:'))
+  for (const text of ['Quinn', 'Avery', 'my keys', 'only a draft']) assert.ok(!code.includes(text))
+  assert.equal(await a.js('globalThis.sent.length'), 0)
+  await a.snap('deliveryReady')
+  await a.button('Share file')
+  await a.wait('globalThis.sent.length===1')
+  assert.deepEqual(await a.js('globalThis.sent[0]'), {
+    type: 'text/plain',
+    name: '302-update.llap.txt',
+    contents: code,
+  })
+  await a.js('navigator.share=async()=>{throw new DOMException("cancelled","AbortError")}')
+  await a.button('Share file')
+  await a.clean()
+  await site.call('Browser.setDownloadBehavior', {
+    behavior: 'allow',
+    downloadPath: site.profile,
+    eventsEnabled: true,
+    browserContextId: a.context,
+  })
+  await a.button('Save encrypted file')
+  const file = join(site.profile, '302-update.llap.txt')
+  for (let n = 0; n < 100 && !existsSync(file); n++)
+    await new Promise((resolve) => setTimeout(resolve, 25))
+  assert.equal(await readFile(file, 'utf8'), code)
+  await a.closeModal()
+  await receive(c, code)
+  await c.has('isn’t addressed to this device', 'dialog')
+  await c.closeModal()
+  await c.has('No conversations yet', 'main')
+  await receive(b, code)
+  await b.has('I found my keys.', 'dialog .bubbles')
+  assert.equal(await b.js('document.querySelector("dialog [name=text]").value'), '')
+  await b.closeModal()
+  await b.button('Messages')
+  await b.button('Open encrypted update')
+  const { root } = await b.send('DOM.getDocument')
+  const { nodeId } = await b.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: 'dialog input[type=file]',
+  })
+  await b.send('DOM.setFileInputFiles', { nodeId, files: [file] })
+  await b.has('already here', 'dialog')
+  await b.has('I found my keys.', 'dialog .bubbles')
+  assert.equal(await b.js('document.querySelectorAll(".messageLine").length'), 1)
+  await b.clean()
+  await c.clean()
+})
+
+test('one encrypted update reaches every other group member without native sharing', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site),
+    b = await tab(site),
+    c = await tab(site)
+  await a.enroll('Quinn')
+  await b.enroll('Avery')
+  await c.enroll('Kai')
+  await connect(a, b)
+  await connect(a, c)
+  await transfer(a, b)
+  await a.button('Messages')
+  await a.button('New group')
+  await a.fill('group', 'Book circle')
+  await a.click('.pickPerson:nth-child(1) input')
+  await a.click('.pickPerson:nth-child(2) input')
+  await a.button('Start conversation')
+  await a.button('Letter')
+  await a.fill('subject', 'Pick for May')
+  await a.fill('text', 'Try the new mystery novel.')
+  await a.button('Send letter')
+  await a.has('Pick for May', 'dialog .privateLetter')
+  await a.js(
+    'navigator.canShare=()=>false;navigator.share=async()=>{throw Error("unexpected share")}',
+  )
+  const code = await prepare(a)
+  assert.equal(
+    await a.js('document.querySelector("dialog").innerText.includes("Share file")'),
+    false,
+  )
+  for (const other of [b, c]) {
+    await receive(other, code)
+    await other.has('Pick for May', 'dialog .privateLetter')
+    await other.click('dialog .privateLetter summary')
+    await other.has('Try the new mystery novel.', 'dialog')
+    await other.clean()
+  }
+  await a.clean()
+})

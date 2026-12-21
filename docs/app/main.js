@@ -20,6 +20,7 @@ import {
 } from './dom.js'
 import { Session } from './session.js'
 import { recovery, checkBackup } from './recovery.js'
+import { delivery, inboxFile } from './carrier.js'
 import { stored } from './store.js'
 import { Live } from './live.js'
 import { Calls } from './calls.js'
@@ -68,6 +69,8 @@ const nav = [
 ]
 const root = document.getElementById('app')
 const modalViews = {
+  delivery,
+  inboxFile,
   recovery,
   checkBackup,
   writer,
@@ -205,6 +208,7 @@ class App {
           'link',
           'transfer',
           'chat',
+          'delivery',
           'letterView',
           'placeCall',
           'profile',
@@ -270,6 +274,8 @@ class App {
         'sendDevice',
         'newGroup',
         'transfer',
+        'delivery',
+        'inboxFile',
         'shareWriter',
         'receiveDevice',
         'addEntry',

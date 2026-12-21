@@ -49,6 +49,12 @@ Use **Messages** for both direct conversations and groups of up to eight people.
 
 The app checks current paths between every pair before opening or sending. A block or lost path can make a group unavailable. An earlier recipient may keep a readable copy. With manual exchange, sending saves the entry until you share an update. A relay receipt confirms publication to that relay. Neither action confirms a recipient read the message.
 
+### Delivery through email and other apps
+
+For browser-only profiles, choose **Send via another app** after sending a message or letter. Review the audience and prepare one [encrypted update](docs/protocol/protocol.md#encrypted-delivery-through-another-channel) for everyone else in the conversation. It contains the entire signed public history. Individual messages inside retain their own encryption. Drafts, follows and device secrets stay out. The carrier can see recipient slot IDs and approximate size.
+
+Recipients open the same attachment under **Messages → Open encrypted update** or paste its text. A small update also fits a QR. The browser checks current paths within the group before accepting it. Reopening an update does not duplicate messages. 302.social never selects a carrier or sends SMS. The [system share menu](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/share) appears on supported devices only after a separate tap. File downloads and copy and paste work independently.
+
 ## Live sharing
 
 Turn on **Settings → Live sharing** to allow direct connections while you have the site open and unlocked. The browser uses the [LLAP optional live transport](docs/protocol/protocol.md#optional-live-transport). It signs the session descriptions, verifies authorized keys against its own graph and checks ongoing reachability. Sloppy matchmaking helps connect peers. It never hosts a 302.social database. Each connection uses a persistent device room with a separate random reservation key. The optional public STUN service sees your address. No paid TURN fallback is enabled. Direct connections can fail behind some routers or on restrictive networks. The [manual exchange](docs/guide.html#live) still works.

@@ -168,7 +168,7 @@ test('two offline browsers can still meet, compare the saved words and deliver a
   await a.button('Messages')
   await a.button('Message')
   await a.fill('text', 'Meet by the old oak')
-  await a.button('Send message')
+  await a.button('Save to chat')
   await a.has('Meet by the old oak', '.bubbles')
   await a.closeModal()
   await transfer(a, b)

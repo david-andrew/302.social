@@ -77,7 +77,7 @@ test('static 302.social can link two browsers by hand, deliver a note and open o
   await a.button('Messages')
   await a.button('Message')
   await a.fill('text', 'A private note')
-  await a.button('Send message')
+  await a.button('Save to chat')
   await a.has('A private note', 'dialog')
   await a.closeModal()
   await a.button('Link up')

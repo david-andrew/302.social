@@ -47,8 +47,14 @@ async function setup(t) {
 async function start(p) {
   await p.button('Link up')
   await p.wait('!!document.querySelector("[name=stun]")')
+  await p.has('One of you shows a code', 'dialog')
+  await p.has('Google sees my IP address', 'dialog')
+  assert.doesNotMatch(
+    await p.js('document.querySelector("dialog").innerText'),
+    /eight words|STUN|one-scan/,
+  )
   assert.ok(!(await p.js('document.querySelector("dialog canvas,dialog video")!==null')))
-  await p.button('Start one-scan meeting')
+  await p.button('Show or scan a code')
   await p.wait('document.querySelector("[name=invitation]")?.value', 12000)
   return p.js('document.querySelector("[name=invitation]").value')
 }
@@ -85,6 +91,7 @@ test(
     await a.has('Pine trees', 'main')
     await a.size(375, 820)
     await start(a)
+    await a.has('Your friend can still scan', 'dialog')
     await a.snap('one-scan')
     await scanFrom(b, a, '.meetingCodes canvas')
     await start(b)
@@ -265,7 +272,7 @@ async function fromCamera(p, url) {
       'window.dials=0;window.media=0;window.WebSocket=class extends window.WebSocket {constructor(...args) { super(...args); window.dials++ }}; navigator.mediaDevices.getUserMedia=async()=>{window.media++;throw new DOMException("Camera unavailable","NotFoundError")}',
   })
   await p.send('Page.navigate', { url })
-  await p.has('Invitation from Ari', '.incomingMeeting')
+  await p.has('Meet Ari in person?', '.incomingMeeting')
   assert.deepEqual(await p.js('[location.hash,location.search,window.dials,window.media]'), [
     '',
     '',
@@ -322,23 +329,23 @@ test(
     const link = await phoneLink(a)
     await fromCamera(b, link)
     await b.snap('invitation-locked')
-    await b.button('Dismiss invitation')
+    await b.button('Dismiss meeting')
     await b.fill('password', phrase)
     await b.button('Unlock')
     await b.ready()
     assert.ok(await b.js('!document.querySelector("dialog[open]") && !dials && !media'))
     await b.js('location.hash=' + JSON.stringify(new URL(link).hash))
     await b.has('Meet Ari?', 'dialog')
-    await b.button('Decline invitation')
+    await b.button('Decline meeting')
     assert.deepEqual(await b.js('[location.hash,window.dials,window.media]'), ['', 0, 0])
     await b.go('/test')
     await b.send('Page.navigate', { url: link })
-    await b.has('Invitation from Ari')
+    await b.has('Meet Ari in person?')
     await b.fill('password', phrase)
     await b.button('Unlock')
     await b.has('Meet Ari?', 'dialog')
     assert.deepEqual(await b.js('[location.hash,window.dials,window.media]'), ['', 0, 0])
-    await b.button('Decline invitation')
+    await b.button('Decline meeting')
     await b.button('Messages')
     await b.has('No conversations yet', 'main')
     await a.clean()

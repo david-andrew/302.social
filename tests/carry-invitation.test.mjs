@@ -108,6 +108,22 @@ test(
     await app.enroll('Rin')
     await app.ready()
     await app.has('group invitation', 'main')
+    const firstScreen = await app.js('document.querySelector("main").innerText')
+    assert.ok(
+      firstScreen.indexOf('I have an invitation') < firstScreen.indexOf('What’s on your mind?'),
+    )
+    assert.doesNotMatch(firstScreen, /eight words|QR code|both phones|Exchange updates/)
+    assert.equal(
+      await app.js('document.querySelector(".firstLinks button").innerText'),
+      'I have an invitation',
+    )
+    await app.button('My network')
+    await app.has('connect your networks', 'main')
+    assert.doesNotMatch(
+      await app.js('document.querySelector("main").innerText'),
+      /eight words|QR code|both phones/,
+    )
+    await app.button('Home')
     assert.equal(await app.js('document.querySelector(".networkCard, .sort, .topics")'), null)
     assert.equal(
       await app.js('document.documentElement.scrollWidth===document.documentElement.clientWidth'),
@@ -119,6 +135,7 @@ test(
     await app.closeModal()
     await app.button('Link up')
     await app.has('before making a link', 'dialog')
+    await app.has('can’t use it with this profile afterward', 'dialog')
     await app.button('I have an invitation')
     await paste(app, url)
     await app.has('Join this group?', 'dialog')

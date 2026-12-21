@@ -34,10 +34,26 @@ test('an encrypted file works by copy, download and native handoff, with no unse
     'globalThis.sent=[];navigator.canShare=data=>data.files?.length===1;navigator.share=async data=>{const [file]=data.files;globalThis.sent.push({type:file.type,name:file.name,contents:await file.text()})}',
   )
   await a.button('Messages')
+  await a.has('at least two other people', 'main')
   await a.button('Message')
+  await a.has('New messages stay here until you share them.', 'dialog')
+  assert.doesNotMatch(await a.js('document.querySelector("dialog").innerText'), /Send message/)
   await a.fill('text', 'I found my keys.')
-  await a.button('Send message')
+  await a.button('Save to chat')
   await a.has('I found my keys.', 'dialog')
+  await a.has('Saved here. To deliver', '.bubbles')
+  await a.size(320, 465)
+  await a.wait('!!document.querySelector("dialog[data-compact] .chatSettings[hidden]")')
+  await a.has('Save here, then share', 'dialog')
+  await a.snap('deliveryCompact')
+  assert.ok(
+    await a.js(
+      'document.querySelector(".sendLine button[type=submit]").getBoundingClientRect().bottom<=innerHeight && document.querySelector("dialog").scrollWidth<=innerWidth',
+    ),
+  )
+  await a.button('Chat controls')
+  await a.has('Send via another app', '.chatDelivery')
+  await a.size(375, 812)
   await a.fill('text', 'This is only a draft.')
   await a.has('Draft saved', 'dialog')
   await a.size(375, 812)
@@ -112,7 +128,7 @@ test('one encrypted update reaches every other group member without native shari
   await a.button('Letter')
   await a.fill('subject', 'Pick for May')
   await a.fill('text', 'Try the new mystery novel.')
-  await a.button('Send letter')
+  await a.button('Save to chat')
   await a.has('Pick for May', 'dialog .privateLetter')
   await a.js(
     'navigator.canShare=()=>false;navigator.share=async()=>{throw Error("unexpected share")}',
@@ -144,7 +160,7 @@ test('compact replies survive lock, merge once and can fall back to a full encry
   await a.button('Letter')
   await a.fill('subject', 'Trip notes')
   await a.fill('text', 'Map and meeting details. '.repeat(410))
-  await a.button('Send letter')
+  await a.button('Save to chat')
   await a.has('Trip notes', 'dialog')
   const first = await prepare(a)
   await a.closeModal()
@@ -160,7 +176,7 @@ test('compact replies survive lock, merge once and can fall back to a full encry
   await b.button('Messages')
   await b.click('.openChat')
   await b.fill('text', 'See you at the gate.')
-  await b.button('Send message')
+  await b.button('Save to chat')
   await b.has('See you at the gate.', 'dialog')
   await b.size(375, 812)
   await b.button('Send via another app')

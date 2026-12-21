@@ -14,7 +14,7 @@ async function firstMessage(a) {
   await a.button('Messages')
   await a.button('Message')
   await a.fill('text', 'At the red table')
-  await a.button('Send message')
+  await a.button('Save to chat')
   await a.has('At the red table', '.bubbles')
   await a.closeModal()
 }
@@ -60,7 +60,7 @@ test('review a new device against its eight words, keep the unsent draft, then r
     await a.js('document.querySelector(".bubbles").innerText.includes("The time changed")'),
     false,
   )
-  await a.button('Send message')
+  await a.button('Save to chat')
   await a.has('The time changed', '.bubbles')
   await a.closeModal()
   await a.size(1280, 900)
@@ -123,9 +123,9 @@ test('meet a replacement with the same name without opening the old account or i
   await a.has('Blair', '.peopleList')
   await a.button('Messages')
   await a.button('Message')
-  await a.has('Start with a quick note', 'dialog')
+  await a.has('To chat now, turn on Live sharing', '.chatStart')
   await a.fill('text', 'Fresh start')
-  await a.button('Send message')
+  await a.button('Save to chat')
   await a.has('Fresh start', '.bubbles')
   await a.closeModal()
   await transfer(a, fresh)

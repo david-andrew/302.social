@@ -75,7 +75,7 @@ test('two offline letters survive a lock, combine without sending and sync after
   await privateSync(b, a)
   await open(a)
   await value(a, merged)
-  await a.button('Send letter')
+  await a.button('Save to chat')
   await a.has('Two stops', '.bubbles')
   await a.closeModal()
   await transfer(a, friend)

@@ -89,6 +89,21 @@ test('offline cameras assemble a long update from the middle, keep a partial sca
   await a.accept(await b.packet())
   await a.button('We’re together · Confirm')
   await a.has('You’re linked!', 'dialog')
+  await a.has('scan this last code', 'dialog')
+  await a.wait('!!document.querySelector("dialog .packetCode .qrChoice button")')
+  assert.ok(
+    await a.js(
+      'document.querySelector("dialog .packetCode button svg").getBoundingClientRect().width <= 24',
+    ),
+    'the shortcut icon cannot be mistaken for a scannable code',
+  )
+  assert.ok(
+    await a.js(`document.querySelector("dialog .exchange").compareDocumentPosition(
+      [...document.querySelectorAll("dialog button")].find(b=>b.textContent.trim()==="Done")
+    ) & Node.DOCUMENT_POSITION_FOLLOWING`),
+    'the return code comes before Done, even though this phone is already linked',
+  )
+  await a.snap('last-code')
   await b.accept(await a.packet())
   await b.has('You’re linked!', 'dialog')
   await b.closeModal()
@@ -141,7 +156,7 @@ test('an encrypted conversation can use automatic playback, manual controls and 
   await a.button('Messages')
   await a.button('Message')
   await a.fill('text', 'Meet me at the east gate')
-  await a.button('Send message')
+  await a.button('Save to chat')
   await a.has('Meet me at the east gate', 'dialog .bubbles')
   await a.button('Send via another app')
   await a.button('Prepare encrypted update')

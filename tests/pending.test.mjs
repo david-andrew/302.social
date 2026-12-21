@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fixture } from './browser.mjs'
+import { tab, connect, transfer } from './flows.mjs'
+
+const visible = (page, text, scope = 'dialog') =>
+  page.js(
+    'document.querySelector(' +
+      JSON.stringify(scope) +
+      ').innerText.includes(' +
+      JSON.stringify(text) +
+      ')',
+  )
+
+test('unfinished first meetings survive closing the sheet and a withdrawal defeats late delivery', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site),
+    b = await tab(site)
+  await a.enroll('Avery')
+  await b.enroll('Blair')
+  await b.size(360, 800)
+  await a.button('Link up')
+  await b.button('Link up')
+  await b.accept(await a.packet())
+  await b.button('We’re together · Confirm')
+  await b.has('Waiting for Avery', 'dialog')
+  await a.accept(await b.packet())
+  await a.has('Your turn to confirm', 'dialog')
+  await a.closeModal()
+  await b.closeModal()
+
+  await a.button('Link up')
+  await a.button('1 unfinished meeting')
+  await a.has('First link · Your turn', 'dialog')
+  await a.button('Review')
+  await a.has('Your turn to confirm', 'dialog')
+  assert.equal(await visible(a, 'Withdraw my confirmation'), false)
+  await a.button('We’re together · Confirm')
+  await a.has('You’re linked!', 'dialog')
+  await a.closeModal()
+  await b.button('My network')
+  await b.button('1 unfinished meeting')
+  await b.has('First link · You confirmed', 'dialog')
+  await b.snap('pending-mobile')
+  await b.button('Review')
+  await b.has('Waiting for Avery', 'dialog')
+  await b.button('Withdraw my confirmation')
+  await b.button('Keep waiting')
+  await b.has('Waiting for Avery', 'dialog')
+  await b.button('Withdraw my confirmation')
+  await b.button('Withdraw confirmation')
+  await b.has('Confirmation withdrawn', 'dialog')
+  await b.button('Share updated history')
+  await b.has('Exchange updates', 'dialog')
+  await b.closeModal()
+
+  // A still believes they are linked. B must reject A's old confirmation.
+  await transfer(a, b)
+  await b.has('You’re the first person here', 'main')
+  assert.equal(await visible(b, 'unfinished meeting', 'main'), false)
+  await transfer(b, a)
+  await a.button('My network')
+  await a.has('You’re the first person here', 'main')
+  await connect(a, b)
+  await b.button('Messages')
+  await b.button('Message')
+  await b.has('Avery', 'dialog')
+  await b.closeModal()
+  await a.clean()
+  await b.clean()
+})
+
+test('reopening a check-in on a direct link never offers the first-meeting reset', async (t) => {
+  const a = await tab(await fixture(t))
+  await a.go('/mock/')
+  await a.ready()
+  await a.click('.orbit button[aria-label^="Maya Chen"]')
+  await a.button('Check in again')
+  await a.has('Your existing link stays active', 'dialog')
+  await a.button('We’re together · Confirm')
+  await a.has('Waiting for Maya Chen', 'dialog')
+  await a.closeModal()
+  await a.button('My network')
+  await a.button('1 unfinished meeting')
+  await a.has('Check-in · You confirmed', 'dialog')
+  await a.button('Review')
+  await a.has('Your existing link stays active', 'dialog')
+  assert.equal(await visible(a, 'Withdraw my confirmation'), false)
+  await a.button('Simulate their confirmation')
+  await a.has('You’re linked!', 'dialog')
+  await a.closeModal()
+  assert.equal(await visible(a, 'unfinished meeting', 'main'), false)
+  await a.clean()
+})
+
+test('meeting expiry clears both the prompt and the previous word checklist', async (t) => {
+  const a = await tab(await fixture(t))
+  await a.go('/mock/')
+  await a.ready()
+  await a.button('Link up')
+  await a.button('Try a sample link')
+  await a.wait('document.querySelectorAll("dialog .wordList button").length===8')
+  await a.click('dialog .wordList button')
+  await a.js(
+    'globalThis.schedule = window.setTimeout; window.setTimeout = (callback,ms,...args)=> schedule(callback,ms>590000 ? 300:ms,...args)',
+  )
+  await a.button('We’re together · Confirm')
+  await a.has('Waiting for Robin Field', 'dialog')
+  await a.js('const then=Date.now(); Date.now=()=>then+600001')
+  await a.has('The ten minutes are up', 'dialog')
+  await a.wait('document.querySelectorAll("dialog .wordList button").length===8')
+  assert.equal(await a.js('!!document.querySelector(".wordList [aria-pressed=true]")'), false)
+  assert.equal(await visible(a, 'Withdraw my confirmation'), false)
+  await a.closeModal()
+  await a.button('My network')
+  assert.equal(await visible(a, 'unfinished meeting', 'main'), false)
+  await a.clean()
+})
+
+test('two unmatched confirmations caused by clock skew explain why the pair is still waiting', async (t) => {
+  const site = await fixture(t),
+    a = await tab(site),
+    b = await tab(site)
+  await a.enroll('Avery')
+  await b.enroll('Blair')
+  await a.button('Link up')
+  await b.button('Link up')
+  const x = await a.packet(),
+    y = await b.packet()
+  await a.accept(y)
+  await b.accept(x)
+  await a.has('Is this who you met?', 'dialog')
+  await b.has('Is this who you met?', 'dialog')
+  await a.js('globalThis.realNow = Date.now; Date.now=()=>realNow()-555000')
+  await b.js('globalThis.realNow = Date.now; Date.now=()=>realNow()+80000')
+  await a.button('We’re together · Confirm')
+  await b.button('We’re together · Confirm')
+  await a.has('Waiting for Blair', 'dialog')
+  await b.has('Waiting for Avery', 'dialog')
+  await a.js('Date.now=realNow')
+  await b.js('Date.now=realNow')
+  await a.accept(await b.packet())
+  await a.has('Check both clocks', 'dialog')
+  assert.equal(await visible(a, 'You’re linked!'), false)
+  await a.clean()
+  await b.clean()
+})

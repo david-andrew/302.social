@@ -88,6 +88,8 @@ test('a relay profile lookup accepts eight words, with a distinct shared compari
   await a.go('/mock/')
   await a.ready()
   await a.button('My network')
+  // Choose a first meeting. Direct links open the check-in flow instead.
+  await a.button('Discover')
   await a.button('Open profile')
   await a.js('document.querySelector(".profileCode").open=true')
   const words = await read(a)

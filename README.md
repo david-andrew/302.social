@@ -43,6 +43,8 @@ The five-minute QR contains a signed introduction, independent of your history s
 
 Each person checks the same eight words and confirms in person. The app then exchanges the entire public record, including links, posts, reports, blocks and encrypted message metadata. The pilot still has a 24 MiB local limit. An interruption after signing can leave one side waiting. Exchange normal updates if the two screens disagree. The [meeting protocol](docs/protocol/protocol.md#one-scan-meetings) uses ordinary LLAP link events. Linked secondary devices can use offline exchange. Relay-backed profiles can look up a person by their eight profile words.
 
+For interrupted links, open **My network → Unfinished meetings** while you’re together. Review shows who signed and when the ten minutes run out. A first confirmation adds no access. A check-in keeps an existing link. Only the original device can withdraw an outstanding first confirmation. Pass on the signed reset to stop an earlier comparison completing on other copies.
+
 ## Find a conversation
 
 **Home → Catch up** gathers current replies to you, discussions you explicitly follow, claims and translation updates. Mark just the visible page as seen. The choice and discussion follows sync privately. Each feed page holds its place as new posts arrive. You can show the waiting posts, return to Home for a fresh view or stop at the end. Removed, blocked and muted content still drops out when the change reaches you.

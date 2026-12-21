@@ -8,6 +8,7 @@ import { serve } from '../server.mjs'
 test('sample, threaded discussions, search, explicit outside follows and a rehearsal', async (t) => {
   const site = await fixture(t)
   const a = await tab(site)
+  await a.go('/mock/')
   await a.ready()
   await a.snap('feed')
   for (const width of [1024, 768, 390, 320]) {
@@ -105,4 +106,40 @@ test('static 302.social can link two browsers by hand, deliver a note and open o
     false,
   )
   await a.clean()
+})
+
+test('a visitor sees setup, a returning person sees a lock, and samples touch no device data', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site)
+  await a.has('Start my network')
+  await a.snap('welcome')
+  assert.ok(!(await a.js('document.body.innerText.includes("Maya Chen")')))
+  await a.size(390, 844)
+  await a.snap('welcome-mobile')
+  for (const width of [320, 720, 800, 1100]) {
+    await a.size(width, 844)
+    assert.ok(
+      await a.js('document.documentElement.scrollWidth<=document.documentElement.clientWidth'),
+    )
+  }
+  await a.button('I have a profile')
+  await a.has('Restore from a backup')
+  await a.closeModal()
+  await a.enroll('Casey')
+  await a.wait('Boolean(navigator.serviceWorker.controller)')
+  await a.go('/mock/')
+  await a.ready()
+  assert.ok(!(await a.js('document.body.innerText.includes("Casey")')))
+  await a.go('/index.html')
+  await a.has('Welcome back')
+  await a.fill('password', phrase)
+  await a.button('Unlock')
+  await a.ready()
+  await a.button('Profile')
+  await a.has('Casey')
+  await a.clean()
+  const fresh = await site.page({ path: '/mock/' })
+  await fresh.wait('document.querySelector("main h1")?.textContent==="Your feed"')
+  assert.deepEqual(await fresh.js('indexedDB.databases().then(dbs=>dbs.map(d=>d.name))'), [])
+  assert.equal(await fresh.js('localStorage.length'), 0)
 })

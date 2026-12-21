@@ -2,7 +2,7 @@
 
 **HTTP 302 Found. Redirecting the internet back to people.**
 
-[Open 302.social](https://302.social/) · [Read without scripts](https://302.social/#read) · [How links work](https://302.social/guide.html) · [🖖 LLAP](https://github.com/david-andrew/llap)
+[Open 302.social](https://302.social/) · [Read without scripts](https://302.social/mock/#read) · [How links work](https://302.social/guide.html) · [🖖 LLAP](https://github.com/david-andrew/llap)
 
 A small social network that starts with people you meet. Both people compare codes and confirm. Your network includes the people you can reach through those links. You can follow a writer outside your network to read their posts. Only that person gets added to Following. A follow never grants messaging, replying or rating access.
 
@@ -22,7 +22,7 @@ Alternatively run `node server.mjs` using Node 24.12 or later. Use HTTPS for oth
 
 ## Try it
 
-1. Start in the fictional sample network. Changes disappear on reload. Try **Link up → Try a sample link**, a threaded reply, search by topic or place and **My network → Discover**. The sample contacts have no connection to the people pictured.
+1. A first visit offers setup. Returning users unlock their own profile. For a rehearsal, select [Explore a sample network](https://302.social/mock/). The [separate mock site](https://github.com/david-andrew/mock.302.social) hosts the same fictional world. Changes disappear on reload. Try **Link up → Try a sample link**, a threaded reply, search by topic or place and **My network → Discover**. The sample contacts have no connection to the people pictured.
 2. Select **Start my network**. Use a unique passphrase and keep the encrypted backup somewhere safe. Use a second device or a separate browser profile for the other person. Two tabs normally share one identity.
 3. Open **Link up** on both. Either party can go first. Compare codes in person. Confirm within ten minutes. Keep exchanging the latest QR, update file or text until both screens show a link. Large networks need files or another transport. Sending a backup would disclose your encrypted keys. Only send updates.
 4. Try a post, a message, a public poll and a report. The default stores changes in this browser. Use **Exchange updates** on both sides to deliver new records. A private message requires an unbroken path in each direction. Unlinking removes one connection. Another route may remain. A block stops both directions in clients that have received it.

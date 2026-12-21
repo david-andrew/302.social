@@ -180,7 +180,7 @@ export class Session {
       channel.onmessage = (event) => {
         if (event.data === 'lock') {
           this.closed = true
-          location.replace('./')
+          location.reload()
           return
         }
         void this.serialize(() => this.readDevice()).catch(() => {

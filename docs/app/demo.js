@@ -54,7 +54,7 @@ export async function example() {
       },
       180 * day,
     )
-    if (i < 11) photos.set(k.id, '/art/p' + (i + 1) + '.jpg')
+    if (i < 11) photos.set(k.id, 'art/p' + (i + 1) + '.jpg')
   }
   for (const [i, j] of [
     [11, 12],
@@ -167,7 +167,7 @@ export async function example() {
       { type: 'post', text, topic, place, ...(alt ? { alt } : {}) },
       minutes * mins,
     )
-    if (scene) art.set(post.id, '/art/scene' + scene + '.jpg')
+    if (scene) art.set(post.id, 'art/scene' + scene + '.jpg')
     for (const j of [3, 4, 5, 6, 7, 8, 9, 10].slice(0, 8 - (n % 6)))
       if (j !== i) await add(j, { type: 'vote', parent: post.id, value: 1 }, (minutes - 1) * mins)
     if (n === 0 || n === 1) {

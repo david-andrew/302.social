@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+export const phrase = 'this phrase belongs to a throwaway test'
+const q = JSON.stringify
+export async function tab(site, options = {}) {
+  const page = await site.page({ path: null, ...options })
+  const { js, wait } = page
+  await page.send('Page.addScriptToEvaluateOnNewDocument', {
+    source:
+      'navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("No test device","NotFoundError")}',
+  })
+  await page.go()
+  const has = (text, scope = 'body') =>
+    wait('document.querySelector(' + q(scope) + ')?.innerText.includes(' + q(text) + ')')
+  const button = async (name) => {
+    const query =
+      '[...document.querySelectorAll(document.querySelector("dialog[open]")?"dialog[open] button":"button")].find(b=>!b.disabled && b.getClientRects().length && (b.getAttribute("aria-label") === ' +
+      q(name) +
+      '||b.textContent.trim()===' +
+      q(name) +
+      '))'
+    await wait('!!(' + query + ')')
+    await js('(' + query + ').click()')
+  }
+  const fill = async (name, value) => {
+    const selector = '[name="' + name + '"]'
+    const field =
+      '(document.querySelector("dialog[open]")||document).querySelector(' + q(selector) + ')'
+    await wait('!!' + field)
+    await js(
+      '(()=>{const el=' +
+        field +
+        ';el.value=' +
+        q(value) +
+        ';el.dispatchEvent(new Event("input",{bubbles:true}))})()',
+    )
+  }
+  const enroll = async (name, relay = '') => {
+    await button('Start my network')
+    await fill('name', name)
+    await fill('password', phrase)
+    if (relay) {
+      await js('document.querySelector(".localSetup").open=true')
+      await fill('relay', relay)
+      await js('document.querySelector("[name=publish]").click()')
+    }
+    await js('document.querySelector("[name=consent]").click()')
+    await button('Create my network')
+    await button('Later in Settings')
+    await wait('!document.querySelector("dialog[open]")')
+  }
+  const packet = async () => {
+    await wait('!!document.querySelector("dialog [name=mine]")?.value')
+    return js('document.querySelector("dialog [name=mine]").value')
+  }
+  const accept = async (update) => {
+    await wait('!!document.querySelector("dialog details.localSetup")')
+    await js('document.querySelector("dialog details.localSetup").open=true')
+    await fill('theirs', update)
+    await button('Open pasted update')
+  }
+  const ready = () => wait('document.querySelector("main h1")?.textContent==="Your feed"')
+  const closeModal = async () => {
+    await button('Close')
+    await wait('!document.querySelector("dialog[open]")')
+  }
+  const clean = async () => {
+    assert.deepEqual(site.errors, [])
+    assert.equal(await js('document.querySelector(".toast.problem")?.textContent||""'), '')
+  }
+  return { ...page, has, button, fill, enroll, packet, accept, ready, closeModal, clean }
+}
+export async function connect(a, b) {
+  await a.button('Link up')
+  await b.button('Link up')
+  await b.accept(await a.packet())
+  await b.button('We’re together · Confirm')
+  await b.has('Waiting for', 'dialog')
+  await a.accept(await b.packet())
+  await a.has('Your turn to confirm', 'dialog')
+  await a.button('We’re together · Confirm')
+  await a.has('You’re linked!', 'dialog')
+  await b.accept(await a.packet())
+  await b.has('You’re linked!', 'dialog')
+  await a.closeModal()
+  await b.closeModal()
+}

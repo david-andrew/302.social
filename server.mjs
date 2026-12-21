@@ -45,7 +45,15 @@ export async function serve(req, res) {
 
 if (import.meta.main) {
   const port = Number(process.env.PORT ?? 3020)
-  createServer(serve).listen(port, '127.0.0.1', () =>
+  let route = serve
+  if (process.argv.includes('--relay')) {
+    const { relay } = await import('../llap/protocol/relay.js')
+    const { mkdir } = await import('node:fs/promises')
+    await mkdir('data', { recursive: true })
+    const local = await relay(process.env.DB || 'data/relay.sqlite')
+    route = (req, res) => (req.url.startsWith('/v1/') ? local.handle(req, res) : serve(req, res))
+  }
+  createServer(route).listen(port, '127.0.0.1', () =>
     console.log('302.social listening at http://127.0.0.1:' + port),
   )
 }

@@ -73,5 +73,5 @@ export function lockAll() {
     channel.postMessage('lock')
     channel.close()
   }
-  location.replace('./')
+  location.reload()
 }

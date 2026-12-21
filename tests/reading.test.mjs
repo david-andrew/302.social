@@ -28,6 +28,9 @@ test('read the feed, expand a reply and navigate the guide with scripting disabl
   }
   await p.click('a[href="guide.html#safety"]')
   await p.wait('location.hash==="#safety" && document.querySelector("#safety")')
+  await p.wait('document.readyState==="complete"')
+  await p.js('document.fonts.ready.then(()=>true)')
+  await p.snap('guide-narrow')
   assert.equal(
     await p.js('document.documentElement.scrollWidth'),
     await p.js('document.documentElement.clientWidth'),

@@ -1,0 +1,60 @@
+// Bump this name when shipping the site. An update waits until active tabs have closed.
+const version = '302-shell-1'
+const paths = [
+  './',
+  'index.html',
+  'guide.html',
+  'manifest.webmanifest',
+  'style.css',
+  'fonts/dm-sans.woff2',
+  'fonts/space-grotesk.woff2',
+  'art/icons.svg',
+  'art/icon.svg',
+  'art/icon192.png',
+  'art/icon512.png',
+  ...Array.from({ length: 11 }, (_, i) => 'art/p' + (i + 1) + '.jpg'),
+  ...[4, 6, 8, 11].map((i) => 'art/scene' + i + '.jpg'),
+  'protocol/protocol.md',
+  'protocol/vectors.json',
+  ...'codec events extensions fields history membership network transfer'
+    .split(' ')
+    .map((name) => 'protocol/' + name + '.js'),
+  ...'account demo dom feed link local main people polls qr session store talk vault views'
+    .split(' ')
+    .map((name) => 'app/' + name + '.js'),
+  'vendor/qrcodegen.js',
+  'vendor/jsQR.js',
+]
+const urls = new Set(paths.map((path) => new URL(path, self.registration.scope).href))
+self.addEventListener('install', (event) =>
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(version)
+      await cache.addAll(
+        [...urls].map((url) => new Request(url, { cache: 'reload', redirect: 'error' })),
+      )
+    })(),
+  ),
+)
+self.addEventListener('activate', (event) =>
+  event.waitUntil(
+    (async () => {
+      for (const name of await caches.keys())
+        if (name.startsWith('302-') && name !== version) await caches.delete(name)
+      await self.clients.claim()
+    })(),
+  ),
+)
+self.addEventListener('fetch', (event) => {
+  const { request } = event
+  if (request.method !== 'GET') return
+  const url = new URL(request.url)
+  url.hash = ''
+  if (!urls.has(url.href)) return
+  event.respondWith(
+    caches
+      .open(version)
+      .then((cache) => cache.match(url.href))
+      .then((hit) => hit || fetch(request)),
+  )
+})

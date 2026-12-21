@@ -1,0 +1,174 @@
+import { test } from 'node:test'
+import { join } from 'node:path'
+import { existsSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+import { fixture } from './browser.mjs'
+import { tab, phrase } from './flows.mjs'
+import { serve } from '../server.mjs'
+import { challenge } from '../docs/protocol/membership.js'
+
+test('the camera reads another tab’s actual QR and does not sign for its owner', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site),
+    b = await tab(site)
+  await a.enroll('Avery')
+  await b.enroll('Blair')
+  await b.button('Link up')
+  await b.packet()
+  const image = await b.js('document.querySelector(".packetCode canvas").toDataURL()')
+  await a.js('globalThis.imageURL=' + JSON.stringify(image))
+  await a.js(
+    '(' +
+      function () {
+        navigator.mediaDevices.getUserMedia = async () => {
+          const image = new Image()
+          image.src = globalThis.imageURL
+          await image.decode()
+          const canvas = document.createElement('canvas')
+          canvas.width = canvas.height = 720
+          const ctx = canvas.getContext('2d')
+          ctx.imageSmoothingEnabled = false
+          const stream = canvas.captureStream(10)
+          globalThis.videoTracks ??= []
+          globalThis.videoTracks.push(...stream.getTracks())
+          function draw() {
+            ctx.drawImage(image, 0, 0, 720, 720)
+            if (stream.active) requestAnimationFrame(draw)
+          }
+          draw()
+          return stream
+        }
+      }.toString() +
+      ')()',
+  )
+  await a.button('Link up')
+  await a.has('Is this who you met?', 'dialog')
+  await a.has('Blair', 'dialog')
+  assert.equal(await a.js('document.querySelectorAll(".done").length'), 0)
+  await a.snap('scan')
+  await a.closeModal()
+  await a.wait('videoTracks.every(t=>t.readyState==="ended")')
+  await a.button('Messages')
+  await a.has('No conversations yet')
+  await a.clean()
+})
+
+test('a backup restores network data, never exports a passkey and contains no post text', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site)
+  await a.enroll('Mira')
+  await a.button('New post')
+  await a.fill('text', 'My first post is in this backup.')
+  await a.button('Post')
+  await a.has('My first post')
+  await site.call('Browser.setDownloadBehavior', {
+    behavior: 'allow',
+    downloadPath: site.profile,
+    eventsEnabled: true,
+    browserContextId: a.context,
+  })
+  await a.button('Account and settings')
+  await a.button('Back up profile')
+  await a.button('Download backup')
+  await a.has('Backup requested')
+  const metadata = site.events.find((e) => e.method === 'Browser.downloadWillBegin')
+  const file = join(site.profile, metadata?.params?.suggestedFilename ?? 'missing')
+  for (let n = 0; n < 100 && !existsSync(file); n++)
+    await new Promise((resolve) => setTimeout(resolve, 25))
+  const backup = await readFile(file, 'utf8')
+  assert.ok(!backup.includes('My first post'))
+  assert.ok(
+    !backup.includes('passkey') && !backup.includes('signKey') && !backup.includes('boxKey'),
+  )
+  const b = await tab(site)
+  await b.button('Start my network')
+  const { root } = await b.send('DOM.getDocument')
+  const { nodeId } = await b.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: 'input[type=file]',
+  })
+  await b.send('DOM.setFileInputFiles', { nodeId, files: [file] })
+  await b.has('Restore your profile', 'dialog')
+  await b.fill('password', phrase)
+  await b.button('Unlock')
+  await b.has('My first post')
+  await b.clean()
+})
+
+const relaySource = new URL('../../llap/protocol/relay.js', import.meta.url)
+test(
+  'optional relay, manual linking, one-time proof, poll, report and revocation',
+  { skip: !existsSync(relaySource) },
+  async (t) => {
+    const { relay } = await import(relaySource)
+    const r = await relay(':memory:')
+    t.after(() => r.close())
+    const site = await fixture(t, (req, res) =>
+      req.url.startsWith('/v1/') ? r.handle(req, res) : serve(req, res),
+    )
+    const a = await tab(site),
+      b = await tab(site)
+    await a.enroll('Avery', site.url)
+    await b.enroll('Blair', site.url)
+    await a.button('Link up')
+    await b.button('Link up')
+    const code = await b.js('document.querySelector(".myCode code").textContent')
+    await a.fill('code', code)
+    await a.button('Check')
+    await a.button('We’re together · Confirm')
+    await b.button('Review')
+    await b.has('Your turn to confirm')
+    assert.equal([...r.net.edges.values()][0].size, 0)
+    await b.button('We’re together · Confirm')
+    await a.has('You’re linked!')
+    await b.has('You’re linked!')
+    await a.closeModal()
+    await b.closeModal()
+    const check = challenge('https://example.org')
+    await b.button('Account and settings')
+    await b.button('Verify for another app')
+    await b.fill('request', JSON.stringify(check.request))
+    await b.button('Create response')
+    await b.wait('!!document.querySelector("[name=response]")')
+    const proof = await b.js('JSON.parse(document.querySelector("[name=response]").value)')
+    const [root, peer] = r.net.people.keys()
+    assert.deepEqual(await check.check(proof, r.net, root), { id: peer, hops: 1, connected: true })
+    await b.closeModal()
+    await a.button('Network polls')
+    await a.button('New poll')
+    await a.fill('question', 'Where should we meet?')
+    await a.js(
+      '[...document.querySelectorAll("[name=choices]")].forEach((v,i)=>v.value=["The bakery","The park","",""][i])',
+    )
+    await a.button('Publish poll')
+    await a.has('The bakery · 0')
+    await a.closeModal()
+    await b.button('Network polls')
+    await b.button('The bakery · 0')
+    await b.has('The bakery · 1')
+    await b.closeModal()
+    await a.button('Messages')
+    await a.button('Message')
+    await a.fill('text', 'This is a private conversation.')
+    await a.button('Send message')
+    await a.has('This is a private conversation.', 'dialog')
+    assert.ok(!JSON.stringify([...r.net.events.values()]).includes('private conversation'))
+    await b.button('My network')
+    await b.button('Open profile')
+    await b.button('Report')
+    await b.js(
+      'document.querySelector("input[value=Spam]").click();document.querySelector("input[name=seen]").click()',
+    )
+    await b.button('Share public report')
+    await b.has('Concerns to review')
+    await b.button('Review report')
+    await b.button('Withdraw report')
+    await b.button('Unlink or block')
+    await b.button('Remove direct link')
+    await a.has('Messages are unavailable.', 'dialog')
+    assert.ok(!(await a.js('document.body.innerText.includes("private conversation")')))
+    await a.clean()
+    await b.clean()
+  },
+)

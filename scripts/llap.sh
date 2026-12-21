@@ -29,6 +29,7 @@ sync_file docs/protocol.md
 sync_file docs/vectors.json
 sync_file docs/comparison.json
 sync_file docs/meetings.txt
+sync_file docs/replay.json
 if [ "$mode" = update ]; then mkdir -p docs/words; fi
 for name in LICENSE english spanish french italian portuguese czech japanese korean chinese_simplified chinese_traditional; do
   sync_file "words/$name.txt"

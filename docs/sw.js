@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-37'
+const version = '302-shell-38'
 const scope = self.registration.scope
 const cacheName = version + '@' + scope
 const paths = [
@@ -32,6 +32,7 @@ const paths = [
   'protocol/vectors.json',
   'protocol/comparison.json',
   'protocol/meetings.txt',
+  'protocol/replay.json',
   ...'LICENSE english spanish french italian portuguese czech japanese korean chinese_simplified chinese_traditional'
     .split(' ')
     .map((name) => 'words/' + name + '.txt'),

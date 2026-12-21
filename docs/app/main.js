@@ -38,7 +38,7 @@ import { polls } from './polls.js'
 import { explore } from './explore.js'
 import { debate, idea, related, withdrawPoint } from './consensus.js'
 import { translate, offer, languageDialog, withdrawVersion, suggestAxis } from './translations.js'
-import { inbox, chat, newGroup } from './talk.js'
+import { inbox, chat, newGroup, letterView } from './talk.js'
 import { devices, addDevice, sendDevice, receiveDevice, removeDevice } from './devices.js'
 
 const nav = [
@@ -83,6 +83,7 @@ const modalViews = {
   suggestAxis,
   chat,
   newGroup,
+  letterView,
   photo: (_, m) => h('img', { class: 'largePhoto', src: m.src, alt: m.alt }),
   find: (a) =>
     form(
@@ -151,10 +152,12 @@ class App {
       this.render()
       if (
         this.modal &&
+        !this.modal.keep?.() &&
         [
           'link',
           'transfer',
           'chat',
+          'letterView',
           'profile',
           'post',
           'polls',
@@ -239,7 +242,6 @@ class App {
   renderModal(refresh = false) {
     const m = this.modal
     if (!m) return
-    if (refresh && m.keep?.()) return
     this.abort?.abort()
     this.abort = new AbortController()
     const signal = this.abort.signal

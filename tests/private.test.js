@@ -80,7 +80,11 @@ test('older content keys are optional, per message, and distinct from account cr
   )
   const { prefs } = await importPrivate(s.net, me, personal(), raw)
   assert.deepEqual(prefs.drafts, s.prefs.drafts)
-  assert.equal(prefs.historyKeys.size, 1)
+  const eligible = [...s.net.activeEvents()].filter(
+    (x) => x.body.type === 'mail' && x.body.members.includes(s.user),
+  )
+  assert.deepEqual(new Set(prefs.historyKeys.keys()), new Set(eligible.map((x) => x.id)))
+  assert.equal(new Set(prefs.historyKeys.values()).size, eligible.length)
   assert.equal(
     (await openMail(s.net, me, e, prefs.historyKeys.get(e.id))).text,
     'A note for the other machine',

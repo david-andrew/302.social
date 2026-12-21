@@ -31,6 +31,12 @@ Alternatively run `node server.mjs` using Node 24.12 or later. Use HTTPS for oth
 5. For a server-backed group, choose **Optional shared relay** when creating the profile. This posts the whole public record to a server you choose. Use a trusted HTTPS LLAP origin. With the two repositories side by side, `node server.mjs --relay` can host a local development relay on the same origin. Enter its loopback URL explicitly. The optional server uses SQLite in `data/relay.sqlite` or `DB`. It’s for local tests.
 6. To try another app, use **Settings → Verify for another app** with the [one-time verification example](https://github.com/david-andrew/llap/blob/main/examples/check.js). Only answer requests you started on the original site.
 
+## Conversations
+
+Use **Messages** for both direct conversations and groups of up to eight people. Switch between a short message and a letter with a subject as you type. Each exact group has a distinct draft, reply history and local reading position. The draft is encrypted in the profile after a short pause or when leaving the conversation. Read flags stay within your devices. New messages use [LLAP encrypted mail](docs/protocol/protocol.md#message-protection). The group name, text, subject and reply reference are inside the envelope. Message addresses, recipient keys, sender, timestamp and approximate length travel with public history. Either participant can save a copy. There is no forward secrecy.
+
+The app checks current paths between every pair before opening or sending. A block or lost path can make a group unavailable. An earlier recipient may keep a readable copy. With manual exchange, sending saves the entry until you share an update. A relay receipt confirms publication to that relay. Neither action confirms a recipient read the message.
+
 ## Consensus and translations
 
 Open **Explore → Consensus** to search claims, sources and objections. A post or reply can have its own claim. Every counterargument has its own tally. Responses are public and revisable. The app shows counts, uncertainty and how responses reach you. You can filter by the number of contributing first links. The same extension supports reviews of current reports, without automatic moderation.

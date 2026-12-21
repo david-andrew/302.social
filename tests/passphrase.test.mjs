@@ -6,22 +6,24 @@ import { tab, phrase } from './flows.mjs'
 import { identity, utf, encode } from '../docs/protocol/events.js'
 import { protect, unlock } from '../docs/app/vault.js'
 
-test('new passphrases are 16 to 64 Unicode code points, with the exact original spelling', async () => {
+test('new passphrases are 16 to 1,024 Unicode code points, with the exact original spelling', async () => {
   const me = await identity()
   for (const entry of [
     'a'.repeat(15),
     '🖖'.repeat(15),
     ' '.repeat(16),
-    'x'.repeat(65),
-    '🖖'.repeat(65),
+    'x'.repeat(1025),
+    '🖖'.repeat(1025),
     'line\nbreak has a problem',
     '\ud800'.repeat(16),
   ]) {
     await assert.rejects(protect(me, entry))
   }
-  for (const entry of ['a'.repeat(16), '🖖'.repeat(64)]) {
+  for (const entry of ['a'.repeat(16), 'z'.repeat(65), 'x'.repeat(1024), '🖖'.repeat(1024)]) {
     const locked = await protect(me, entry)
     assert.deepEqual(await unlock(locked, entry), me)
+    if (Array.from(entry).length === 1024)
+      await assert.rejects(unlock(locked, Array.from(entry).slice(0, -1).join('') + 'Z'))
   }
 })
 test('a short passphrase from an earlier release still opens its original keys', async () => {
@@ -51,9 +53,13 @@ test('setup keeps a long paste intact and changing the passphrase preserves hist
   await a.size(360, 840)
   await a.button('Start my network')
   const valid = () => a.js('document.querySelector("[name=password]").checkValidity()')
-  for (const n of [15, 16, 64, 65]) {
+  for (const n of [15, 16, 64, 65, 1023, 1024, 1025]) {
     await a.fill('password', '🖖'.repeat(n))
-    assert.equal(await valid(), n === 16 || n === 64)
+    assert.equal(await valid(), n >= 16 && n <= 1024)
+    assert.equal(
+      await a.js('document.querySelector("dialog").innerText.includes("1,024")'),
+      n > 1024,
+    )
     assert.equal(
       await a.js('Array.from(document.querySelector("[name=password]").value).length'),
       n,
@@ -64,6 +70,11 @@ test('setup keeps a long paste intact and changing the passphrase preserves hist
   assert.equal(await a.js('document.querySelector("[name=password]").type'), 'text')
   await a.button('Hide passphrase')
   await a.fill('password', '')
+  assert.ok(await a.js('document.querySelector(".phraseCount").hidden'))
+  assert.equal(
+    await a.js('document.querySelector("[name=password]").placeholder'),
+    'At least 16 characters',
+  )
   await a.snap('setup-mobile')
   await a.closeModal()
   await a.enroll('Rowan')
@@ -74,7 +85,7 @@ test('setup keeps a long paste intact and changing the passphrase preserves hist
   await a.button('Account and settings')
   const id = await a.js('document.querySelector("dialog code").textContent')
   await a.button('Change passphrase')
-  const next = '🖖'.repeat(64)
+  const next = '🖖'.repeat(1024)
   await a.fill('currentPassword', phrase)
   await a.fill('newPassword', next)
   await a.fill('repeat', next)

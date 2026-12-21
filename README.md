@@ -37,6 +37,16 @@ Use **Messages** for both direct conversations and groups of up to eight people.
 
 The app checks current paths between every pair before opening or sending. A block or lost path can make a group unavailable. An earlier recipient may keep a readable copy. With manual exchange, sending saves the entry until you share an update. A relay receipt confirms publication to that relay. Neither action confirms a recipient read the message.
 
+## Live sharing
+
+Turn on **Settings → Live sharing** to allow direct connections while you have the site open and unlocked. The browser uses the [LLAP optional live transport](docs/protocol/protocol.md#optional-live-transport). It signs the session descriptions, verifies authorized keys against its own graph and checks ongoing reachability. Sloppy matchmaking helps connect peers. It never hosts a 302.social database. Each connection uses a persistent device room with a separate random reservation key. The optional public STUN service sees your address. No paid TURN fallback is enabled. Direct connections can fail behind some routers or on restrictive networks. The [manual exchange](docs/guide.html#live) still works.
+
+Two browser-only clients exchange inventories and missing signed records. They share all public history. A server-backed client uses its chosen LLAP relay for public history. Two linked devices can separately opt into encrypted preference sync. To include keys for older conversations use a manual private update. The app caps parallel dials at four, live links at sixteen and checks a rotating set of direct contacts while online. There is no guarantee that every device receives every change. Locking a profile ends live sharing until the next unlock.
+
+### Capacity
+
+Each browser shows session counters in **Live sharing → Connection details**. These stay local. To check the shared host, pipe a bounded export of its existing hourly summaries to `node scripts/capacity.mjs`. The tool retains only aggregate counts. It reports the busiest sampled fraction of either the connection or stored room limit across **all** users of the service. Use actual server limits when they differ from the defaults. For example, `MAX_CLIENTS=2000 MAX_ROOMS=100000 WARN_PERCENT=70 node scripts/capacity.mjs < summaries.txt`. Exit code 0 means below threshold, 1 means review capacity and 2 means no matching samples. These defaults are early warnings. Hourly samples can miss shorter spikes, and low utilization says nothing about bandwidth, media connectivity or the share due to 302.social. Review busy responses and waiting clients as well. Sustained pressure warrants a dedicated endpoint.
+
 ## Consensus and translations
 
 Open **Explore → Consensus** to search claims, sources and objections. A post or reply can have its own claim. Every counterargument has its own tally. Responses are public and revisable. The app shows counts, uncertainty and how responses reach you. You can filter by the number of contributing first links. The same extension supports reviews of current reports, without automatic moderation.
@@ -72,7 +82,7 @@ node --test --test-concurrency=1 tests/*.test.js
 CHROMIUM_PATH=/path/to/chromium node --test --test-concurrency=1 tests/*.test.mjs
 ```
 
-The browser tests start isolated, muted, headless profiles with fake camera input. The optional relay test runs when the LLAP repo is next to this one. Setting `SNAPS` to an existing scratch directory saves test screenshots. Real cameras, authenticators and phone installation still need physical testing.
+The browser tests start isolated, muted, headless profiles with fake camera input. The optional relay test runs when the LLAP repo is next to this one. Set `RENDEZVOUS_PATH` to a local executable built from Sloppy’s `tools/rendezvous.jo` for real WebRTC tests. They use a temporary room database, redirect matchmaking to the local test server and disable external ICE services. Setting `SNAPS` to an existing scratch directory saves test screenshots. Real cameras, authenticators and phone installation still need physical testing.
 
 * The exact LLAP revision is in [revision.txt](docs/protocol/revision.txt). Maintainers can compare the files with a sibling clone using `scripts/llap.sh check` or copy a reviewed commit with `scripts/llap.sh update COMMIT`. Serving the site never requires this.
 * See the [design notes and research](docs/design.md), [library credits](docs/vendor/credits.txt) and [photo inventory](docs/art/sources.txt). Each inventory row lists an image ID under https://images.unsplash.com/photo-, its local name and width. The photos are illustrative and imply no endorsement. See the [Unsplash license](https://unsplash.com/license).

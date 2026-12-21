@@ -2727,3 +2727,8 @@ button:disabled {
 dialog:has(.composeModes) { width: min(94vw, 640px); }
 dialog:has(.composeModes) h2, dialog:has(.fullLetter) h2 { overflow-wrap: anywhere; }
 dialog:has([name=subject]) .bubbles { max-height: 21dvh; }
+
+.chatPresence { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
+.chatPresence > small { min-width: 140px; flex: 1; }
+.chatPresence .text { font-size: 13px; }
+.liveSummary { flex: 1; text-align: left; }

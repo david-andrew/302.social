@@ -20,6 +20,8 @@ import {
 } from './dom.js'
 import { Session } from './session.js'
 import { stored } from './store.js'
+import { Live } from './live.js'
+import { liveSettings, sharingLabel } from './live-view.js'
 import { view } from './views.js'
 import {
   start,
@@ -51,6 +53,7 @@ const nav = [
 ]
 const root = document.getElementById('app')
 const modalViews = {
+  live: liveSettings,
   start,
   settings,
   devices,
@@ -110,6 +113,7 @@ class App {
   }
   constructor(s) {
     this.s = s
+    this.live = new Live(s)
     this.open = open
     this.main = h('main', { id: 'main', tabindex: -1 })
     this.right = h('aside', { class: 'right' })
@@ -148,6 +152,10 @@ class App {
       this.dialog,
     )
     this.render()
+    this.observeLive = this.live.subscribe(() => {
+      const label = this.main.querySelector('.liveSummary')
+      if (label) label.textContent = sharingLabel(this.live)
+    })
     this.unsubscribe = s.subscribe(() => {
       this.render()
       if (
@@ -173,6 +181,8 @@ class App {
     s.watch()
   }
   destroy() {
+    this.observeLive?.()
+    this.live.close()
     this.unsubscribe?.()
     this.dismiss()
     this.s.close()
@@ -329,13 +339,19 @@ class App {
       notices.push(
         btn(['Sample network', strong('Start my own ↗')], () => this.show('start'), 'try mobile'),
       )
-    if (s.browser)
+    if (s.prefs.live && !s.demo)
       notices.push(
         btn(
-          [
-            h('span', null, s.prefs.live ? 'Live sharing on' : 'Saved in this browser'),
-            'Exchange updates ↗',
-          ],
+          [h('span', { class: 'liveSummary' }, sharingLabel(this.live)), 'Manage ↗'],
+          () => this.show('live'),
+          'syncLink',
+          'Radio',
+        ),
+      )
+    else if (s.browser)
+      notices.push(
+        btn(
+          [h('span', null, 'Saved in this browser'), 'Exchange updates ↗'],
           () => this.show('transfer'),
           'syncLink',
         ),

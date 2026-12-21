@@ -27,6 +27,7 @@ import {
   download,
 } from './dom.js'
 import { conversationId, roster, maxMembers, maxLetter } from '../protocol/mail.js'
+import { conversationStatus } from './live-view.js'
 import {
   activeThreads,
   threadOf,
@@ -572,7 +573,7 @@ export function chat(a, m, signal) {
         ),
       ),
     fine('Text and subjects are encrypted. Participants and times are public.'),
-    s.browser && note('Saved here. Exchange updates to deliver messages.'),
+    conversationStatus(a, m, signal),
     events.length > limit &&
       btn(
         'Earlier messages',

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { verify, identity, decrypt } from '../protocol/events.js'
 import { prepareMail, openMail, roster } from '../protocol/mail.js'
+import { permitted } from '../protocol/live.js'
+import { reconcile } from '../protocol/channel.js'
 import { ownsKeys, canSign, currentDevice, revokeDevice } from '../protocol/devices.js'
 import { grantFor, deviceFile, receiveDeviceFile } from '../protocol/pairing.js'
 import { personal, versionChanges, importPrivate, exportPrivate } from './device-state.js'
@@ -331,7 +333,7 @@ export class Session {
       return deviceFile(this.net, this.me, target, content, request)
     })
   }
-  acceptPrivate(raw) {
+  acceptPrivate(raw, expectedSlot = null) {
     return this.serialize(async () => {
       await this.load()
       const { next, records, applicationData, from } = await receiveDeviceFile(
@@ -339,11 +341,26 @@ export class Session {
         this.net,
         this.me,
       )
+      if (
+        expectedSlot &&
+        (!this.prefs.live || !this.prefs.transport.get('devices') || expectedSlot !== from)
+      )
+        throw Error('This update doesn’t match the connected device.')
       if (!this.browser && records.length)
         throw Error('Sync your public history through the same relay first.')
       const { prefs, changes } = await importPrivate(next, this.me, this.prefs, applicationData)
       if (records.length || changes) await this.persist(next, prefs)
       return { from, count: records.length + changes }
+    })
+  }
+  acceptChanges(slot, text) {
+    return this.serialize(async () => {
+      await this.readDevice()
+      if (!this.browser || !this.prefs.live || !permitted(this.net, this.me, slot))
+        throw Error('The connection ended.')
+      const { next, received } = await reconcile(this.net, text)
+      if (received.length) await this.persist(next)
+      return received
     })
   }
   async receive(input, expected) {

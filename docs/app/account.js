@@ -232,6 +232,7 @@ export function settings(a) {
   else
     links.append(
       btn('Devices', () => a.show('devices'), '', 'MonitorSmartphone'),
+      btn('Live sharing', () => a.show('live'), '', 'Radio'),
       btn('Back up profile', () => a.show('backup'), '', 'Download'),
       btn('Change passphrase', () => a.show('changePassphrase'), '', 'KeyRound'),
       !s.vault.passkey

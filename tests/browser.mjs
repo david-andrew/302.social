@@ -170,5 +170,5 @@ export async function fixture(t, handler = serve, flags = []) {
       close: () => call('Target.closeTarget', { targetId }),
     }
   }
-  return { page, call, url, events, profile, errors }
+  return { page, call, url, events, profile, errors, server }
 }

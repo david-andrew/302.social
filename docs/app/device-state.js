@@ -7,7 +7,7 @@ import { conversationId, canOpen, openMail, messageKeyForSync } from '../protoco
 
 const lists = ['saved', 'following', 'muted', 'hidden']
 const synced = [...lists, 'labels', 'options', 'drafts', 'read']
-const maps = [...synced.slice(lists.length), 'cards', 'versions', 'historyKeys']
+const maps = [...synced.slice(lists.length), 'cards', 'versions', 'historyKeys', 'transport']
 export function personal(state = {}) {
   const prefs = { live: state.live === true }
   for (const name of lists)

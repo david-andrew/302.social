@@ -47,6 +47,8 @@ The five-minute QR contains a signed introduction, independent of your history s
 
 Each person checks the same eight words and confirms in person. The app then exchanges the entire public record, including links, posts, reports, blocks and encrypted message metadata. The pilot still has a 24 MiB local limit. An interruption after signing can leave one side waiting. Exchange normal updates if the two screens disagree. The [meeting protocol](docs/protocol/protocol.md#one-scan-meetings) uses ordinary LLAP link events. Linked secondary devices can use offline exchange. Relay-backed profiles can look up a person by their eight profile words.
 
+When an update grows too dense for a single scan, choose a [series of smaller QR codes](docs/guide.html#codes). This works without a connection for signed updates, encrypted messages, device approvals and private sync. Show the sender’s screen to the in-app scanner. Pause or step through missed codes by hand. A series can hold up to 42 KiB of update text. The receiver accepts codes in any order, discards partial sets after five minutes and still checks the complete update. Use a file for larger histories or older clients.
+
 For interrupted links, open **My network → Unfinished meetings** while you’re together. Review shows who signed and when the ten minutes run out. A first confirmation adds no access. A check-in keeps an existing link. Only the original device can withdraw an outstanding first confirmation. Pass on the signed reset to stop an earlier comparison completing on other copies.
 
 ## Find a conversation

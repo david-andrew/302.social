@@ -115,6 +115,11 @@ export async function scanFrom(a, b, selector) {
           const image = new Image()
           image.src = globalThis.imageURL
           await image.decode()
+          globalThis.changeFrame = async (url) => {
+            globalThis.imageURL = url
+            image.src = url
+            await image.decode()
+          }
           const canvas = document.createElement('canvas')
           canvas.width = canvas.height = 810
           const ctx = canvas.getContext('2d')
@@ -123,7 +128,7 @@ export async function scanFrom(a, b, selector) {
           globalThis.videoTracks ??= []
           globalThis.videoTracks.push(...stream.getTracks())
           function draw() {
-            ctx.drawImage(image, 0, 0, 810, 810)
+            if (image.naturalWidth && image.complete) ctx.drawImage(image, 0, 0, 810, 810)
             if (stream.active) requestAnimationFrame(draw)
           }
           draw()

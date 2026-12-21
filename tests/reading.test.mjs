@@ -1,0 +1,25 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { fixture } from './browser.mjs'
+import { serve } from '../server.mjs'
+
+test('read the feed, expand a reply and navigate the guide with scripting disabled', async t => {
+  const requests = []
+  const site = await fixture(t, (req,res) => { requests.push(req.url); return serve(req,res) })
+  const p = await site.page({scripts:false})
+  assert.equal(await p.js('document.querySelectorAll("article").length'),4)
+  await p.snap('reader')
+  await p.click('summary')
+  await p.wait('document.querySelector("details").open')
+  assert.match(await p.js('document.querySelector("blockquote blockquote").innerText'),/picnic area/)
+  for (const width of [1024,768,390,320]) {
+    await p.size(width,844)
+    assert.equal(await p.js('document.documentElement.scrollWidth'),await p.js('document.documentElement.clientWidth'))
+    if (width===390) await p.snap('reader-mobile')
+  }
+  await p.click('a[href="guide.html#safety"]')
+  await p.wait('location.hash==="#safety" && document.querySelector("#safety")')
+  assert.equal(await p.js('document.documentElement.scrollWidth'),await p.js('document.documentElement.clientWidth'))
+  assert.equal(requests.some(url=>url.startsWith('/v1/')),false)
+  assert.deepEqual(site.errors,[])
+})

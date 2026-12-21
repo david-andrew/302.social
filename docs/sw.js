@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-5'
+const version = '302-shell-6'
 const paths = [
   './',
   'index.html',
@@ -14,6 +14,7 @@ const paths = [
   'protocol/CC0-1.0.txt',
   'protocol/revision.txt',
   'vendor/credits.txt',
+  'vendor/eff-large-wordlist.txt',
   'manifest.webmanifest',
   'style.css',
   'fonts/dm-sans.woff2',
@@ -33,7 +34,7 @@ const paths = [
   ...'codec consensus events extensions fields history membership network routes transfer translations words'
     .split(' ')
     .map((name) => 'protocol/' + name + '.js'),
-  ...'account compare consensus demo dom explore feed link local main people polls qr session store talk translations vault views'
+  ...'account compare consensus demo dom explore feed link local main passphrase people polls qr session store talk translations vault views'
     .split(' ')
     .map((name) => 'app/' + name + '.js'),
   'vendor/qrcodegen.js',

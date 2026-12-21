@@ -63,6 +63,8 @@ Use **Messages** for both direct conversations and groups of up to eight people.
 
 The app checks current paths between every pair before opening or sending. A block or lost path can make a group unavailable. An earlier recipient may keep a readable copy. With manual exchange, sending saves the entry until you share an update. A relay receipt confirms publication to that relay. Neither action confirms a recipient read the message.
 
+Choose **Who can read this?** for a list of receiving devices, including your own. The app compares them with the last message you sent in that conversation or the list you saw when you opened it. A newly added receiving device, apart from the device you’re using, prompts a review before you send a message, prepare a file or start a call. Review returns to your draft. You can also compare [device words](docs/guide.html#device-words) in person. They identify a public key binding. This check depends on the updates available here and cannot detect a copied key.
+
 ### Delivery through email and other apps
 
 For browser-only profiles, choose **Send via another app** after sending a message or letter. Review the audience and prepare one [encrypted update](docs/protocol/protocol.md#encrypted-delivery-through-another-channel) for everyone else in the conversation. It contains the entire signed public history. Individual messages inside retain their own encryption. Drafts, follows and device secrets stay out. The carrier can see recipient slot IDs and approximate size.
@@ -132,6 +134,8 @@ For manual sync, send a private update in each direction. Public history merges 
 Remove a lost additional device on the original. Share that public update promptly. Other people must learn about the removal before they can honor it. You keep the accepted history up through the last change seen on the original. If the device signed conflicting updates, removal discards that device’s stream. The app cannot remotely erase someone’s copies.
 
 ## Device loss
+
+Open **Settings → Devices → Lost a device?** to remove a linked device on the original. If a friend’s original may be compromised, check with them another way, then choose **Receiving devices → They lost a device** on their profile. Review the public block and its effects. You can leave the old profile blocked, meet their replacement and start a fresh conversation. No signed record identifies one account as a replacement for the other. Timing and names may still suggest a connection.
 
 New passphrases accept 16–1,024 Unicode code points. Let a password manager fill the new-password field or ask for 5–8 random words (six by default). The generator uses the local [EFF Long Wordlist](https://www.eff.org/dice), [Web Crypto randomness](https://developer.mozilla.org/en-US/docs/Web/API/Crypto/getRandomValues) and rejection sampling. These are private words, separate from the public meeting comparison. Input is preserved exactly. Earlier passphrases still unlock existing vaults. **Settings → Change passphrase** updates this device and retains its passkey and history. Old backup files keep their previous passphrases. Save a replacement after changing yours.
 

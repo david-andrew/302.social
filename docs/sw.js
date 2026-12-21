@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-26'
+const version = '302-shell-27'
 const paths = [
   './',
   'index.html',
@@ -33,10 +33,10 @@ const paths = [
   ...'LICENSE english spanish french italian portuguese czech japanese korean chinese_simplified chinese_traditional'
     .split(' ')
     .map((name) => 'words/' + name + '.txt'),
-  ...'approval author call changes channel codec consensus delivery device-return devices encounter envelope events extensions fields history links live mail membership network pairing reach rendezvous review routes statement tools transfer translations words'
+  ...'approval audience author call changes channel codec consensus delivery device-return devices encounter envelope events extensions fields history links live mail membership network pairing reach rendezvous review routes statement tools transfer translations words'
     .split(' ')
     .map((name) => 'protocol/' + name + '.js'),
-  ...'account activity authors calls call-view carrier compare consensus conversations demo device-state devices discovery dom encounter explore feed guides link live live-view local main passphrase pending people polls qr reach recovery reviews session storage store talk tools translations vault verification views'
+  ...'account activity audience authors calls call-view carrier compare consensus conversations demo device-state devices discovery dom encounter explore feed guides link live live-view local main passphrase pending people polls qr reach recovery reviews session storage store talk tools translations vault verification views'
     .split(' ')
     .map((name) => 'app/' + name + '.js'),
   'vendor/qrcodegen.js',

@@ -28,6 +28,11 @@ test('one thread for an exact group carries a draft, a long letter and a short r
   await connect(a, b)
   await connect(a, c)
   await selectGroup(a, 'Birdwalk')
+  await a.button('Who can read this?')
+  assert.equal(await a.js('document.querySelectorAll("dialog details.localSetup").length'), 3)
+  await a.click('dialog details.localSetup summary')
+  await a.has('Original device', 'dialog')
+  await a.button('Back to conversation')
   await a.fill('text', 'Can we meet at the tall tree?')
   await a.button('Letter')
   assert.equal(

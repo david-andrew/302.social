@@ -51,7 +51,7 @@ An existing browser profile can [switch to a relay](docs/guide.html#relays) unde
 
 Open the [standalone LLAP example](https://github.com/david-andrew/llap/blob/main/examples/browser.html) on your own HTTPS origin or use [the small browser helper](https://github.com/david-andrew/llap#ask-from-a-browser). The app opens a dedicated approval window on 302.social. Both sides check the browser’s origin and window reference. The user unlocks the original device and approves a single request. The response contains a stable public ID, the request and a signature. A stable ID is linkable across sites. A verifier checks the original challenge once and chooses its own graph and root. Developers can implement the [same flow](docs/protocol/protocol.md#browser-approval) on their own profile provider.
 
-Only approve a request you initiated at an address you recognize. The approval window never contacts a relay. Its local device state may be stale. Copied requests can claim arbitrary origins. Read the [guide to verification](docs/guide.html#verification) before using the manual fallback.
+Only approve a request you initiated at an address you recognize. The approval window never contacts a relay. Its local device state may be stale. If you use a relay, the window requires your passphrase because it cannot check for pending device locks. Copied requests can claim arbitrary origins. Read the [guide to verification](docs/guide.html#verification) before using the manual fallback.
 
 The [independent community garden example](https://github.com/david-andrew/llap/tree/main/examples/club) checks a one-time request against the garden’s current network before returning a sample schedule. A community can choose the root profile, number of separate paths and how recent each link must be. Try the same [local calculation](docs/protocol/protocol.md#local-connection-policy) from a connected profile under **Check our paths**. Older links remain active and the preview changes no permissions.
 
@@ -244,6 +244,8 @@ Remove a lost additional device on the original. Share that public update prompt
 ## Device loss
 
 Choose a direct contact in advance under **Settings → Devices → Sign-in methods → Who can lock this device?** The [one-use permission](docs/protocol/protocol.md#one-use-device-locks), a request to use it and any cancellation are public. Check with the person through a separate channel before acting. The [guide](docs/guide.html#lock-help) describes the options for both people.
+
+The helper sees **Help lock a device** on your profile. Both views show the same device number, counting every grant on the original signing chain, including removed devices. Private names stay in encrypted updates. The sign-in panel checks the signed history in the other device’s own update before merging it with local records. A request appearing in that history can show that the other device knew about it. It cannot prove that a lock took effect.
 
 The original can also ask a linked browser to lock or remove one method. New enrollments add an independent random removal ID to the private v5 summary. A signed removal publishes that one reference. Earlier methods with no reference can be removed locally or by requesting a lock of the entire linked device. A [received lock](docs/app/remote-lock.js) drops the relevant local wrappers and requires a new unlock. A lock cannot remove a provider’s credential, delete copies someone already made, disable the passphrase or replace a signed device revocation.
 

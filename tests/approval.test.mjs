@@ -12,12 +12,13 @@ import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { fixture } from './browser.mjs'
 import { tab, phrase, connect } from './flows.mjs'
+import { authenticator, onRelay } from './people-site.mjs'
 import { serve } from '../server.mjs'
 import { readTransferText } from '../docs/protocol/transfer.js'
 
 const example = new URL('../../llap/examples/browser.html', import.meta.url)
-const localTLS = async (t) => {
-  const { instance, provider, site } = await localOrigins(t)
+const localTLS = async (t, pages) => {
+  const { instance, provider, site } = await localOrigins(t, pages)
   const requester = await instance(async (req, res) => {
     if (req.url === '/examples/browser.html' || req.url === '/examples/browser.js') {
       const html = req.url.endsWith('.html')
@@ -139,6 +140,53 @@ test(
     await client.wait('document.querySelector("#result").innerText.includes("No proof shared")')
     await profile.has('Welcome back')
     await profile.clean()
+  },
+)
+
+test(
+  'the isolated proof window cannot use quick unlock when a service check would be required',
+  { skip: onRelay.skip || !existsSync(example) },
+  async (t) => {
+    const { relay } = await import('../../llap/protocol/relay.js')
+    const r = await relay(':memory:')
+    t.after(() => r.close())
+    const { site, provider, requester } = await localTLS(t, (req, res) =>
+      req.url.startsWith('/v1/') ? r.handle(req, res) : serve(req, res),
+    )
+    const origin = provider.replace('127.0.0.1', 'localhost')
+    for (const remote of [false, true]) {
+      const profile = await tab(site)
+      await profile.go(origin + '/')
+      await profile.enroll('Drew', remote ? origin : '')
+      await authenticator(profile)
+      await profile.button('Account and settings')
+      await profile.button('Remember this device')
+      await profile.fill('currentPassword', phrase)
+      await profile.button('Remember this device')
+      await profile.has('Device remembered')
+      await profile.closeModal()
+      const client = await site.page({
+        context: profile.context,
+        path: requester + '/examples/browser.html',
+      })
+      await client.js('document.querySelector("#provider").value=' + JSON.stringify(origin))
+      const popup = await request(site, client)
+      await popup.wait('!!document.querySelector("[name=password]")')
+      assert.equal(
+        await popup.js('document.body.innerText.includes("Unlock with this device")'),
+        !remote,
+      )
+      assert.equal(
+        await popup.js('document.body.innerText.includes("quick unlock is off")'),
+        remote,
+      )
+      await popup.js('document.querySelector("[name=password]").value=' + JSON.stringify(phrase))
+      await popup.click('button[type=submit]')
+      await popup.wait('document.querySelector("h1")?.innerText==="Share a proof?"')
+      await popup.click('button.secondary')
+      await client.wait('document.querySelector("#result").innerText.includes("No proof shared")')
+      await profile.clean()
+    }
   },
 )
 

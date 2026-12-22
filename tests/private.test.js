@@ -10,6 +10,9 @@ import {
   openApprovalData,
 } from '../docs/app/device-state.js'
 import { startPairing, grantFor } from '../docs/protocol/pairing.js'
+import { revokeDevice } from '../docs/protocol/devices.js'
+import { lockDevice } from '../docs/protocol/locks.js'
+import { deviceName, publicDeviceName, distinctName } from '../docs/app/device-names.js'
 import { conversationId, openMail } from '../docs/protocol/mail.js'
 import { publishAuthor } from '../docs/protocol/author.js'
 import { view } from '../docs/app/views.js'
@@ -23,6 +26,59 @@ async function setup() {
   const secondary = { ...pending.me, id: s.user, device: pending.me.id, grant: grant.id }
   return { s, secondary }
 }
+test('public device numbers survive removal and active names stay distinct', async () => {
+  const { s, secondary } = await setup()
+  const first = secondary.grant
+  const second = (await s.send(grantFor(await startPairing()))).id
+  s.prefs.labels.set(first, 'Kitchen phone')
+  assert.equal(publicDeviceName(s, s.user, first), 'Linked device 1')
+  assert.equal(deviceName(s, first), 'Kitchen phone')
+  assert.equal(deviceName(s, second), 'Linked device 2')
+  assert.throws(() => distinctName(s, second, 'kitchen PHONE'), /Another device/)
+  assert.throws(() => distinctName(s, null, 'Original device'), /Another device/)
+  assert.throws(() => distinctName(s, s.user, 'Linked device 2'), /numbers/)
+  await s.send(revokeDevice(s.net, first))
+  distinctName(s, second, 'Kitchen phone')
+  assert.equal(deviceName(s, second), 'Linked device 2')
+  assert.equal(publicDeviceName(s, s.demo.keys[1].id, second), 'Unknown device')
+})
+test('a private update can show receipt independently of a change in sign-in settings', async () => {
+  const { s, secondary } = await setup()
+  const slot = secondary.grant
+  const before = s.net.copy()
+  const lock = await s.send(lockDevice(s.net, s.me, slot))
+  const send = (revision, minutes) =>
+    exportPrivate(s.net, secondary, personal(), s.user, false, null, {
+      revision,
+      minutes,
+      methods: [],
+    })
+  const data = await send(2, 15)
+  const merge = (prefs, packet, source) => importPrivate(s.net, s.me, prefs, packet, slot, source)
+  const report = (prefs) => prefs.unlockReports.get(slot)
+  const a = await merge(personal(), data, before)
+  assert.deepEqual(report(a.prefs).requests, [])
+  const b = await merge(a.prefs, data, s.net)
+  assert.deepEqual(report(b.prefs).requests, [lock.id])
+  assert.equal(report(b.prefs).received, report(a.prefs).received)
+  assert.equal((await merge(b.prefs, data, s.net)).changes, 0)
+  const c = await merge(b.prefs, await send(1, 1), before)
+  assert.deepEqual(report(c.prefs), report(b.prefs))
+  assert.equal((await merge(c.prefs, await send(2, 5), before)).changes, 0)
+  const newer = await merge(c.prefs, await send(3, 5), s.net)
+  assert.equal(report(newer.prefs).minutes, 5)
+  assert.deepEqual(report(newer.prefs).requests, [lock.id])
+  await assert.rejects(
+    merge(
+      b.prefs,
+      JSON.stringify({
+        ...JSON.parse(data),
+        access: { ...JSON.parse(data).access, requests: [lock.id] },
+      }),
+      s.net,
+    ),
+  )
+})
 test('unrelated preferences merge, changes converge and old receipts cannot undo deletion', async () => {
   const { s, secondary } = await setup()
   const a = personal(),

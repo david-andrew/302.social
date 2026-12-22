@@ -138,8 +138,12 @@ test(
     assert.equal(await b.js('document.body.innerText.includes("Unlock with My screen")'), false)
     await b.button('Unlock with Second key')
     await b.ready()
+    await methods()
+    await a.has('No private update from this device', 'dialog')
+    await a.closeModal()
     await privateSync(b, a)
     await methods()
+    await a.has('included the request', 'dialog')
     assert.equal(
       await a.js('document.querySelector("dialog").innerText.includes("My screen")'),
       false,
@@ -155,6 +159,49 @@ test(
     assert.equal(JSON.stringify([...r.net.events.values()]).includes('Second key'), false)
     await a.clean()
     await b.clean()
+  },
+)
+
+test(
+  'a friend can identify and lock one linked device without seeing the private name',
+  onRelay,
+  async (t) => {
+    const { open, r, url } = await peopleSite(t)
+    const a = await open('Alex'),
+      b = await open('Billie'),
+      linked = await open()
+    await connectRelay(a, b, r)
+    await pair(a, linked, url)
+    await deviceMenu(linked)
+    await linked.click('.deviceItem:nth-child(2) .secondary')
+    await linked.button('Who can lock this device?')
+    await linked.has('Linked device 1', 'dialog')
+    await linked.js('document.querySelector("[name=helper]").selectedIndex=1')
+    await linked.button('Review permission')
+    await linked.fill('currentPassword', secondPhrase)
+    await linked.button('Allow one lock')
+    await linked.has('Permission saved')
+    await linked.button('Done')
+    await profileOf(b, 'Alex')
+    await b.button('Help lock a device')
+    await b.has('Linked device 1', 'dialog')
+    assert.ok(
+      !(await b.js('document.querySelector("dialog").innerText.includes("Living room laptop")')),
+    )
+    await b.button('Help lock this device')
+    await b.click('[name=confirmed]')
+    await b.button('Request a lock')
+    await b.has('Lock requested')
+    await linked.has('Someone you chose', '.gate')
+    await unlockHere(linked, secondPhrase)
+    await privateSync(linked, a)
+    await deviceMenu(a)
+    await a.click('.deviceItem:nth-child(2) .secondary')
+    await a.has('included the request', 'dialog')
+    await a.has('Living room laptop', 'dialog')
+    await a.clean()
+    await b.clean()
+    await linked.clean()
   },
 )
 

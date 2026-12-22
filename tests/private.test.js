@@ -13,6 +13,7 @@ import { startPairing, grantFor } from '../docs/protocol/pairing.js'
 import { revokeDevice } from '../docs/protocol/devices.js'
 import { lockDevice } from '../docs/protocol/locks.js'
 import { deviceName, publicDeviceName, distinctName } from '../docs/app/device-names.js'
+import { canConnect, syncEnabled, setDeviceSync, hasOtherDevice } from '../docs/app/device-sync.js'
 import { conversationId, openMail } from '../docs/protocol/mail.js'
 import { publishAuthor } from '../docs/protocol/author.js'
 import { view } from '../docs/app/views.js'
@@ -26,6 +27,35 @@ async function setup() {
   const secondary = { ...pending.me, id: s.user, device: pending.me.id, grant: grant.id }
   return { s, secondary }
 }
+test('private sync is local, checks active ownership and leaves older offline profiles offline', async () => {
+  const { s, secondary } = await setup()
+  const friend = s.demo.keys[1].id
+  s.prefs.live = false
+  s.prefs.transport.set('devices', true)
+  assert.equal(syncEnabled(s.prefs), false)
+  assert.equal(canConnect(s, secondary.grant), false)
+  assert.equal(hasOtherDevice(s), true)
+  s.prefs.live = true
+  assert.equal(canConnect(s, friend), true)
+  assert.equal(syncEnabled(s.prefs), true)
+  s.prefs.live = false
+  setDeviceSync(s.prefs, true)
+  assert.equal(syncEnabled(s.prefs), true)
+  assert.equal(canConnect(s, secondary.grant), true)
+  assert.equal(canConnect(s, s.slot), false)
+  assert.equal(canConnect(s, friend), false)
+  const data = await exportPrivate(s.net, s.me, s.prefs, secondary.grant)
+  const { prefs } = await importPrivate(s.net, secondary, personal(), data)
+  assert.equal(syncEnabled(prefs), false)
+  assert.equal(prefs.live, false)
+  await s.send(revokeDevice(s.net, secondary.grant))
+  assert.equal(canConnect(s, secondary.grant), false)
+  assert.equal(hasOtherDevice(s), false)
+  setDeviceSync(s.prefs, false)
+  assert.equal(syncEnabled(s.prefs), false)
+  assert.equal(s.prefs.transport.has('devices'), false)
+})
+
 test('public device numbers survive removal and active names stay distinct', async () => {
   const { s, secondary } = await setup()
   const first = secondary.grant

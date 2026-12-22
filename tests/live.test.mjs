@@ -80,8 +80,145 @@ test(
 )
 
 import { redirectLocal, turnOn, turnOff, connected } from './rendezvous.mjs'
-import { tab, connect } from './flows.mjs'
-import { pair } from './pair.mjs'
+import { tab, connect, phrase } from './flows.mjs'
+import { pair, deviceMenu, secondPhrase } from './pair.mjs'
+import { authenticator } from './people-site.mjs'
+
+async function syncOn(p) {
+  await deviceMenu(p)
+  await p.button('Sync my devices')
+  await p.has('Live sharing with other people and calls stay off', 'dialog')
+  await p.button('Turn on device sync')
+  await p.has('Turn off device sync', 'dialog')
+}
+
+test(
+  'own devices sync without accepting a friend’s live connection, including after switching modes',
+  localOnly,
+  async (t) => {
+    const site = await localSite(t)
+    const a = await tab(site, { width: 340, height: 740 }),
+      b = await tab(site),
+      friend = await tab(site)
+    for (const p of [a, b, friend]) await redirectLocal(p)
+    await a.enroll('Rae')
+    await friend.enroll('Drew')
+    await connect(a, friend)
+    await pair(a, b)
+    await friend.button('New post')
+    await friend.fill('text', 'A post over live sharing')
+    await friend.button('Post publicly')
+    await friend.has('A post over live sharing', 'main')
+    await syncOn(a)
+    await a.snap('device-sync-waiting')
+    await a.click('dialog .syncFallback summary')
+    await a.has('Send to Living room laptop', 'dialog')
+    await a.click('dialog .syncFallback [name=ice]')
+    await a.button('Save and retry')
+    await a.wait('!document.querySelector("dialog .syncFallback").open')
+    assert.equal(
+      await a.js('document.querySelector("dialog .syncFallback [name=ice]").checked'),
+      true,
+    )
+    await turnOn(friend)
+    await syncOn(b)
+    await a.has('Private update received', 'dialog')
+    await b.has('Private update received', 'dialog')
+    await a.snap('device-sync-connected')
+    await a.closeModal()
+    await b.closeModal()
+    await a.has('My devices connected', '.deviceSummary')
+    assert.ok(await a.js('document.documentElement.scrollWidth<=window.innerWidth'))
+    await a.snap('device-only-status')
+    await a.button('Write a public post')
+    await a.fill('text', 'A post on both devices')
+    await a.button('Post publicly')
+    await b.has('A post on both devices', 'main')
+    await b.button('Bookmark')
+    await a.button('Saved')
+    await a.has('A post on both devices', 'main')
+    await a.button('Home')
+    for (const p of [a, friend])
+      assert.equal(await p.js('!!document.querySelector("main .catchUp small")'), false)
+    assert.equal(await a.js('document.body.innerText.includes("A post over live sharing")'), false)
+    assert.equal(
+      await friend.js('document.body.innerText.includes("A post on both devices")'),
+      false,
+    )
+    await a.button('Account and settings')
+    await a.button('Live sharing')
+    await a.has('Live sharing off', 'dialog')
+    assert.equal(await a.js('document.querySelector("[name=devices]").checked'), true)
+    await a.click('[name=accept]')
+    await a.button('Turn on live sharing')
+    await a.has('Private sync with your devices is on.', 'dialog')
+    await a.closeModal()
+    // Incoming posts wait until the reader chooses to see them.
+    for (const p of [a, friend]) {
+      await p.has('1 new', 'main .catchUp')
+      await p.button('Home')
+    }
+    await a.has('A post over live sharing', 'main')
+    await friend.has('A post on both devices', 'main')
+    await turnOff(a)
+    await deviceMenu(a)
+    await a.button('Sync my devices')
+    await a.has('Private update received', 'dialog')
+    await a.snap('device-sync-return')
+    await a.button('Turn off device sync')
+    await a.has('Turn on device sync', 'dialog')
+    await a.closeModal()
+    assert.equal(await a.js('!!document.querySelector(".deviceSummary")'), false)
+    await deviceMenu(b)
+    await b.button('Sync my devices')
+    await b.has('Waiting for your other device', 'dialog')
+    await b.button('Turn off device sync')
+    for (const p of [a, b, friend]) await p.clean()
+  },
+)
+
+test(
+  'private sync shows a new sign-in method on the original and delivers a lock without a group service',
+  localOnly,
+  async (t) => {
+    const site = await localSite(t)
+    const a = await tab(site, { width: 340, height: 740 }),
+      b = await tab(site, { width: 340, height: 740 })
+    for (const p of [a, b]) {
+      await redirectLocal(p)
+      await p.go(site.url.replace('127.0.0.1', 'localhost'))
+    }
+    await a.enroll('Rae')
+    await pair(a, b)
+    await syncOn(a)
+    await syncOn(b)
+    await a.has('Private update received', 'dialog')
+    await a.closeModal()
+    await b.closeModal()
+    await deviceMenu(a)
+    await a.click('.deviceItem:nth-child(2) .secondary')
+    await a.has('No quick unlock methods set up', 'dialog')
+    await authenticator(b)
+    await b.button('Account and settings')
+    await b.button('Remember this device')
+    await b.fill('methodName', 'Kitchen screen')
+    await b.fill('currentPassword', secondPhrase)
+    await b.button('Remember this device')
+    await b.has('Device remembered', 'dialog')
+    await a.has('Kitchen screen', 'dialog')
+    await a.button('Request a lock')
+    await a.fill('currentPassword', phrase)
+    await a.button('Request a lock')
+    await a.has('Lock requested', 'dialog')
+    await b.has('Your original device asked to lock this one', '.gate')
+    assert.equal(
+      await b.js('document.body.innerText.includes("Unlock with Kitchen screen")'),
+      false,
+    )
+    await a.clean()
+    await b.clean()
+  },
+)
 test(
   'two real profiles catch up from unequal logs, share posts and messages, then switch off',
   localOnly,
@@ -175,6 +312,24 @@ test(
     await a.button('Remove bookmark')
     await b.button('Saved')
     await b.has('No saved posts yet', 'main')
+    await deviceMenu(b)
+    await b.button('Sync my devices')
+    await b.button('Turn off device sync')
+    await b.has('Turn on device sync', 'dialog')
+    await b.closeModal()
+    await connected(b)
+    await deviceMenu(a)
+    await a.button('Sync my devices')
+    await a.has('Turn on device sync there too.', 'dialog')
+    await b.button('Home')
+    await b.button('Bookmark')
+    await a.has('No saved posts yet', 'main')
+    await deviceMenu(b)
+    await b.button('Sync my devices')
+    await b.button('Turn on device sync')
+    await a.has('Private update received', 'dialog')
+    await a.has('Please bring', 'main')
+    await b.has('Private update received', 'dialog')
     await a.clean()
     await b.clean()
   },

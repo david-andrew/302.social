@@ -446,7 +446,11 @@ test(
     await copy.has('Saved in this browser', 'main')
     await copy.clean()
     const manual = await tab(site, phone)
-    await pair(a, manual, base, true, { share: false })
+    await pair(a, manual, base, true, {
+      share: false,
+      duplicate: 'Living room laptop',
+      name: 'Travel phone',
+    })
     await manual.button('Write a public post')
     await manual.fill('text', 'Checking the address I entered myself')
     await manual.button('Post publicly')

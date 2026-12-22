@@ -148,7 +148,7 @@ test('device names and sign-in methods travel inside a private update, never an 
   await a.closeModal()
   await deviceMenu(b)
   await b.button('Sign-in methods')
-  await b.has('Last reported in an encrypted update', 'dialog')
+  await b.has('Last shared on', 'dialog')
   await b.has('No quick unlock methods set up', 'dialog')
   await b.closeModal()
   await deviceMenu(b)

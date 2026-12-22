@@ -22,7 +22,7 @@ export async function pair(
   b,
   relay = '',
   restricted = false,
-  { share = true, connect = true } = {},
+  { share = true, connect = true, name = 'Living room laptop', duplicate } = {},
 ) {
   await b.button('I have a profile')
   await b.button('Link this device')
@@ -34,24 +34,29 @@ export async function pair(
   await a.button('Add device')
   await paste(a, 'device request', request)
   assert.deepEqual(await words(a), first)
-  await a.fill('label', 'Living room laptop')
+  await a.fill('label', duplicate ?? name)
   if (relay) {
     await a.has(relay, '.serviceOffer')
     assert.equal(await a.js('document.querySelector("[name=includeService]").checked'), true)
     if (!share) await a.click('[name=includeService]')
   } else assert.equal(await a.js('!!document.querySelector("[name=includeService]")'), false)
   await a.button('Approve my device')
-  assert.ok(await a.js('!document.querySelector("[name=matches]").validity.valid'))
-  await a.click('[name=matches]')
+  assert.ok(await a.js('!document.querySelector("[name=wordsMatch]").validity.valid'))
+  await a.click('[name=wordsMatch]')
   if (!(await a.js('!!document.querySelector("[name=confirmMethod]")')))
     await a.fill('currentPassword', phrase)
   await a.button('Approve my device')
+  if (duplicate) {
+    await a.has('Another device uses that name', 'dialog')
+    await a.fill('label', name)
+    await a.button('Approve my device')
+  }
   await a.has('Open this approval', 'dialog')
   const second = await words(a)
   assert.notDeepEqual(first, second)
   const file = await code(a)
   assert.ok(file.startsWith('llap:private:1:'))
-  assert.ok(!file.includes('Living room laptop'))
+  assert.ok(!file.includes(name))
   if (relay) {
     assert.ok(!file.includes(relay))
     assert.ok(!request.includes(relay))
@@ -71,7 +76,7 @@ export async function pair(
   await b.has('Is this your profile?', 'dialog')
   assert.deepEqual(await words(b), second)
   await b.snap('device-confirm')
-  await b.click('[name=matches]')
+  await b.click('[name=wordsMatch]')
   await b.fill('password', secondPhrase)
   if (relay && share) {
     await b.has(relay, '.deviceDelivery')
@@ -102,7 +107,7 @@ export async function pair(
   await b.ready()
   if (relay) assert.equal((await b.js('window.serviceRequests')) > 0, connect)
   await a.button('Done')
-  await a.has('Living room laptop', 'dialog')
+  await a.has(name, 'dialog')
   await a.snap('devices')
   await a.closeModal()
 }

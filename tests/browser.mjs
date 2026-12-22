@@ -132,7 +132,13 @@ export async function fixture(t, handler = serve, flags = [], timeoutMs = 12000)
     const wait = async (expression, timeout = 6000) => {
       const start = Date.now()
       do {
-        const value = await js(expression)
+        // An expected reload (for example locking a tab) can replace the
+        // document between two observations. Only repeat the wait predicate.
+        const value = await js(expression).catch((error) => {
+          if (error.message === 'Runtime.evaluate Inspected target navigated or closed')
+            return false
+          throw error
+        })
         if (value) return value
         await delay(45)
       } while (Date.now() - start < timeout)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-74'
+const version = '302-shell-75'
 const scope = self.registration.scope
 const cacheName = version + '@' + scope
 const paths = [
@@ -44,7 +44,7 @@ const paths = [
   ...'alerts approval audience author call changes channel codec connection consensus delivery device-return devices encounter envelope events extensions fields history links live mail media membership network network-file pairing qr-parts reach receipts relay-access relay-view rendezvous review routes statement tools transfer translations words'
     .split(' ')
     .map((name) => 'protocol/' + name + '.js'),
-  ...'account activity alerts attachments audience authors calls call-view capture carrier chat-find compare consensus conversations demo device-state devices discovery dom drafts edition encounter explore feed guides link live live-view local main offline operator passphrase pending people polls qr qr-series reach recovery relay-settings reviews service-invite service-status session storage store talk tools translations vault verification views web-links writing'
+  ...'access-methods account activity alerts attachments audience authors calls call-view capture carrier chat-find compare consensus conversations demo device-state device-unlock devices discovery dom drafts edition encounter explore feed guides link live live-view local main offline operator passphrase pending people polls qr qr-series reach recovery relay-settings reviews service-invite service-status session session-lock storage store talk tools translations unlock-settings vault verification views web-links writing'
     .split(' ')
     .map((name) => 'app/' + name + '.js'),
   'vendor/qrcodegen.js',

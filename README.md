@@ -215,6 +215,8 @@ For a local exercise, set `CHROMIUM_PATH` to a Chromium executable and run `HIST
 
 ## Remember this device
 
+Open the [device guide](docs/guide.html#unlock) on the phone or laptop you plan to use. **Check this browser** asks the browser about built-in verification and support for unlocking encrypted data. It works without a profile and only runs when selected. A browser can support a feature even if the chosen key doesn’t. Complete setup and use **Try it now** to check that specific login.
+
 Under **Settings → Devices**, name each device and open its [sign-in methods](docs/guide.html#unlock). A device here means one stored browser profile. Set a separate idle lock time for this tab’s browser, or lock manually. Other tabs lock on a local lock notice. Browser scheduling can delay a background lock. Check the screen before handing it to someone else.
 
 [Quick unlock](docs/app/device-unlock.js) asks a platform authenticator or a separate key for user verification and a [WebAuthn PRF](https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API/WebAuthn_extensions) result. A fresh assertion checks the signature, challenge, origin, site, credential ID, user presence and verification. An optional setting accepts only credentials the authenticator reports as ineligible for backup. This cannot establish a physical computer’s identity, measured boot, its disk encryption, hardware key storage or the identity of a person. No manufacturer attestation is requested. Older registrations have no saved verification key and show unknown sync status. Remove and enroll them again to use the new checks.

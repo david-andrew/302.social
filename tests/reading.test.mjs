@@ -61,6 +61,11 @@ test('read the feed, expand a reply and navigate the guide with scripting disabl
 test('the guide index and volunteer instructions can be reached directly on a small phone without scripts', async (t) => {
   const site = await fixture(t)
   const p = await site.page({ scripts: false, path: '/guide.html', width: 390, height: 844 })
+  assert.equal(
+    await p.js('document.querySelector("#unlockCheck button").getClientRects().length'),
+    0,
+  )
+  assert.ok(await p.js('document.body.innerText.includes("Remember this device")'))
   const fits = async () => {
     assert.equal(
       await p.js('document.documentElement.scrollWidth - document.documentElement.clientWidth'),

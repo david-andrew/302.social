@@ -4,6 +4,52 @@ import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
 import { tab, phrase } from './flows.mjs'
 
+test('the guide checks this browser only on request, without creating a login or opening a profile', async (t) => {
+  const site = await fixture(t)
+  const p = await site.page({ path: null, width: 320, height: 740 })
+  await p.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `
+      window.queries = 0
+      window.logins = 0
+      navigator.credentials.get = navigator.credentials.create = () => ++logins
+      PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = async () => { ++queries; return true }
+      PublicKeyCredential.getClientCapabilities = async () => { ++queries; return {'extension:prf':true} }
+    `,
+  })
+  await p.go('/guide.html#unlock')
+  await p.wait('!document.querySelector("#unlockCheck").hidden')
+  assert.equal(await p.js('queries'), 0)
+  const check = async (text) => {
+    await p.click('#unlockCheck button')
+    await p.wait(
+      'document.querySelector("#unlockResult").innerText.includes(' + JSON.stringify(text) + ')',
+    )
+  }
+  await check('supports unlocking encrypted data')
+  assert.equal(await p.js('queries'), 2)
+  await p.snap('check-this-browser')
+  await p.js("PublicKeyCredential.getClientCapabilities = async () => ({'extension:prf':false})")
+  await check('can’t unlock encrypted data this way')
+  await p.js(
+    'PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = async () => false; PublicKeyCredential.getClientCapabilities = undefined',
+  )
+  await check('A separate security key may still work')
+  await p.js(
+    'PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = async () => { throw Error() }',
+  )
+  await check('didn’t say whether it can use your screen lock')
+  await p.js('window.PublicKeyCredential = undefined')
+  await check('You can use your passphrase')
+  assert.equal(await p.js('logins'), 0)
+  assert.equal(await p.js('localStorage.length'), 0)
+  assert.equal(await p.js('indexedDB.databases().then(dbs=>dbs.length)'), 0)
+  assert.equal(
+    await p.js('document.documentElement.scrollWidth - document.documentElement.clientWidth'),
+    0,
+  )
+  assert.deepEqual(site.errors, [])
+})
+
 async function device(t, options = {}) {
   const site = await fixture(t)
   const p = await tab(site, { width: 320, height: 710 })

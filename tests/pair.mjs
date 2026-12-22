@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from 'node:assert/strict'
+import { phrase } from './flows.mjs'
 export const secondPhrase = 'another separate passphrase for a test'
 const words = async (p) => {
   await p.wait('document.querySelectorAll(".wordList b").length===8')
@@ -42,6 +43,8 @@ export async function pair(
   await a.button('Approve my device')
   assert.ok(await a.js('!document.querySelector("[name=matches]").validity.valid'))
   await a.click('[name=matches]')
+  if (!(await a.js('!!document.querySelector("[name=confirmMethod]")')))
+    await a.fill('currentPassword', phrase)
   await a.button('Approve my device')
   await a.has('Open this approval', 'dialog')
   const second = await words(a)

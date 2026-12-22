@@ -96,13 +96,13 @@ test(
     await deviceMenu(ari)
     await ari.button('Lost a device?')
     await ari.button('Remove Living room laptop')
+    await ari.fill('currentPassword', phrase)
     await ari.button('Remove device')
     await ari.has('Device removed', 'dialog')
     await ari.has('Your service has the change.', 'dialog')
     // The private service denies this device before it can read its own
     // signed revocation. Don't infer a reason from the denial alone.
-    await other.has('Messages paused', 'dialog')
-    await other.has('Check Settings → Devices on your original device.', 'dialog')
+    await other.has('Your service stopped accepting this device', '.gate')
     assert.equal(await other.js('document.querySelector("dialog [name=text]")'), null)
     assert.deepEqual(site.errors.splice(0), [
       'Failed to load resource: the server responded with a status of 401 (Unauthorized)',

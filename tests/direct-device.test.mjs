@@ -2,7 +2,7 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tab, scanFrom } from './flows.mjs'
+import { phrase, tab, scanFrom } from './flows.mjs'
 import { localOnly, localSite, redirectLocal } from './rendezvous.mjs'
 import { deviceMenu, code, secondPhrase, paste } from './pair.mjs'
 
@@ -52,6 +52,7 @@ async function grant(a, b) {
   await a.wait('videoTracks.every(t=>t.readyState==="ended")')
   await a.fill('label', 'Pocket device')
   await a.click('[name=matches]')
+  await a.fill('currentPassword', phrase)
   await a.button('Approve my device')
   await a.has('Open this approval', 'dialog')
   assert.notDeepEqual(await words(a), first)
@@ -126,6 +127,7 @@ test(
     assert.deepEqual(await words(a), await words(b))
     await a.button('Remove unfinished device')
     await a.has('Remove Pocket device?', 'dialog')
+    await a.fill('currentPassword', phrase)
     await a.button('Remove device')
     await a.has('Device removed', 'dialog')
     await a.button('Done')

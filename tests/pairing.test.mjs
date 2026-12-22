@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
-import { tab } from './flows.mjs'
+import { phrase, tab } from './flows.mjs'
 import { secondPhrase, deviceMenu, pair, privateSync, paste } from './pair.mjs'
 async function post(p, text) {
   await p.button('New post')
@@ -47,6 +47,7 @@ test('pair two independent browsers, merge offline work and bookmarks, then reti
   await b.closeModal()
   await deviceMenu(a)
   await a.button('Remove')
+  await a.fill('currentPassword', phrase)
   await a.button('Remove device')
   await a.has('Device removed', 'dialog')
   await a.button('Exchange updates')
@@ -55,8 +56,7 @@ test('pair two independent browsers, merge offline work and bookmarks, then reti
   await b.button('Account and settings')
   await b.button('Exchange updates')
   await b.accept(await a.packet())
-  await b.has('This device no longer has access.', 'main')
-  await b.closeModal()
+  await b.has('This device no longer has access.', '.gate')
   await b.go()
   await b.fill('password', secondPhrase)
   await b.button('Unlock')
@@ -89,7 +89,11 @@ test(
     assert.equal(r.net.devices.size, 1)
     await deviceMenu(a)
     await a.button('Remove')
+    await a.fill('currentPassword', phrase)
     await a.button('Remove device')
+    await b.has('This device no longer has access.', '.gate')
+    await b.fill('password', secondPhrase)
+    await b.button('Unlock')
     await b.has('This device no longer has access.', 'main')
     await a.clean()
     await b.clean()

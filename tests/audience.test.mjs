@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
-import { tab, connect, transfer } from './flows.mjs'
+import { phrase, tab, connect, transfer } from './flows.mjs'
 import { pair, deviceMenu } from './pair.mjs'
 
 async function words(p) {
@@ -72,6 +72,7 @@ test('review a new device against its eight words, keep the unsent draft, then r
   await deviceMenu(b)
   await b.button('Lost a device?')
   await b.button('Remove Living room laptop')
+  await b.fill('currentPassword', phrase)
   await b.button('Remove device')
   await b.has('Device removed', 'dialog')
   await b.closeModal()

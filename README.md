@@ -85,6 +85,14 @@ Open **Explore** to browse topics and places. Search text, reply authors, topics
 
 For a changing feed, serve the downloaded `writer.html` or `writer.json` over HTTPS at a stable address with CORS enabled for readers. Use **Following → Open a writer page** to approve that host, then **Check for updates** to request fresh editions. The client omits credentials and referrers, refuses redirects and rejects key changes or rollbacks. The server still sees a request from the device and may withhold a newer edition. A first-time reader needs a trusted source for the public key. Signed copies can sync privately between paired devices. External addresses remain local.
 
+## Relationships, pets and communities
+
+Open **Profile → Relationships, pets & communities**. [Try the demo](https://mock.302.social/) to see how Alex and Maya list the same two cats. Open **Sunday photo walk → Message members** to review the recipients and return to their existing chat. The demo uses disposable keys and goes through the same publication and acceptance steps as other profiles.
+
+The [optional LLAP extension](docs/protocol/protocol.md#relationships-and-shared-cards) records an agreement between two people or a shared card with a stable ID. Personal roles can differ in each direction. The invitation’s participants and device references are public. Proposed wording and the card reference are encrypted for the two people’s current devices. An acceptance publishes the agreed details. A decline leaves the terms encrypted. Either person can withdraw. A card’s creator can retire it. Old copies can remain.
+
+[Profile views](docs/app/profile-items.js) show only associations in the current network. Outside follows and portable writer pages exclude them. A group or pet never gets a key, a vote or a route to another person. For private groups, start an ordinary conversation instead of publishing a community. Opening a card’s chat reviews the exact recipients, checks current paths and reuses a conversation only for the same people. Changes to a community never change the participants of an earlier chat.
+
 ## Conversations
 
 For a small group, open **Messages → New group** after linking. Each participant can link through a different person. Choose the people explicitly. Returning users can jump straight into an unread conversation from an empty feed. The count on Messages excludes muted or paused conversations. Visible, successfully opened incoming messages are tracked privately by signed ID, including late arrivals. Links starting with `https://` or `http://` open on request, with no automatic preview fetch.

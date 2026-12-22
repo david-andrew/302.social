@@ -98,9 +98,11 @@ test(
     })
     await neighbor.button('Account and settings')
     await neighbor.button('Exchange updates')
+    const saving = site.events.length
     await neighbor.button('Save update')
-    const file = join(site.profile, '302-update.llap')
-    for (let i = 0; i < 100 && !existsSync(file); i++) await delay(25)
+    const download = await site.download(saving)
+    assert.equal(download.suggestedFilename, '302-update.llap')
+    const file = download.filePath ?? join(site.profile, download.suggestedFilename)
     const { root } = await client.send('DOM.getDocument')
     const { nodeId } = await client.send('DOM.querySelector', {
       nodeId: root.nodeId,
@@ -248,6 +250,7 @@ test(
     await garden.button('Prepare network file')
     await garden.has('Use until', 'dialog')
     await garden.snap('operator-ready')
+    const saving = site.events.length
     await garden.button('1 · Save network file')
     await garden.button('2 · Copy settings')
     const settings = await garden.js('globalThis.copied')
@@ -255,8 +258,9 @@ test(
     assert.deepEqual(Object.keys(pin).sort(), ['root', 'tip', 'until'])
     assert.ok(pin.until >= started + 900000 && pin.until <= Date.now() + 900000)
     assert.equal(await garden.js('document.querySelector("[name=networkPin]").value'), settings)
-    const file = join(site.profile, '302-update.llap')
-    for (let i = 0; i < 100 && !existsSync(file); i++) await delay(25)
+    const download = await site.download(saving)
+    assert.equal(download.suggestedFilename, '302-update.llap')
+    const file = download.filePath ?? join(site.profile, download.suggestedFilename)
     const text = await readFile(file, 'utf8')
     assert.equal(JSON.parse(text).tip, pin.tip)
     assert.equal(JSON.parse(text).sender, pin.root)

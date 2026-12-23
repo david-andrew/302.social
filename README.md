@@ -187,13 +187,19 @@ The [LLAP tools extension](docs/protocol/protocol.md#shared-lists) carries signe
 
 ## Prepare for offline use
 
-Open **Settings → Use offline** on both devices while online. Check for **Ready offline** and try reopening the site without a connection before you rely on it. The service worker checks a fixed set of public app files. The profile, drafts, key material, third-party writer pages and relay responses stay outside that cache. **Save offline files again** retries an incomplete public download. The browser decides when to offer [installation](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/How_to/Trigger_install_prompt). An update waits for all open windows to close. A browser may clear the app or its data, so keep backups.
+Open **Settings → Use offline** on both devices while online. Check for **Ready offline** and try reopening the site without a connection before you rely on it. The service worker checks a fixed set of public app files. The profile, drafts, key material, third-party writer pages and relay responses stay outside that cache. **Save offline files again** retries an incomplete public download. The browser decides when to offer [installation](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/How_to/Trigger_install_prompt). A browser may clear the app or its data, so keep backups.
+
+### Update one tab
+
+Choose **Settings → Check for app updates**. After the [update](docs/guide.html#app-updates) is ready, **Reload this tab** opens the saved profile at the unlock screen. Finish calls and unsaved work first. Other windows can stay open.
+
+The [service worker](docs/sw.js) activates after saving the complete public bundle. New navigations use it immediately. Older windows keep their assets while in use. A local cache records temporary browser window IDs and bundle names so a worker restart preserves those assignments. On subsequent visits the worker discards obsolete assignments and unused app bundles for its own scope.
 
 ## With JavaScript off
 
 The HTML sample feed includes topics, two Spanish translations and nested discussions. The [guide](docs/guide.html) and [protocol](docs/protocol/protocol.md) work without scripts. An author can choose **Post options → Save a reading copy** to share just their own post as standalone HTML. It includes their display name and any attached photo. No keys, network history or replies are exported. A reading copy cannot verify a signature or show later changes.
 
-Opening a personal feed, creating an identity, checking links and reading encrypted messages require local code. GitHub Pages has no access to your keys or personal feed. With scripting on, a service worker stores only a fixed set of interface files and sample art. Close all site tabs and reopen to activate a new release.
+Opening a personal feed, creating an identity, checking links and reading encrypted messages require local code. GitHub Pages has no access to your keys or personal feed.
 
 ## Check or restore a backup
 
@@ -209,7 +215,7 @@ On a replacement device, **I have a profile → Restore from a backup** starts r
 
 The app still downloads a single portable, encrypted version-one backup. Locally, [device history](docs/app/device-pages.js) keeps complete runs of roughly 128 KiB of signed events in separate encrypted IndexedDB entries. The encrypted index binds each run to the profile, position and signed history. A new draft replaces the preferences and short unfinished tail. New pages and the updated index commit in [one transaction](https://developer.mozilla.org/en-US/docs/Web/API/IDBDatabase/transaction) with the strict durability hint. A fresh unlock still checks every signature and checkpoint. Forgetting a profile removes all its pages.
 
-The app reads the previous one-record layout and moves larger copies over on their next save. Older builds cannot read the new local layout. Keep a separate backup before downgrading, clearing the browser or moving devices. Close other tabs when updating. Browser storage can still be evicted.
+The app reads the previous one-record layout and moves larger copies over on their next save. Older builds cannot read the new local layout. Keep a separate backup before downgrading, clearing the browser or moving devices. Reload older tabs before editing the same profile there. Browser storage can still be evicted.
 
 For a local exercise, set `CHROMIUM_PATH` to a Chromium executable and run `HISTORY_DAYS=180 PROFILES=8 node --test tests/profile-history.mjs`. This creates disposable profiles, 43 short encrypted messages per simulated day, five draft saves and five new messages. It checks the restored history, draft and latest reply in a fresh unlock. The two settings accept 1–180 days and 3–8 profiles. It runs on loopback, excludes internet delivery and uses no real profiles.
 

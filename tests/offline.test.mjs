@@ -64,6 +64,14 @@ test('offline readiness notices a missing file and restores the public bundle wi
   await a.has('Offline files are missing', 'dialog')
   await a.button('Save offline files again')
   await a.has('Ready offline.', 'dialog .notice')
+  // Removing all saved app files is different from clearing site data.
+  await a.js(`caches.keys().then(names=>Promise.all(names
+    .filter(name=>name.startsWith('302-shell-') || name.startsWith('302-open-windows@'))
+    .map(name=>caches.delete(name))))`)
+  await a.button('Check again')
+  await a.has('Offline files are missing', 'dialog')
+  await a.button('Save offline files again')
+  await a.has('Ready offline.', 'dialog .notice')
   assert.ok(await a.js('caches.has("302-unrelated")'))
   await a.closeModal()
   await disconnect(a)
@@ -92,60 +100,143 @@ test('offline readiness notices a missing file and restores the public bundle wi
   await a.clean()
 })
 
-test('a saved homepage explains an available update and keeps a signup in progress', async (t) => {
+async function versions(t, initial) {
   const worker = await readFile(new URL('../docs/sw.js', import.meta.url), 'utf8')
-  let version = '302-shell-10005'
+  const account = await readFile(new URL('../docs/app/account.js', import.meta.url), 'utf8')
+  const release = { number: initial, incomplete: false }
   const site = await fixture(t, (req, res) => {
+    if (release.incomplete && req.url === '/art/icon512.png') return res.writeHead(503).end()
+    if (req.url === '/app/account.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' })
+      return res.end(account + '\nwindow.testRelease=' + release.number)
+    }
     if (req.url !== '/sw.js') return serve(req, res)
     res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' })
-    res.end(worker.replace(/302-shell-\d+/, version))
+    res.end(worker.replace(/302-shell-\d+/, '302-shell-' + release.number))
   })
+  return { site, release }
+}
+const source = 'fetch("/sw.js").then(response=>response.text())'
+const checkForUpdate = (p) =>
+  p.js('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
+
+test('an open signup stays intact as a second window opens the new release', async (t) => {
+  const { site, release } = await versions(t, 10005)
   const a = await tab(site)
   await a.wait('Boolean(navigator.serviceWorker.controller)')
   assert.equal(await a.js('!!document.querySelector(".updateHint")'), false)
   await a.button('Create a profile')
   await a.fill('name', 'Quinn')
-  version = '302-shell-10006'
-  await a.js('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
+  release.number++
+  await checkForUpdate(a)
   await a.has('A new version is ready', '.updateHint')
   assert.equal(await a.js('document.querySelector("dialog[open] [name=name]").value'), 'Quinn')
-  await a.closeModal()
-  await a.has('close all 302.social tabs', 'main')
   const b = await tab(site, { context: a.context })
-  await b.has('A new version is ready', '.updateHint')
-  await b.close()
-  await a.close()
-  const c = await tab(site, { context: a.context })
-  await c.wait('Boolean(navigator.serviceWorker.controller)')
-  await c.wait('caches.keys().then(names=>!names.some(name=>name.startsWith("302-shell-10005@")))')
-  assert.equal(await c.js('!!document.querySelector(".updateHint")'), false)
-  await c.clean()
+  assert.equal(await b.js('testRelease'), 10006)
+  assert.equal(await b.js('!!document.querySelector(".updateHint")'), false)
+  assert.equal(await a.js('testRelease'), 10005)
+  assert.ok((await a.js(source)).includes('302-shell-10005'))
+  assert.ok((await b.js(source)).includes('302-shell-10006'))
+  await a.closeModal()
+  await a.button('Reload this tab')
+  await a.wait('window.testRelease===10006')
+  await a.wait('caches.keys().then(names=>!names.some(name=>name.startsWith("302-shell-10005@")))')
+  assert.equal(await a.js('!!document.querySelector(".updateHint")'), false)
+  await a.clean()
+  await b.clean()
 })
 
-test('the worker source stays readable offline without holding back an update after the last tab closes', async (t) => {
-  const worker = await readFile(new URL('../docs/sw.js', import.meta.url), 'utf8')
-  let version = '302-shell-10001'
-  const site = await fixture(t, (req, res) => {
-    if (req.url !== '/sw.js') return serve(req, res)
-    res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' })
-    res.end(worker.replace(/302-shell-\d+/, version))
-  })
-  const a = await tab(site)
+test('update just this tab from Settings while a second tab keeps its form and offline files', async (t) => {
+  const { site, release } = await versions(t, 10001)
+  const a = await tab(site, { width: 340, height: 740 })
   await a.enroll('Linden')
   await a.wait('Boolean(navigator.serviceWorker.controller)')
-  const source = 'fetch("/sw.js").then(response=>response.text())'
-  assert.ok((await a.js(source)).includes(version))
-  version = '302-shell-10002'
-  await a.js('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
-  await a.wait('navigator.serviceWorker.ready.then(reg=>reg.waiting?.state==="installed")')
-  assert.ok((await a.js(source)).includes('302-shell-10001'))
-  await a.close()
   const b = await tab(site, { context: a.context })
-  await b.wait('Boolean(navigator.serviceWorker.controller)')
-  await b.wait('caches.keys().then(names=>!names.some(name=>name.startsWith("302-shell-10001@")))')
+  await b.fill('password', 'work in progress')
+  await a.button('Account and settings')
+  await a.button('Check for app updates')
+  await a.has('using the latest version', 'dialog')
+  release.number++
+  await a.button('Check for app updates')
+  await a.has('A new version is ready', 'dialog')
+  await a.snap('app-update-ready')
+  await a.button('Reload this tab')
+  await a.has('Welcome back', '.gate')
+  assert.equal(await a.js('testRelease'), 10002)
+  await a.fill('password', phrase)
+  await a.button('Unlock')
+  await a.ready()
+  await a.button('Account and settings')
+  await a.has('Remember this device', 'dialog')
+  assert.doesNotMatch(await a.js('document.querySelector("dialog").innerText'), /passkey/i)
+  assert.equal(await b.js('document.querySelector("[name=password]").value'), 'work in progress')
+  await b.has('Reload this tab', '.gate .updateHint')
+  assert.ok((await b.js(source)).includes('302-shell-10001'))
   await disconnect(b)
-  assert.ok((await b.js(source)).includes(version))
+  assert.equal(await b.js('testRelease'), 10002)
+  assert.ok((await b.js(source)).includes('302-shell-10002'))
+  await b.wait('caches.keys().then(names=>!names.some(name=>name.startsWith("302-shell-10001@")))')
+  await a.clean()
   await b.clean()
+})
+
+test('an incomplete download leaves the active app usable and the same update can be retried', async (t) => {
+  const { site, release } = await versions(t, 10010)
+  const a = await tab(site)
+  await a.enroll('Reese')
+  await a.wait('!!navigator.serviceWorker.controller')
+  await a.button('Account and settings')
+  release.number++
+  release.incomplete = true
+  await a.button('Check for app updates')
+  await a.has('Couldn’t finish checking', 'dialog')
+  assert.equal(await a.js('document.querySelector(".releaseReady").hidden'), true)
+  assert.ok((await a.js(source)).includes('302-shell-10010'))
+  const b = await tab(site, { context: a.context })
+  assert.equal(await b.js('testRelease'), 10010)
+  await disconnect(b)
+  assert.equal(await b.js('testRelease'), 10010)
+  await b.close()
+  release.incomplete = false
+  await a.button('Check for app updates')
+  await a.has('A new version is ready', 'dialog')
+  await a.button('Reload this tab')
+  await a.has('Welcome back', '.gate')
+  assert.equal(await a.js('testRelease'), 10011)
+})
+
+test('each window keeps its own release through two upgrades and a worker restart', async (t) => {
+  const { site, release } = await versions(t, 10020)
+  const a = await tab(site)
+  await a.wait('!!navigator.serviceWorker.controller')
+  await a.js('caches.open("302-shell-903@"+location.origin+"/another/").then(()=>true)')
+  release.number++
+  await checkForUpdate(a)
+  await a.has('A new version is ready', '.updateHint')
+  const b = await tab(site, { context: a.context })
+  assert.equal(await b.js('testRelease'), 10021)
+  release.number++
+  await checkForUpdate(b)
+  await b.has('A new version is ready', '.updateHint')
+  const c = await tab(site, { context: a.context })
+  assert.equal(await c.js('testRelease'), 10022)
+  // This fixture has a dedicated, disposable browser process.
+  await c.send('ServiceWorker.enable')
+  await c.send('ServiceWorker.stopAllWorkers')
+  for (const [p, number] of [
+    [a, 10020],
+    [b, 10021],
+    [c, 10022],
+  ]) {
+    assert.equal(await p.js('testRelease'), number)
+    assert.ok((await p.js(source)).includes('302-shell-' + number))
+  }
+  await b.close()
+  await c.go('/index.html')
+  await c.wait('caches.keys().then(keys=>!keys.some(n=>n.startsWith("302-shell-10021@")))')
+  assert.ok((await a.js(source)).includes('302-shell-10020'))
+  assert.equal(await c.js('caches.has("302-shell-903@"+location.origin+"/another/")'), true)
+  await c.clean()
 })
 
 test('two offline browsers can still meet, compare the saved words and deliver a message', async (t) => {

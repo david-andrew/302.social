@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Bump this name when shipping the site. An update waits until active tabs have closed.
-const version = '302-shell-81'
+// Bump this name when shipping the site. Only a complete bundle can take over.
+const version = '302-shell-82'
 const scope = self.registration.scope
 const cacheName = version + '@' + scope
 const paths = [
@@ -59,20 +59,105 @@ async function save() {
     ),
   )
 }
-self.addEventListener('install', (event) => event.waitUntil(save()))
+self.addEventListener('install', (event) => event.waitUntil(save().then(() => self.skipWaiting())))
+
+// A navigation always gets the current release. Windows already running can
+// still load their own scripts, dictionaries and other assets. The browser can
+// stop a worker between requests, so keep the assignments across restarts.
+// This record holds only opaque window IDs and cache names, never page URLs.
+const registry = '302-open-windows@' + scope
+const registryKey = new URL('.302-open-windows', scope).href
+const ours = (name) =>
+  (/^302-shell-\d+@/.test(name) && name.slice(name.indexOf('@') + 1) === scope) ||
+  (new URL(scope).pathname === '/' && /^302-shell-\d+$/.test(name))
+let assignments, pruning
+
+async function readRegistry() {
+  // Missing or damaged housekeeping data must not prevent the app from loading.
+  try {
+    const entry = await caches.match(registryKey, { cacheName: registry })
+    if (entry) {
+      const { active, windows } = await entry.json()
+      return {
+        active,
+        windows: new Map(windows.filter(([, name]) => typeof name === 'string' && ours(name))),
+      }
+    }
+  } catch {}
+  return { windows: new Map() }
+}
+const windowsInUse = () => (assignments ??= readRegistry().then((record) => record.windows))
+async function remember(windows) {
+  const cache = await caches.open(registry)
+  const data = JSON.stringify({ active: cacheName, windows: [...windows] })
+  await cache.put(registryKey, new Response(data))
+}
+async function removeUnused(windows, previous) {
+  const keep = new Set([cacheName, ...windows.values()])
+  // A new worker might already be saving another release. Only consider
+  // caches that were known to be retired when this operation began.
+  for (const name of new Set(previous)) {
+    if (ours(name) && !keep.has(name)) await caches.delete(name)
+  }
+}
+async function activate() {
+  const { active, windows } = await readRegistry()
+  const older = (await caches.keys()).filter((name) => ours(name) && name !== cacheName)
+  // Before release 82 the active bundle preceded any waiting downloads.
+  const previous = older.includes(active) ? active : older[0]
+  const retained = new Map()
+  if (previous) {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    for (const client of clients) {
+      if (!client.url.startsWith(scope)) continue
+      const name = windows.get(client.id)
+      retained.set(client.id, older.includes(name) ? name : previous)
+    }
+  }
+  assignments = Promise.resolve(retained)
+  await remember(retained)
+  await self.clients.claim()
+  await removeUnused(retained, older)
+}
+self.addEventListener('activate', (event) => event.waitUntil(activate()))
+
+// Reclaim a retired release when the last page using it has gone away.
+async function prune() {
+  const windows = await windowsInUse()
+  if (!windows.size || self.registration.installing || self.registration.waiting) return
+  const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  const live = new Set(clients.map((client) => client.id))
+  const remaining = new Map([...windows].filter(([id]) => live.has(id)))
+  if (remaining.size === windows.size) return
+  await remember(remaining)
+  assignments = Promise.resolve(remaining)
+  await removeUnused(remaining, windows.values())
+}
+function pruneOnce() {
+  return (pruning ??= prune().finally(() => {
+    pruning = null
+  }))
+}
+
 // Only answer questions about the fixed public bundle. Never accept a URL,
 // history, user identifier or cache name from the caller.
 self.addEventListener('message', (event) => {
   const reply = event.ports[0]
   if (
     !reply ||
-    !['302.check', '302.repair'].includes(event.data) ||
+    !['302.check', '302.repair', '302.release'].includes(event.data) ||
     !event.source?.url.startsWith(scope)
   )
     return
   event.waitUntil(
     (async () => {
       try {
+        if (event.data === '302.release') {
+          await pruneOnce()
+          const name = (await windowsInUse()).get(event.source.id)
+          reply.postMessage({ version, outdated: !!name && name !== cacheName })
+          return
+        }
         const cache = await caches.open(cacheName)
         const keys = new Set((await cache.keys()).map((r) => r.url))
         const missing = [...urls].some((url) => !keys.has(url))
@@ -93,29 +178,26 @@ self.addEventListener('message', (event) => {
     })(),
   )
 })
-self.addEventListener('activate', (event) =>
-  event.waitUntil(
-    (async () => {
-      for (const name of await caches.keys()) {
-        const previous = /^302-shell-\d+@/.test(name) && name.slice(name.indexOf('@') + 1) === scope
-        const legacy = new URL(scope).pathname === '/' && /^302-shell-\d+$/.test(name)
-        if ((previous || legacy) && name !== cacheName) await caches.delete(name)
-      }
-      await self.clients.claim()
-    })(),
-  ),
-)
 self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   url.hash = ''
   if (!urls.has(url.href)) return
+  const navigation = request.mode === 'navigate'
+  if (navigation) event.waitUntil(pruneOnce())
   event.respondWith(
-    caches
-      .open(cacheName)
-      .then((cache) => cache.match(url.href))
-      .then((hit) => hit || fetch(request)),
+    (async () => {
+      const previous = !navigation && event.clientId && (await windowsInUse()).get(event.clientId)
+      const name = previous || cacheName
+      const hit = await caches.match(url.href, { cacheName: name })
+      if (hit) return hit
+      if (previous) {
+        const current = await caches.match(url.href, { cacheName })
+        if (current) return current
+      }
+      return fetch(request)
+    })(),
   )
 })
 

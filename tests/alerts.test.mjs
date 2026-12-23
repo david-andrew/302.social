@@ -288,8 +288,15 @@ test(
     await a.has('Draft saved', 'dialog')
     await a.wait('!document.querySelector("nav [data-unread]")')
     version = '302-shell-10004'
+    await a.js('window.initialWorker=navigator.serviceWorker.controller;true')
     await a.js('navigator.serviceWorker.ready.then(reg=>reg.update()).then(()=>true)')
-    await a.wait('navigator.serviceWorker.ready.then(reg=>reg.waiting?.state==="installed")')
+    await a.wait(
+      'navigator.serviceWorker.controller !== initialWorker && navigator.serviceWorker.controller?.state==="activated"',
+    )
+    assert.equal(
+      await a.js('document.querySelector("dialog [name=text]").value'),
+      'I still need to check',
+    )
     await a.close()
     await b.close()
     await third.close()

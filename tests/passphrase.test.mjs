@@ -47,6 +47,36 @@ test('a short passphrase from an earlier release still opens its original keys',
   }
   assert.deepEqual(await unlock(v, password), me)
 })
+test('password suggestions and relay setup stay optional, including after filling the field', async (t) => {
+  const a = await tab(await fixture(t), { width: 320, height: 720 })
+  await a.button('Create a profile')
+  await a.has('Suggest a password for me', 'dialog')
+  await a.has('No email, phone number or server needed', 'dialog')
+  const controls = () =>
+    a.js(
+      '[...document.querySelectorAll(".phraseTools select, .phraseTools button, [name=relay]")].map(el=>el.checkVisibility())',
+    )
+  assert.deepEqual(await controls(), [false, false, false])
+  await a.fill('name', 'Sage')
+  await a.fill('password', phrase)
+  assert.deepEqual(await controls(), [false, false, false])
+  await a.snap('suggestions-closed')
+  await a.click('.phraseTools summary')
+  await a.has('Replace with random words', 'dialog')
+  assert.deepEqual(await controls(), [true, true, false])
+  await a.snap('suggestions-open')
+  await a.click('.phraseTools summary')
+  assert.equal(await a.js('document.querySelector("[name=password]").value'), phrase)
+  assert.equal(await a.js('!!document.querySelector("[name=keptPhrase]")'), false)
+  await a.click('dialog .localSetup summary')
+  await a.has('Leave this blank', 'dialog')
+  assert.deepEqual(await controls(), [false, false, true])
+  await a.click('[name=consent]')
+  await a.button('Create profile')
+  await a.button('Later in Settings')
+  await a.ready()
+  await a.clean()
+})
 test('setup keeps a long paste intact and changing the passphrase preserves history', async (t) => {
   const site = await fixture(t),
     a = await tab(site)
@@ -85,6 +115,7 @@ test('setup keeps a long paste intact and changing the passphrase preserves hist
   await a.button('Account and settings')
   const id = await a.js('document.querySelector("dialog code").textContent')
   await a.button('Change passphrase')
+  assert.equal(await a.js('document.querySelector(".phraseTools details").open'), false)
   const next = '🖖'.repeat(1024)
   await a.fill('currentPassword', phrase)
   await a.button('Show current passphrase')
@@ -131,6 +162,7 @@ test('offline generation uses five to eight private words and keeps them out of 
   await a.button('Create a profile')
   await a.fill('name', 'Sage')
   await a.js('document.querySelector("[name=consent]").click()')
+  await a.click('.phraseTools summary')
   assert.equal(await a.js('document.querySelector(".phraseTools select").value'), '6')
   for (const n of [6, 5, 7, 8]) {
     await a.js('document.querySelector(".phraseTools select").value=' + n)
@@ -143,6 +175,9 @@ test('offline generation uses five to eight private words and keeps them out of 
     )
     assert.ok(await a.js('!document.querySelector("[name=keptPhrase]").checkValidity()'))
   }
+  await a.click('.phraseTools summary')
+  assert.ok(await a.js('document.querySelector("[name=keptPhrase]").checkVisibility()'))
+  assert.equal(await a.js('document.querySelector("dialog form").checkValidity()'), false)
   await a.button('Show passphrase')
   assert.ok(
     await a.js(

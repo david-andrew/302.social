@@ -100,7 +100,7 @@ test(
 )
 
 test(
-  'a new profile can act on a group invitation from home or Link up before publishing anything',
+  'a new profile can use a group invitation from home, Add device or Link up',
   options,
   async (t) => {
     const { site, url, traffic, r } = await setup(t)
@@ -134,6 +134,15 @@ test(
     await app.button('Write a public post')
     await app.has('before you publish', 'dialog')
     await app.closeModal()
+    await app.button('Account and settings')
+    await app.button('Devices')
+    await app.button('Add device')
+    await app.has('before adding a device', 'dialog')
+    await app.button('I have an invitation')
+    await paste(app, url)
+    await app.has('Join this group?', 'dialog')
+    await app.button('Continue without joining')
+    assert.deepEqual(traffic, [])
     await app.button('Link up')
     await app.has('before making a link', 'dialog')
     await app.has('can’t use it with this profile afterward', 'dialog')

@@ -5,6 +5,43 @@ import { fixture } from './browser.mjs'
 import { tab, connect, phrase } from './flows.mjs'
 import { serve } from '../server.mjs'
 
+test('phone navigation counts the system bar once, including after leaving fullscreen', async (t) => {
+  const a = await tab(await fixture(t), { startPath: '/mock/', width: 411, height: 752 })
+  await a.ready()
+  await a.send('Emulation.setTouchEmulationEnabled', { enabled: true })
+  const check = async (inset) => {
+    const bar = await a.js(`(() => {
+      const nav = document.querySelector('.left nav')
+      const css = getComputedStyle(nav)
+      return {
+        bottom: innerHeight - nav.getBoundingClientRect().bottom,
+        extra: parseFloat(css.paddingBottom) - parseFloat(css.paddingTop),
+        tappable: [...nav.querySelectorAll('button')].every(button => {
+          const r = button.getBoundingClientRect()
+          return button.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2))
+        })
+      }
+    })()`)
+    assert.deepEqual(bar, { bottom: 0, extra: inset, tappable: true })
+  }
+  await check(0)
+  await a.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 48 } })
+  await check(48)
+  // Exercise the Firefox rule in Chromium. Only substitute the feature
+  // probe, keeping the real touch and display-mode queries active.
+  await a.js(`(() => {
+    const sheet = [...document.styleSheets].find(s => s.href?.endsWith('/style.css'))
+    const rule = [...sheet.cssRules].find(r => r.conditionText?.includes('-moz-appearance'))
+    sheet.insertRule(rule.cssText.replace('-moz-appearance', 'appearance'), sheet.cssRules.length)
+  })()`)
+  await check(0)
+  await a.js('document.documentElement.requestFullscreen()')
+  await check(48)
+  await a.js('document.exitFullscreen()')
+  await check(0)
+  await a.clean()
+})
+
 test('sample, threaded discussions, search, explicit outside follows and a rehearsal', async (t) => {
   const site = await fixture(t)
   const a = await tab(site)

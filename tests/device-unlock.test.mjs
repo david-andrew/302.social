@@ -226,12 +226,35 @@ test('a provider without encrypted unlock can verify a separate browser key with
   await p.button('Account and settings')
   await p.button('Lock this device')
   await locked(p)
-  // Cancellation must leave the gate and saved method in place.
+  // Hold the device prompt open until we cancel it, then retry with the saved method.
   await p.js(`{const get=navigator.credentials.get.bind(navigator.credentials)
-    navigator.credentials.get=async()=>{navigator.credentials.get=get;throw new DOMException('cancelled','NotAllowedError')}; true}`)
-  await p.button('Unlock with this device')
+    navigator.credentials.get=()=>new Promise((_,reject)=>{
+      window.cancelPrompt=()=>{navigator.credentials.get=get;reject(new DOMException('cancelled','NotAllowedError'))}
+    }); true}`)
+  const button = 'document.querySelector(".gate button.primary")'
+  const color = 'getComputedStyle(' + button + ').color'
+  const idleColor = await p.js(color)
+  const motion = (value) =>
+    p.send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-reduced-motion', value }],
+    })
+  await motion('no-preference')
+  await p.click('.gate button.primary')
+  await p.wait('!!window.cancelPrompt')
+  assert.equal(await p.js(button + '.innerText'), 'Unlocking…')
+  assert.ok(await p.js(button + `.matches(':disabled[aria-busy="true"]')`))
+  const animation = 'getComputedStyle(' + button + ', "::before").animationName'
+  assert.notEqual(await p.js(animation), 'none')
+  await p.snap('unlock-pending')
+  await motion('reduce')
+  assert.equal(await p.js(animation), 'none')
+  assert.equal(await p.js(button + '.innerText'), 'Unlocking…')
+  // A touch can leave :hover active for the whole wait.
+  assert.equal(await p.js(color), idleColor)
+  await p.js('cancelPrompt()')
   await p.wait('!document.querySelector("#unlockProblem").hidden')
   await locked(p)
+  assert.ok(await p.js('document.querySelector(".gate button .i-Fingerprint")?.checkVisibility()'))
   await p.button('Unlock with this device')
   await p.ready()
   await settings(p, 'Unlock on this device')

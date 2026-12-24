@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. Only a complete bundle can take over.
-const version = '302-shell-95'
+const version = '302-shell-96'
 const scope = self.registration.scope
 const cacheName = version + '@' + scope
 const paths = [
@@ -41,10 +41,10 @@ const paths = [
   ...'LICENSE english spanish french italian portuguese czech japanese korean chinese_simplified chinese_traditional'
     .split(' ')
     .map((name) => 'words/' + name + '.txt'),
-  ...'alerts approval audience author bonds call changes channel codec connection consensus delivery device-return devices encounter envelope events extensions fields history links live locks mail media membership network network-file pairing qr-parts reach receipts relay-access relay-view rendezvous review routes statement tools transfer translations words'
+  ...'agreements alerts approval audience author bonds call changes channel codec connection consensus delivery device-return devices encounter envelope events extensions fields history links live locks mail media membership network network-file pairing qr-parts reach receipts relay-access relay-view rendezvous review routes sharing statement tools transfer translations words'
     .split(' ')
     .map((name) => 'protocol/' + name + '.js'),
-  ...'access-methods account activity alerts attachments audience authors bond-invites calls call-view capture carrier chat-find compare consensus conversations demo device-names device-state device-sync device-unlock devices diagnostic-channel diagnostics discovery dom drafts edition encounter explore feed guide-search guide-unlock guides link live live-view local lock-help main offline operator passphrase pending people pet-album pet-photos polls profile-items qr qr-series reach recovery relay-settings remote-lock reviews scan service-invite service-status session session-lock storage store talk tools translations troubleshoot unlock-settings unlock-support vault verification views web-links writing'
+  ...'access-methods account activity alerts attachments audience authors bond-invites calls call-view capture carrier chat-find compare consensus conversations demo device-names device-state device-sync device-unlock devices diagnostic-channel diagnostics discovery dom drafts edition encounter explore feed guide-search guide-unlock guides link live live-view local lock-help main offline operator passphrase pending people pet-album pet-photos polls profile-items qr qr-series reach recovery relay-settings remote-lock reviews scan service-invite service-status session session-lock storage store talk tools translations troubleshoot unlock-settings unlock-support vault verification views visibility privacy web-links writing'
     .split(' ')
     .map((name) => 'app/' + name + '.js'),
   'vendor/qrcodegen.js',

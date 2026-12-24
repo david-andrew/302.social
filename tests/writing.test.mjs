@@ -23,7 +23,7 @@ async function checkPhoto(p) {
 test('the short post form fits a small phone and never publishes a removed tag', async (t) => {
   const a = await tab(await fixture(t), { width: 320, height: 560 })
   await a.enroll('Kit')
-  await a.button('Write a public post')
+  await a.button('Write a post')
   await a.fill('text', 'Anyone for a walk?')
   await stored(a)
   const noTags = async () => {

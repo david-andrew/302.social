@@ -130,7 +130,7 @@ test(
     await a.has('My devices connected', '.deviceSummary')
     assert.ok(await a.js('document.documentElement.scrollWidth<=window.innerWidth'))
     await a.snap('device-only-status')
-    await a.button('Write a public post')
+    await a.button('Write a post')
     await a.fill('text', 'A post on both devices')
     await a.button('Post publicly')
     await b.has('A post on both devices', 'main')

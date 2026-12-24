@@ -453,7 +453,7 @@ test(
       duplicate: 'Living room laptop',
       name: 'Travel phone',
     })
-    await manual.button('Write a public post')
+    await manual.button('Write a post')
     await manual.fill('text', 'Checking the address I entered myself')
     await manual.button('Post publicly')
     await a.has('Checking the address I entered myself', 'main')

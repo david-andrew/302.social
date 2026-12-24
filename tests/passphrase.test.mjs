@@ -118,7 +118,7 @@ test('setup keeps a long paste intact and changing the passphrase preserves hist
   await a.snap('setup-mobile')
   await a.closeModal()
   await a.enroll('Rowan')
-  await a.button('Write a public post')
+  await a.button('Write a post')
   await a.fill('text', 'My saved history.')
   await a.button('Post publicly')
   await a.has('My saved history.')

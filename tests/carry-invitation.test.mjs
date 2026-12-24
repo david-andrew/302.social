@@ -112,7 +112,7 @@ test(
     const firstScreen = await app.js('document.querySelector("main").innerText')
     assert.match(firstScreen, /Use it before linking. It won’t work afterward/)
     assert.ok(
-      firstScreen.indexOf('I have a group invitation') < firstScreen.indexOf('Write a public post'),
+      firstScreen.indexOf('I have a group invitation') < firstScreen.indexOf('Write a post'),
     )
     assert.doesNotMatch(firstScreen, /eight words|QR code|both phones|Exchange updates/)
     assert.equal(await app.js('document.querySelector(".firstLinks button").innerText'), 'Link up')
@@ -129,7 +129,7 @@ test(
       true,
     )
     await app.snap('first-invitation')
-    await app.button('Write a public post')
+    await app.button('Write a post')
     await app.has('until you share updates or use a group invitation', 'dialog')
     const editor = await app.js('document.querySelector("dialog").innerText')
     assert.ok(editor.indexOf('use a group invitation') < editor.indexOf('Post publicly'))

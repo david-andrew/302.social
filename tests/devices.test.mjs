@@ -204,7 +204,7 @@ test('storage distinguishes a download, an actual backup check and newer private
     a = await tab(site)
   await a.size(360, 800)
   await a.enroll('Sky')
-  await a.button('Write a public post')
+  await a.button('Write a post')
   await a.fill('text', 'A note for later')
   await a.button('Post publicly')
   await a.has('A note for later', 'main')

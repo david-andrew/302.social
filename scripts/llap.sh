@@ -22,7 +22,7 @@ sync_file() {
   fi
 }
 mode=${1:-check}
-for name in alerts approval audience author bonds call changes channel codec connection consensus delivery device-return devices encounter envelope events extensions fields history links live locks mail media membership network network-file pairing qr-parts reach receipts relay-access relay-view rendezvous review routes statement tools transfer translations words; do
+for name in agreements alerts approval audience author bonds call changes channel codec connection consensus delivery device-return devices encounter envelope events extensions fields history links live locks mail media membership network network-file pairing qr-parts reach receipts relay-access relay-view rendezvous review routes sharing statement tools transfer translations words; do
   sync_file "protocol/$name.js"
 done
 sync_file docs/protocol.md

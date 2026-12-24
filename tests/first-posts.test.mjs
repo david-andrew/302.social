@@ -11,7 +11,7 @@ async function invite(p, url) {
   await p.wait('!location.hash && document.querySelector("dialog[open]")')
 }
 async function post(p, text, photo = false) {
-  await p.button('Write a public post')
+  await p.button('Write a post')
   await p.fill('text', text)
   if (photo) {
     await p.button('Add a topic')
@@ -38,7 +38,7 @@ test('an invitation from the post editor keeps the unfinished text private', opt
   const { site, url, traffic, r } = await setup(t)
   const p = await tab(site, phone)
   await p.enroll('Pat')
-  await p.button('Write a public post')
+  await p.button('Write a post')
   await p.fill('text', 'Private draft before joining')
   await p.button('use a group invitation')
   await p.fill('privateLink', url)
@@ -78,7 +78,7 @@ test(
     await post(p, 'Along the towpath', true)
     await post(p, 'Second public note')
     await post(p, 'Third public note')
-    await p.button('Write a public post')
+    await p.button('Write a post')
     await p.fill('text', 'Never published')
     await p.click('dialog .writingActions summary')
     await p.button('Save draft')

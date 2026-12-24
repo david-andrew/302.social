@@ -106,7 +106,7 @@ test(
       return request(url, options)
     }
   })()`)
-    await p.button('Write a public post')
+    await p.button('Write a post')
     await p.fill('text', 'What should we read this weekend?')
     await p.button('Post publicly')
     await p.wait('window.sending')

@@ -40,7 +40,7 @@ test('empty discovery screens offer a relevant next step without dead filters', 
   await a.enroll('Iris')
   await a.button('Explore')
   await a.has('No topics or places yet', 'main')
-  await a.button('Write a public post')
+  await a.button('Write a post')
   await a.has('Post publicly', 'dialog')
   await a.closeModal()
   await a.button('Consensus')

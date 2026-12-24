@@ -307,3 +307,55 @@ test('a slow upload cannot mark a newer post ready, and the next send skips a co
   assert.ok(writes.at(-1) < writes[0] / 2)
   await a.clean()
 })
+
+test('two linked devices discover each other and sync while the original is closed', async (t) => {
+  const { site, files } = await setup(t)
+  let a = await tab(site)
+  let b = await tab(site, phone)
+  let c = await tab(site)
+  await a.enroll('Parker')
+  await pair(a, b)
+  await b.close()
+  await pair(a, c, '', false, { name: 'Travel phone' })
+  await c.close()
+  await post(a, 'one before shutting down')
+  // The first linked phone was closed when the original approved the next one.
+  const waiting = async (p) =>
+    p.wait(
+      'document.querySelector(".inboxSummary")?.textContent==="Waiting for your devices"',
+      18000,
+    )
+  await waiting(a)
+  await a.close()
+  c = await reopen(site, c, secondPhrase)
+  await c.has('one before shutting down', '.feed')
+  await post(c, 'from my new phone')
+  await waiting(c)
+  await c.close()
+  b = await reopen(site, b, secondPhrase, phone)
+  await b.wait('document.querySelector(".feed")?.innerText.includes("from my new phone")', 20000)
+  await b.has('one before shutting down', '.feed')
+  await post(b, 'a note for later', true)
+  await waiting(b)
+  await b.close()
+  c = await reopen(site, c, secondPhrase)
+  await c.has('a note for later', '.feed')
+  await waiting(c)
+  a = await reopen(site, a, phrase)
+  b = await reopen(site, b, secondPhrase, phone)
+  await a.has('a note for later', '.feed')
+  await a.has('from my new phone', '.feed')
+  await Promise.all(
+    [a, b, c].map((p) =>
+      p.wait(
+        'document.querySelector(".inboxSummary")?.textContent==="Saved on all your devices"',
+        50000,
+      ),
+    ),
+  )
+  const rows = await files()
+  assert.equal(rows.length, 6)
+  for (const file of rows)
+    assert.ok(file.length < 228, 'Acknowledged packets should have been removed')
+  for (const p of [a, b, c]) await p.clean()
+})

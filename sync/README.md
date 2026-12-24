@@ -16,7 +16,7 @@ Run `python3 -B -m unittest discover -s sync -v` at the site root. To run the se
 
 ## Transport
 
-Use a fixed URL, no cookies, no redirects and no credentials in the URL. Send the directional capability as Authorization Bearer over HTTPS. The service hashes it for a filename and never interprets the binary payload. Browser access is limited to the configured origin. Origin alone does not authenticate a client. Bearer access allows reading, replacing or dropping that box. Endpoints must check every packet independently.
+Use a fixed URL, no cookies, no redirects and no credentials in the URL. Preserve `Cache-Control: no-store` on every response, including empty ones. Never put a caching proxy in front of inboxes. Browsers can reuse [CORS permission](https://developer.mozilla.org/en-US/docs/Glossary/Preflight_request) for 10 minutes without storing the updates. Send the directional capability as Authorization Bearer over HTTPS. The service hashes it for a filename and never interprets the binary payload. Browser access is limited to the configured origin. Origin alone does not authenticate a client. Bearer access allows reading, replacing or dropping that box. Endpoints must check every packet independently.
 
 * GET returns the current bytes with a quoted base64url SHA-256 ETag or 204 for no queued bytes. HEAD returns the same headers without a body.
 * PUT application/octet-stream replaces a box only with If-Match set to its current ETag, or If-None-Match set to * for an absent box. It returns 204 with the new ETag after saving. A stale writer gets 412 and should recheck. The largest body is 26,214,628 bytes.

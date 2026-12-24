@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { randomBytes } from 'node:crypto'
 import { fixture } from './browser.mjs'
-import { tab, scanFrom, connect } from './flows.mjs'
+import { tab, scanFrom, connect, phrase } from './flows.mjs'
 import { deviceMenu, pair } from './pair.mjs'
 
 const series = '.qrFrame canvas'
@@ -30,6 +30,62 @@ async function rest(a, b, total, have = 1) {
     await update(b, a)
   }
 }
+
+test('on small screens two cameras can link a device without a service or a file', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site, { width: 375, height: 740 })
+  const b = await tab(site, { width: 320, height: 640 })
+  await a.enroll('June')
+  await reduce(a)
+  await b.button('I have a profile')
+  await b.button('Link this device')
+  const visible = async (p, selector) =>
+    p.js(`(() => {
+    const box = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect()
+    const frame = document.querySelector('dialog[open]').getBoundingClientRect()
+    return box.top >= frame.top - 1 && box.bottom <= frame.bottom + 1 &&
+      box.left >= 0 && box.right <= innerWidth && box.width > 0
+  })()`)
+  await b.wait('document.querySelectorAll(".wordList b").length===8')
+  assert.ok(await visible(b, '.pairJump'))
+  await b.snap('pair-first')
+  await scanFrom(a, b, '.exchange canvas')
+  await deviceMenu(a)
+  await a.button('Add device')
+  await a.has('Check both screens', 'dialog')
+  await b.button('Compare words')
+  await b.wait('document.activeElement.matches(".comparison")')
+  assert.ok(await visible(b, '.wordList'))
+  await b.snap('pair-compare')
+  const words = (p) => p.js('[...document.querySelectorAll(".wordList b")].map(b=>b.textContent)')
+  const first = await words(b)
+  assert.deepEqual(await words(a), first)
+  await a.click('[name=wordsMatch]')
+  await a.fill('label', 'My tablet')
+  await a.fill('currentPassword', phrase)
+  await a.button('Approve my device')
+  await a.has('Open this approval', 'dialog')
+  await a.snap('pair-approval')
+  const n = await frames(a)
+  await scanFrom(b, a, series)
+  await b.button('Scan approval')
+  await rest(a, b, n)
+  await b.has('Is this your profile?', 'dialog')
+  await b.wait('videoTracks.every(t=>t.readyState==="ended")')
+  await a.button('Compare new words')
+  await a.wait('document.activeElement.matches(".comparison")')
+  assert.ok(await visible(a, '.wordList'))
+  assert.notDeepEqual(await words(b), first)
+  assert.deepEqual(await words(b), await words(a))
+  await b.click('[name=wordsMatch]')
+  await b.fill('password', phrase)
+  await b.button('Finish linking')
+  await b.ready()
+  await a.button('Done')
+  await a.has('My tablet', 'dialog')
+  await a.clean()
+  await b.clean()
+})
 async function goOffline(p) {
   await p.wait('!!navigator.serviceWorker.controller')
   await p.send('Network.enable')

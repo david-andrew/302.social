@@ -47,7 +47,7 @@ test('a backup restores network data, never exports a passkey and contains no po
     !backup.includes('passkey') && !backup.includes('signKey') && !backup.includes('boxKey'),
   )
   const b = await tab(site)
-  await b.button('Create a profile')
+  await b.button('I have a profile')
   await openFile(b, file)
   await b.has('Restore your profile', 'dialog')
   await b.fill('password', phrase)

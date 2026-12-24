@@ -33,9 +33,9 @@ test(
     assert.ok(!(await chat.js('document.querySelector("[name=transferInvite]")')))
     await chat.close()
     const app = await tab(site, phone)
-    await app.has('I have an invitation')
+    await app.has('I have a group invitation')
     await app.snap('carry-home')
-    await app.button('I have an invitation')
+    await app.button('I have a group invitation')
     await app.snap('carry-open')
     for (const wrong of [
       url.replace(site.url, 'https://elsewhere.invalid'),
@@ -79,7 +79,8 @@ test(
     await app.enroll('Rin')
     await app.ready()
     await app.go()
-    await app.button('I have an invitation')
+    await app.click('.gateMore summary')
+    await app.button('I have a group invitation')
     await paste(app, new URL(url).hash)
     await app.has('Unlock to review')
     await app.fill('password', phrase)
@@ -88,7 +89,7 @@ test(
     await app.has('Rin', 'dialog')
     await app.button('Continue without joining')
     await app.button('Account and settings')
-    await app.button('I have an invitation')
+    await app.button('I have a group invitation')
     await paste(app, new URL(url).hash.slice(1))
     await app.has('Join this group?', 'dialog')
     assert.deepEqual(traffic, [])
@@ -111,12 +112,12 @@ test(
     const firstScreen = await app.js('document.querySelector("main").innerText')
     assert.match(firstScreen, /You can’t use it after you link up/)
     assert.ok(
-      firstScreen.indexOf('I have an invitation') < firstScreen.indexOf('Write a public post'),
+      firstScreen.indexOf('I have a group invitation') < firstScreen.indexOf('Write a public post'),
     )
     assert.doesNotMatch(firstScreen, /eight words|QR code|both phones|Exchange updates/)
     assert.equal(
       await app.js('document.querySelector(".firstLinks button").innerText'),
-      'I have an invitation',
+      'I have a group invitation',
     )
     await app.button('My network')
     await app.has('connect your networks', 'main')
@@ -138,7 +139,7 @@ test(
     await app.button('Devices')
     await app.button('Add device')
     await app.has('before adding a device', 'dialog')
-    await app.button('I have an invitation')
+    await app.button('I have a group invitation')
     await paste(app, url)
     await app.has('Join this group?', 'dialog')
     await app.button('Continue without joining')
@@ -146,11 +147,11 @@ test(
     await app.button('Link up')
     await app.has('before making a link', 'dialog')
     await app.has('can’t use it with this profile afterward', 'dialog')
-    await app.button('I have an invitation')
+    await app.button('I have a group invitation')
     await paste(app, url)
     await app.has('Join this group?', 'dialog')
     await app.button('Continue without joining')
-    await app.button('I have an invitation')
+    await app.button('I have a group invitation')
     await paste(app, url)
     await app.has('Join this group?', 'dialog')
     assert.deepEqual(traffic, [])
@@ -158,6 +159,59 @@ test(
     await app.has('Invite your first friend', 'main')
     assert.equal(await app.js('document.querySelector(".firstLinks")'), null)
     assert.equal(r.net.events.size, 1)
+    await app.clean()
+  },
+)
+
+test(
+  'anyone can share the site without copying a private address, joining or making a link',
+  options,
+  async (t) => {
+    const { site, traffic, r } = await setup(t)
+    const app = await tab(site, { width: 320, height: 640 })
+    await app.button('I have a group invitation')
+    await app.click('dialog[open] details.localSetup summary')
+    await app.has('The host sends the first one', 'dialog[open]')
+    await app.closeModal()
+    await app.enroll('Private name')
+    await app.ready()
+    await app.js(`
+    Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.sent=data}})
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copied=text}}})
+    history.replaceState({},'', '/?example=test#private-address')
+    true
+  `)
+    await app.button('My network')
+    await app.button('Invite someone')
+    await app.has('Anyone can make a profile', 'dialog')
+    assert.equal(await app.js('typeof window.sent'), 'undefined')
+    await app.button('Share')
+    await app.wait('!!window.sent')
+    const { url, text } = await app.js('window.sent')
+    assert.equal(url, new URL('/', site.url).href)
+    assert.match(text, /next time we meet/)
+    assert.doesNotMatch(text, /Private name|private-address|example=test/)
+    await app.button('Copy message')
+    await app.wait('!!window.copied')
+    assert.equal(await app.js('window.copied'), text + ' ' + url)
+    await app.js("Object.defineProperty(navigator,'clipboard',{value:undefined});true")
+    await app.button('Copy message')
+    await app.wait('document.activeElement.name==="introMessage"')
+    assert.equal(await app.js('document.activeElement.value'), text + ' ' + url)
+    await app.click('dialog details.localSetup summary')
+    await app.has('Use yours before linking up', 'dialog')
+    await app.snap('invite-share')
+    await app.button('Link up')
+    await app.has('Link up in person', 'dialog')
+    await app.closeModal()
+    await app.button('Account and settings')
+    await app.button('Invite someone')
+    assert.doesNotMatch(
+      await app.js('document.querySelector("dialog").innerText'),
+      /Make one invitation/,
+    )
+    assert.deepEqual(traffic, [])
+    assert.equal(r.net.events.size, 0)
     await app.clean()
   },
 )

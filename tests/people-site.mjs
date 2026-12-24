@@ -24,6 +24,9 @@ export async function peopleSite(t) {
   return { site, open, r, url }
 }
 export async function unlockHere(p, pass = phrase) {
+  await p.wait('!!document.querySelector(".gate [name=password]")')
+  if (await p.js('!!document.querySelector(".gate .usePassword:not([open])")'))
+    await p.click('.usePassword summary')
   await p.fill('password', pass)
   await p.button('Unlock')
   await p.ready()

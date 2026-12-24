@@ -327,11 +327,12 @@ test('switching away locks a phone without disabling its screen lock or creating
   await p.enroll('Jules')
   await p.button('Account and settings')
   await p.button('Remember this device')
+  await p.click('dialog .localSetup summary')
   await p.fill('sessionMode', 'away')
   await p.snap('switch-away')
   await p.fill('currentPassword', phrase)
   await p.button('Remember this device')
-  await p.has('Device remembered', 'dialog')
+  await p.has('Device remembered', 'dialog h2')
   await p.closeModal()
   assert.deepEqual(await inspect(p, '[v.sessionMode,!!v.passkey,!!login]'), ['away', true, false])
   await p.js(

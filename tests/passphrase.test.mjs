@@ -51,7 +51,11 @@ test('password suggestions and relay setup stay optional, including after fillin
   const a = await tab(await fixture(t), { width: 320, height: 720 })
   await a.button('Create a profile')
   await a.has('Suggest a password for me', 'dialog')
-  await a.has('No email, phone number or server needed', 'dialog')
+  await a.has('Saved in this browser', 'dialog')
+  assert.doesNotMatch(
+    await a.js('document.querySelector("dialog").innerText'),
+    /Restore from a backup|Generate words|Relay address/,
+  )
   const controls = () =>
     a.js(
       '[...document.querySelectorAll(".phraseTools select, .phraseTools button, [name=relay]")].map(el=>el.checkVisibility())',

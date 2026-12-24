@@ -106,18 +106,21 @@ export async function redirectLocal(p) {
 }
 export async function turnOn(p, devices = false) {
   await p.button('Account and settings')
-  await p.button('Live sharing')
-  if (devices) await p.click('[name=devices]')
+  await p.button('Direct connections')
+  if (devices) {
+    await p.click('dialog .directOptions summary')
+    await p.click('[name=devices]')
+  }
   await p.click('[name=accept]')
-  await p.button('Turn on live sharing')
-  await p.wait('document.querySelector("dialog .notice")?.innerText.includes("Live ·")', 12000)
+  await p.button('Turn on direct connections')
+  await p.wait('document.querySelector("dialog .notice")?.innerText.includes("On ·")', 12000)
   await p.closeModal()
 }
 export async function turnOff(p) {
   await p.button('Account and settings')
-  await p.button('Live sharing')
-  await p.button('Turn off live sharing')
-  await p.has('Live sharing off', 'dialog')
+  await p.button('Direct connections')
+  await p.button('Turn off direct connections')
+  await p.has('Direct connections off', 'dialog')
   await p.closeModal()
 }
 export const connected = (p) =>

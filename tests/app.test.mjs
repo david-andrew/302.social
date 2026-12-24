@@ -152,14 +152,28 @@ test('a visitor sees setup, a returning person sees a lock, and samples touch no
   await a.has('Casey')
   await a.size(320, 720)
   await a.button('Account settings')
-  await a.has('Devices and backups', 'dialog')
+  await a.has('Devices', 'dialog')
   await a.has('Chats and sharing', 'dialog')
-  await a.has('Privacy and sign-in', 'dialog')
-  assert.ok(
-    await a.js(
-      'document.querySelector("dialog .actions:first-of-type").innerText.includes("Lock this device")',
-    ),
+  await a.has('Privacy and storage', 'dialog')
+  assert.equal(await a.js('document.querySelectorAll(".settingsMore[open]").length'), 0)
+  assert.doesNotMatch(
+    await a.js('document.querySelector("dialog").innerText'),
+    /protocol|public profile key|relay|Troubleshooting/,
   )
+  await a.snap('settings-compact')
+  await a.fill('findSetting', 'fingerprint')
+  assert.equal(
+    await a.js('document.querySelector(".settingsMenu").innerText.trim()'),
+    'Remember this device',
+  )
+  await a.fill('findSetting', 'no such option')
+  await a.has('No matching settings', 'dialog')
+  await a.fill('findSetting', '')
+  assert.ok(
+    await a.js('document.querySelector("dialog .actions").innerText.includes("Lock this device")'),
+  )
+  await a.fill('findSetting', 'public key')
+  await a.has('View public profile key', 'dialog')
   assert.ok(!(await a.js('document.querySelector("dialog .actions details").open')))
   await a.click('dialog .actions details summary')
   assert.ok(await a.js('document.querySelector("dialog code").offsetHeight > 0'))

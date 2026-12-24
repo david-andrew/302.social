@@ -90,9 +90,10 @@ test('a verified screen lock unlocks a local profile, can be removed and leaves 
   await p.has('Check your passphrase', 'dialog [role=alert]')
   assert.equal(await p.js(saved('!!v.passkey')), false)
   await p.fill('currentPassword', phrase)
+  await p.click('dialog .localSetup summary')
   await p.fill('idleMinutes', '1')
   await p.button('Remember this device')
-  await p.has('Device remembered', 'dialog')
+  await p.has('Device remembered', 'dialog h2')
   assert.deepEqual(
     await p.js(saved('[v.passkey.binding.algorithm,v.passkey.binding.eligible,v.idleMinutes]')),
     [-7, false, 1],
@@ -107,6 +108,11 @@ test('a verified screen lock unlocks a local profile, can be removed and leaves 
   )
   await locked(p)
   await p.snap('quick-unlock')
+  assert.equal(
+    await p.js('document.querySelector(".gate [name=password]").checkVisibility()'),
+    false,
+  )
+  await p.click('.usePassword summary')
   await p.fill('password', phrase)
   await p.button('Unlock')
   await p.ready()
@@ -132,7 +138,7 @@ test('a separate security key can be selected, checked and used with sync disabl
   await p.click('[name=single]')
   await p.fill('currentPassword', phrase)
   await p.button('Remember this device')
-  await p.has('Device remembered', 'dialog')
+  await p.has('Device remembered', 'dialog h2')
   assert.deepEqual(await p.js(saved('[v.passkey.binding.attachment,v.passkey.binding.eligible]')), [
     'cross-platform',
     false,
@@ -173,9 +179,9 @@ test('registration without local decryption support never replaces the passphras
   await settings(p)
   await p.fill('currentPassword', phrase)
   await p.button('Remember this device')
-  await p.has('This provider can’t unlock encrypted data', 'dialog [role=alert]')
+  await p.has('Your provider didn’t supply the key', 'dialog [role=alert]')
   assert.equal(await p.js(saved('!!v.passkey')), false)
-  await p.has('Quick unlock wasn’t added', 'dialog [role=alert]')
+  await p.has('Your login was saved. Setup isn’t finished.', 'dialog [role=alert]')
   await p.button('Save a browser key')
   assert.ok(await p.js('document.querySelector("[name=browserKeyConsent]").validity.valueMissing'))
   await p.button('Choose a different provider')
@@ -199,6 +205,7 @@ test('a provider without encrypted unlock can verify a separate browser key with
   await p.button('Save a browser key')
   await p.has('Device remembered', 'dialog h2')
   await p.has('This browser holds the key', 'dialog')
+  await p.has('Automatic lock · Only when I close this tab', 'dialog')
   await p.button('Try it now')
   await p.has('It worked.', 'dialog')
   await p.snap('device-browser-saved')

@@ -13,8 +13,16 @@ export async function tab(site, { startPath = '/', ...options } = {}) {
   const has = (text, scope = 'body') =>
     wait('document.querySelector(' + q(scope) + ')?.innerText.includes(' + q(text) + ')')
   const button = async (name) => {
+    // Use the visible section heading when a choice sits in a folded
+    // Settings section. The action itself must still be visible and enabled.
+    await js(`(() => {
+      const menu = document.querySelector('dialog[open] .settingsMenu')
+      if (!menu) return
+      const choice = [...menu.querySelectorAll('button')].find(b => b.textContent.trim()===${q(name)})
+      choice?.closest('.settingsMore:not([open])')?.querySelector('summary').click()
+    })()`)
     const query =
-      '[...document.querySelectorAll(document.querySelector("dialog[open]")?"dialog[open] button":"button")].find(b=>!b.disabled && b.getClientRects().length && (b.getAttribute("aria-label") === ' +
+      '[...document.querySelectorAll(document.querySelector("dialog[open]")?"dialog[open] button":"button")].find(b=>!b.disabled && b.checkVisibility() && (b.getAttribute("aria-label") === ' +
       q(name) +
       '||b.textContent.trim()===' +
       q(name) +

@@ -212,7 +212,7 @@ test(
     await connect(a, b)
     await ready(a, b)
     await b.button('Account and settings')
-    await b.button('Live sharing')
+    await b.button('Direct connections')
     await b.js(
       '(()=>{const e=document.querySelector("select[name=calls]");e.value="off";e.dispatchEvent(new Event("change"))})()',
     )

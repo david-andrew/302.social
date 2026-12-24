@@ -42,7 +42,7 @@ const words = async (p) => {
   await p.wait('document.querySelectorAll(".wordList b").length===8')
   return p.js('[...document.querySelectorAll(".wordList b")].map(b=>b.textContent)')
 }
-async function grant(a, b) {
+async function grant(a, b, { automatic = false } = {}) {
   const first = await words(b)
   await scanFrom(a, b, '.exchange canvas')
   await deviceMenu(a)
@@ -51,12 +51,58 @@ async function grant(a, b) {
   assert.deepEqual(await words(a), first)
   await a.wait('videoTracks.every(t=>t.readyState==="ended")')
   await a.fill('label', 'Pocket device')
+  if (automatic) {
+    assert.equal(await a.js('document.querySelector("[name=sendOnce]").checked'), false)
+    await a.click('[name=sendOnce]')
+  }
   await a.click('[name=wordsMatch]')
   await a.fill('currentPassword', phrase)
   await a.button('Approve my device')
   await a.has('Open this approval', 'dialog')
   assert.notDeepEqual(await words(a), first)
 }
+
+test(
+  'one explicit choice sends the approval once and the password manager can reuse the saved passphrase',
+  localOnly,
+  async (t) => {
+    const { a, b } = await setup(t)
+    await b.button('Compare words')
+    await b.button('Receive directly')
+    await b.has('Waiting for your original device', 'dialog')
+    await grant(a, b, { automatic: true })
+    await a.wait(
+      'document.querySelector("dialog")?.innerText.includes("Approval received.")',
+      18000,
+    )
+    await b.has('Is this your profile?', 'dialog')
+    assert.deepEqual(await words(a), await words(b))
+    for (const p of [a, b]) {
+      await p.wait('connections.length===1 && connections[0].signalingState==="closed"')
+      assert.deepEqual(await p.js('connections[0].getConfiguration().iceServers'), [])
+    }
+    const autocomplete = 'document.querySelector("[name=password]").autocomplete'
+    assert.equal(await b.js(autocomplete), 'current-password')
+    await b.fill('password', phrase)
+    await b.button('Choose a different passphrase')
+    assert.equal(await b.js(autocomplete), 'new-password')
+    assert.equal(await b.js('document.querySelector("[name=password]").value'), '')
+    await b.has('Suggest a password for me', 'dialog')
+    await b.button('Use my saved 302 passphrase')
+    assert.equal(await b.js(autocomplete), 'current-password')
+    await b.fill('password', phrase)
+    await b.click('[name=wordsMatch]')
+    await b.button('Finish linking')
+    await b.ready()
+    await b.go()
+    await b.has('Welcome back')
+    await b.fill('password', phrase)
+    await b.button('Unlock')
+    await b.ready()
+    await a.clean()
+    await b.clean()
+  },
+)
 
 test(
   'one scan returns a large device approval on a data-only connection and still requires the second check',
@@ -116,7 +162,7 @@ test(
     const { a, b } = await setup(t)
     await b.button('Receive directly')
     await b.has('Waiting for your original device', 'dialog')
-    await b.has('Cancelling only stops the transfer', 'dialog')
+    await b.has('Cancel stops the transfer', 'dialog')
     await b.button('Cancel transfer')
     await b.has('Receive directly', 'dialog')
     await grant(a, b)

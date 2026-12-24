@@ -38,7 +38,7 @@ test('an invitation from the post editor keeps the unfinished text private', opt
   await p.enroll('Pat')
   await p.button('Write a public post')
   await p.fill('text', 'Private draft before joining')
-  await p.button('I have an invitation')
+  await p.button('I have a group invitation')
   await p.fill('privateLink', url)
   await p.button('Review invitation')
   await p.has('Join this group?', 'dialog')
@@ -81,7 +81,7 @@ test(
     await p.button('Save draft')
     await p.wait('!document.querySelector("dialog[open]")')
     await p.button('Account and settings')
-    await p.button('I have an invitation')
+    await p.button('I have a group invitation')
     await p.fill('privateLink', url)
     await p.button('Review invitation')
     for (const text of [

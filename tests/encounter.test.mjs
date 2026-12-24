@@ -142,12 +142,12 @@ test(
     await a.size(375, 812)
     await a.snap('meeting-ready')
     for (const p of [a, b]) {
-      await p.button('Set up live sharing')
-      await p.has('Live sharing off', 'dialog')
+      await p.button('Set up direct connections')
+      await p.has('Direct connections off', 'dialog')
       assert.ok(!(await p.js('document.querySelector("[name=accept]").checked')))
       await p.click('[name=ice]')
       await p.click('[name=accept]')
-      await p.button('Turn on live sharing')
+      await p.button('Turn on direct connections')
       if (p === a) await a.has('Waiting for Blair', 'dialog')
     }
     for (const [p, name] of [
@@ -368,7 +368,7 @@ test(
     await b.js(
       'window.dials = 0; window.media = 0; window.WebSocket=class extends window.WebSocket {constructor(...args) { super(...args); window.dials++ }}; navigator.mediaDevices.getUserMedia=async()=>{window.media++;throw new DOMException("Camera unavailable","NotFoundError")}',
     )
-    await b.button('I have an invitation')
+    await b.button('I have a group invitation')
     const enter = async (code) => {
       await b.fill('privateLink', code)
       await b.button('Review invitation')
@@ -394,7 +394,7 @@ test(
     await b.has('Meet Ari in person?', '.incomingMeeting')
     await b.button('Dismiss meeting')
     await b.enroll('Blair')
-    await b.button('I have an invitation')
+    await b.button('I have a group invitation')
     await enter(link)
     await b.button('Review meeting')
     await b.has('Meet Ari?', 'dialog')

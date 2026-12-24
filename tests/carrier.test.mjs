@@ -46,7 +46,7 @@ test('an encrypted file works by copy, download and native handoff, with no unse
   await a.wait('!!document.querySelector("dialog[data-compact] .chatSettings[hidden]")')
   await a.has('Save here, then share', 'dialog')
   await a.has('Send via another app', '.bubbles')
-  await a.has('Live sharing', '.bubbles')
+  await a.has('Direct connections', '.bubbles')
   assert.equal(await a.js('document.querySelectorAll(".chatDelivery").length'), 1)
   assert.ok(
     await a.js(`[...document.querySelectorAll('.bubbles .chatDelivery button')].every(el=>{

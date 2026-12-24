@@ -56,6 +56,7 @@ test('local recording survives lock, expires and never saves profile or form con
       !contents.includes(phrase),
   )
   await p.button('Stop recording')
+  await p.click('.gate .unlockHelp summary')
   await p.button('Troubleshooting')
   await p.has('Stopped.', '.diagnosticWindow')
   await p.button('Clear report')

@@ -5,14 +5,17 @@ import { identity } from '../docs/protocol/events.js'
 import { grantDevice } from '../docs/protocol/devices.js'
 import { publishAuthor } from '../docs/protocol/author.js'
 import { previewShare } from '../docs/protocol/sharing.js'
-import { bonds, bondBook } from '../docs/protocol/bonds.js'
+import { proposeAgreement, acceptAgreement } from '../docs/protocol/agreements.js'
+import { audienceSlots } from '../docs/protocol/audience.js'
+import { bonds, bondBook, offerBond, acceptBond } from '../docs/protocol/bonds.js'
 import { Session } from '../docs/app/session.js'
 import { personal, importPrivate, exportPrivate } from '../docs/app/device-state.js'
-import { profileBook } from '../docs/app/pet-photos.js'
+import { addPhoto, profileBook } from '../docs/app/pet-photos.js'
 import { view } from '../docs/app/views.js'
 import { validWriting } from '../docs/app/drafts.js'
 import {
   about,
+  publicProfileItems,
   saveProfile,
   publishContent,
   ownItems,
@@ -116,6 +119,36 @@ test('restricted text, places, photos, profile fields and pet names stay out of 
   assert.equal(s.net.events.get(entry.id).body.type, 'app')
 })
 
+test('an outside profile includes only its author’s public fields and card descriptions', async () => {
+  const { s, a, b, x, as } = await setup()
+  const publicCard = await publish(s, pet('Storm'))
+  const published = await publish(s, label)
+  await publish(s, pet('Sun'), 'direct')
+  await publish(s, { ...label, text: 'Vancouver' }, 'network')
+  await s.send(bonds.event(pet('Snow').card), b)
+  const invite = await s.send(() =>
+    offerBond(
+      s.net,
+      a,
+      b.id,
+      { kind: 'member', card: publicCard.id, role: 'Catsitter' },
+      audienceSlots(s.net, [a.id, b.id]),
+    ),
+  )
+  await s.send(() => acceptBond(s.net, b, invite.id), b)
+  const outsider = await as(x)
+  const entries = publicProfileItems(outsider, a.id)
+  assert.deepEqual(new Set(entries.map((i) => i.id)), new Set([publicCard.id, published.id]))
+  assert.doesNotMatch(JSON.stringify(entries), /Vancouver|Catsitter|Snow|Sun/)
+  await changeItems(s, await ownItems(s), null, 3600000)
+  assert.equal(publicProfileItems(await as(x), a.id).length, 0)
+  await changeItems(s, await ownItems(s), null, 0)
+  await removeDetail(s, published.id)
+  assert.deepEqual(
+    publicProfileItems(await as(x), a.id).map((i) => i.id),
+    [publicCard.id],
+  )
+})
 test('a restricted thread has the original people and becomes unavailable with its parent', async () => {
   const { s, b, c, as } = await setup()
   const root = await publish(s, note('Orchids'), 'direct')
@@ -263,6 +296,36 @@ test('encrypted album associations do not republish photos, survive a card revis
   assert.ok(!history(s).includes('Poppy'))
 })
 
+test('narrowing a public pet, its photo or both keeps the album together without re-publishing a private link', async () => {
+  for (const first of ['both', 'pet', 'photo']) {
+    const { s, b, c, as } = await setup()
+    const petEntry = await publish(s, pet('Kumquat'))
+    const picture = note('On the windowsill')
+    picture.body.image = 'data:image/jpeg;base64,AAAA'
+    const post = await publish(s, picture)
+    await s.send(() => addPhoto(s.net, s.user, petEntry.id, petEntry.id, post.id, undefined))
+    const photos = async (reader) =>
+      [...(await profile(reader)).cards.values()].flatMap((card) => [...card.photos.values()])
+    const selected = (await ownItems(s)).filter(
+      (i) => first === 'both' || i.id === (first === 'pet' ? petEntry.id : post.id),
+    )
+    await changeItems(s, selected, snapshot(s, 'direct'))
+    assert.equal((await photos(s)).length, 1)
+    assert.equal((await photos(await as(b)))[0].post.body.text, picture.body.text)
+    assert.equal((await photos(await as(c))).length, 0)
+    if (first !== 'both') {
+      const remaining = (await ownItems(s)).filter((i) => !i.access)
+      await changeItems(s, remaining, snapshot(s, 'network'))
+      assert.equal((await photos(s)).length, 1)
+      assert.equal((await photos(await as(b))).length, 1)
+      assert.equal((await photos(await as(c))).length, 0)
+    }
+    await changeItems(s, await ownItems(s), 'public')
+    assert.equal((await photos(s)).length, 0)
+    assert.equal((await photos(await as(c))).length, 0)
+  }
+})
+
 test('a stale preview cannot silently include new recipients, share to a blocked person or sign a partial local update', async () => {
   const { s, b, x } = await setup()
   const before = snapshot(s, 'network')
@@ -312,4 +375,47 @@ test('a temporary audience can only narrow what was readable, including for an o
   assert.equal(s.shared.posts.has(limited.id), true)
   assert.equal(s.shared.posts.has(mine.id), false)
   await assert.rejects(changeItems(s, await ownItems(s), snapshot(s, 'direct')), /already/)
+})
+
+test('either signer can temporarily hide a role and neither can release the other’s hold', async () => {
+  for (const kind of ['relationship', 'member'])
+    for (const limited of [true, false]) {
+      const { s, a, b, c, as } = await setup()
+      const card = kind === 'member' && (await publish(s, pet('Macaroon')))
+      const terms = card
+        ? { kind, card: card.id, role: 'Guardian' }
+        : { kind, fromRole: 'Sibling', toRole: 'Sibling' }
+      const offer = limited
+        ? await s.publishSeries(async () => ({
+            series: await proposeAgreement(s.net, a, b.id, terms, snapshot(s, 'network')),
+          }))
+        : await s.send(() => offerBond(s.net, a, b.id, terms, audienceSlots(s.net, [a.id, b.id])))
+      const partner = await as(b)
+      if (limited)
+        await partner.publishSeries(async () => ({
+          series: await acceptAgreement(partner.net, b, offer.id),
+        }))
+      else await partner.send(() => acceptBond(partner.net, b, offer.id))
+      await s.persist(partner.net.copy())
+      const visible = async (viewer) => {
+        const book = await profile(await as(viewer))
+        return card ? book.cards.get(card.id).people.has(b.id) : book.relationships.has(offer.id)
+      }
+      assert.ok(await visible(c))
+      const selected = (await ownItems(partner)).filter((e) => e.joint)
+      assert.equal(selected.length, 1)
+      await changeItems(partner, selected, null, 3600000)
+      await s.persist(partner.net.copy())
+      assert.equal(await visible(c), false)
+      assert.equal(await visible(a), true)
+      assert.equal(await visible(b), true)
+      await changeItems(s, selected, null, 86400000)
+      await partner.persist(s.net.copy())
+      await changeItems(partner, selected, null, 0)
+      await s.persist(partner.net.copy())
+      assert.equal(await visible(c), false)
+      await changeItems(s, selected, null, 0)
+      assert.equal(await visible(c), true)
+      await assert.rejects(changeItems(s, selected, snapshot(s, 'self')), /shared/)
+    }
 })

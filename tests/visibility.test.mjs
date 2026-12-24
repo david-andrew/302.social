@@ -123,6 +123,14 @@ test(
     assert.doesNotMatch(await contents(a, 'dialog'), /Only for the librarian/)
     await a.closeModal()
     await a.button('Privacy')
+    await a.wait('!!document.querySelector("dialog .privacyItems [name=item]")')
+    const reader = (name) => [...r.net.people.values()].find((p) => p.name === name).id
+    await select(a, 'sharedWith', reader('Briar'))
+    await a.has('Nothing matches these filters', 'dialog')
+    await select(a, 'sharedWith', reader('Casey'))
+    await a.has('Only for the librarian', 'dialog .privacyItems')
+    await fits(a)
+    await a.snap('privacy-by-reader')
     await item(a)
     await audience(a, 'direct')
     await a.button('Save changes')
@@ -379,5 +387,119 @@ test(
     assert.equal(second.profile.bio, '')
     assert.equal(second.posts[0].body.text, 'Leaving on the next tide')
     for (const p of [a, b, c]) await p.clean()
+  },
+)
+
+test(
+  'a person who accepted a shared role can limit it from Privacy and restore it later',
+  onRelay,
+  async (t) => {
+    const { open, r } = await peopleSite(t)
+    const a = await open('Robin'),
+      b = await open('Sage'),
+      c = await open('Taylor')
+    await connectRelay(a, b, r)
+    await connectRelay(a, c, r)
+    await desk(a)
+    await a.button('Add a relationship')
+    await a.button('Choose Sage')
+    await select(a, 'relationship', '6')
+    await audience(a, 'network')
+    await a.button('Send invitation')
+    await a.has('Waiting for', 'dialog')
+    await a.button('Done')
+    await b.button('Review profile invitation')
+    await b.has('Who would see this · 3', 'dialog')
+    await b.has('Taylor', 'dialog .readerList')
+    await b.button('Accept and share')
+    await b.button('View my profile')
+    await profileOf(c, 'Robin')
+    await c.has('Housemate', 'dialog .profileBonds')
+    await b.button('Privacy')
+    await select(b, 'kind', 'agreement')
+    await b.has('Robin · Housemate', 'dialog .privacyItems')
+    await fits(b)
+    await item(b)
+    await b.has('Review agreement', 'dialog')
+    assert.equal(
+      await b.js('!!document.querySelector("dialog [name=action] option[value=change]")'),
+      false,
+    )
+    await b.snap('privacy-shared')
+    await b.button('Hide temporarily')
+    await done(b)
+    await c.wait('!document.querySelector("dialog").innerText.includes("Housemate")')
+    await a.has('Housemate', '.profileBonds')
+    await b.button('Privacy')
+    await b.has('Hidden until', 'dialog')
+    await item(b)
+    await b.button('Show again')
+    await done(b)
+    await c.has('Housemate', 'dialog .profileBonds')
+    assert.doesNotMatch(wire(r), /Housemate/)
+    for (const p of [a, b, c]) await p.clean()
+  },
+)
+
+test('using a restricted place in a new post does not silently prefill it for public sharing', async (t) => {
+  const p = await tab(await fixture(t), { width: 340, height: 740 })
+  await p.enroll('Basil')
+  await p.button('Write a post')
+  await p.fill('text', 'Meet at the side door')
+  await p.button('Add a place')
+  await p.fill('place', 'Back garden')
+  await audience(p, 'self')
+  await p.button('Save for me')
+  await postText(p, 'Meet at the side door')
+  await p.button('Back garden')
+  await p.button('Share a tip')
+  await p.has('This name may be private', 'dialog')
+  assert.equal(await p.js('document.querySelector("dialog [name=audience]").value'), 'self')
+  assert.equal(await p.js('document.querySelector("dialog [name=place]").value'), 'Back garden')
+  await audience(p, 'public')
+  await p.has('any place or topic you include public', 'dialog')
+  await p.clean()
+})
+
+test(
+  'an older host receives no partial change and an upgrade lets the same review finish',
+  onRelay,
+  async (t) => {
+    const { site, open, r } = await peopleSite(t)
+    let older = true
+    const writes = []
+    site.server.prependListener('request', (req, res) => {
+      if (!req.url.startsWith('/v1/events')) return
+      if (req.method === 'POST') writes.push(req.url)
+      if (older && req.method === 'GET') {
+        const set = res.setHeader.bind(res)
+        res.setHeader = (name, value) =>
+          name.toLowerCase() === 'llap-series' ? res : set(name, value)
+      }
+    })
+    const a = await open('Ash')
+    await a.button('Write a post')
+    await a.fill('text', 'Back by the ferry')
+    await a.button('Post publicly')
+    await postText(a, 'Back by the ferry')
+    const tip = r.net.tip
+    const post = [...r.net.events.values()].find((e) => e.body.type === 'post')
+    writes.length = 0
+    await a.button('Profile')
+    await a.button('Privacy')
+    await item(a)
+    await audience(a, 'self')
+    await a.button('Save changes')
+    await a.has('Your host needs an update', 'body')
+    assert.equal(r.net.tip, tip)
+    assert.deepEqual(writes, [])
+    assert.equal(r.net.removed.has(post.id), false)
+    older = false
+    await a.button('Save changes')
+    await done(a)
+    assert.deepEqual(writes, ['/v1/events?series=1'])
+    assert.ok(r.net.removed.has(post.id))
+    await a.has('Only me', 'article')
+    await a.clean()
   },
 )

@@ -5,8 +5,6 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import { readFile, writeFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
-import { setTimeout as delay } from 'node:timers/promises'
 import { fixture } from './browser.mjs'
 import { tab, phrase } from './flows.mjs'
 import { identity } from '../docs/protocol/events.js'
@@ -193,9 +191,11 @@ test('a writer downloads only the selected post and photo, a reader with scripts
     eventsEnabled: true,
     browserContextId: w.context,
   })
+  const start = site.events.length
   await w.button('Save reading copy')
+  const download = await site.download(start)
+  assert.equal(download.suggestedFilename, 'writer.html')
   const file = join(site.profile, 'writer.html')
-  for (let n = 0; n < 150 && !existsSync(file); n++) await delay(25)
   const contents = await readFile(file)
   const page = await readWriterFile(contents)
   assert.deepEqual(

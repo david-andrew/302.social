@@ -6,8 +6,16 @@ export async function tab(site, { startPath = '/', ...options } = {}) {
   const page = await site.page({ path: null, ...options })
   const { js, wait } = page
   await page.send('Page.addScriptToEvaluateOnNewDocument', {
-    source:
-      'navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("No test device","NotFoundError")}',
+    // Tests of offline/manual actions can open Link up without ever using
+    // public infrastructure. The WebRTC suites route sockets to loopback.
+    source: `navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("No test device","NotFoundError")}
+      window.WebSocket = class extends WebSocket {
+        constructor(url, ...args) {
+          if (!['localhost','127.0.0.1','[::1]'].includes(new URL(url).hostname))
+            return {readyState:0,close(){}}
+          super(url, ...args)
+        }
+      }`,
   })
   await page.go(startPath)
   const has = (text, scope = 'body') =>
@@ -58,6 +66,8 @@ export async function tab(site, { startPath = '/', ...options } = {}) {
     await wait('!document.querySelector("dialog[open]")')
   }
   const offline = async () => {
+    if (await js('!!document.querySelector("dialog[open] .meetingOptions:not([open])")'))
+      await page.click('dialog[open] .meetingOptions > summary')
     if (await js('!!document.querySelector("dialog[open] .meetOffline:not([open])")')) {
       await page.click('dialog[open] .meetOffline summary')
       await has('immediately shares all public history', 'dialog .meetOffline')
@@ -120,7 +130,9 @@ export async function transfer(a, b) {
 
 // Supply the QR drawn by another browser as camera frames.
 export async function scanFrom(a, b, selector) {
-  const image = await b.js('document.querySelector(' + q(selector) + ').toDataURL()')
+  const image = b
+    ? await b.js('document.querySelector(' + q(selector) + ').toDataURL()')
+    : await a.js('document.createElement("canvas").toDataURL()')
   await a.js('globalThis.imageURL=' + JSON.stringify(image))
   await a.js(
     '(' +

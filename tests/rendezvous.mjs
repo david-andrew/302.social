@@ -80,11 +80,14 @@ export async function localSite(t) {
 }
 export const localSockets = () => {
   const native = window.WebSocket
+  globalThis.testRooms = []
   window.WebSocket = class extends native {
     constructor() {
       super('ws://' + location.host + '/match')
+      testRooms.push(this)
     }
     send(text) {
+      if (!this.roomType) this.roomType = text.split(' ', 2).join(' ')
       globalThis.frameSizes ??= []
       globalThis.frameSizes.push(text.length)
       super.send(text)

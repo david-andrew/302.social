@@ -145,16 +145,12 @@ test(
     await app.button('Continue without joining')
     assert.deepEqual(traffic, [])
     await app.button('Link up')
-    await app.has('Use it before linking. It won’t work afterward.', 'dialog')
     assert.doesNotMatch(
       await app.js('document.querySelector("dialog").innerText'),
-      /Use offline exchange|public history/,
+      /Use offline exchange|public history|group invitation/,
     )
-    assert.ok(
-      await app.js(
-        'document.querySelector("dialog form button").getBoundingClientRect().bottom <= innerHeight',
-      ),
-    )
+    await app.click('.meetingOptions > summary')
+    await app.has('Use it before linking. It won’t work afterward.', 'dialog')
     await app.button('I have a group invitation')
     await paste(app, url)
     await app.has('Join this group?', 'dialog')
@@ -210,7 +206,7 @@ test(
     await app.has('Use yours before linking up', 'dialog')
     await app.snap('invite-share')
     await app.button('Link up')
-    await app.has('Link up in person', 'dialog')
+    await app.has('Scan each other’s codes', 'dialog')
     await app.closeModal()
     await app.button('Account and settings')
     await app.button('Invite someone')

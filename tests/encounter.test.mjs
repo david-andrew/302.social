@@ -2,8 +2,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { tab, scanFrom, phrase } from './flows.mjs'
+import { peopleSite, profileOf } from './people-site.mjs'
 import { pair, privateSync, deviceMenu, secondPhrase } from './pair.mjs'
 import { localOnly, localSite, redirectLocal } from './rendezvous.mjs'
+import {
+  setup as groupSite,
+  create,
+  confirm as joinGroup,
+  getInvite,
+  options as hosted,
+} from './invited.mjs'
 
 async function setup(t) {
   const site = await localSite(t)
@@ -47,22 +55,27 @@ async function setup(t) {
 }
 async function start(p) {
   await p.button('Link up')
-  await p.wait('!!document.querySelector("[name=stun]")')
-  await p.has('One of you shows a code', 'dialog')
-  await p.has('Google sees my IP address', 'dialog')
+  await p.has('Scan each other’s codes', 'dialog h2')
   assert.doesNotMatch(
     await p.js('document.querySelector("dialog").innerText'),
-    /eight words|STUN|one-scan/,
+    /eight words|STUN|Google|group invitation|offline exchange|one-scan|Show or scan/,
   )
-  assert.ok(!(await p.js('document.querySelector("dialog canvas,dialog video")!==null')))
-  await p.button('Show or scan a code')
+  assert.equal(await p.js('document.querySelector(".meetingOptions").open'), false)
   await p.wait('document.querySelector("[name=invitation]")?.value', 12000)
   return p.js('document.querySelector("[name=invitation]").value')
 }
 async function paste(p, code) {
-  await p.js('document.querySelector("dialog details").open=true')
+  await p.wait('!!document.querySelector("[name=invite]")')
+  await p.js(
+    'document.querySelector("dialog .meetingOptions").open=true;document.querySelector("dialog .meetingText").open=true',
+  )
   await p.fill('invite', code)
   await p.button('Connect screens')
+}
+async function oneCode(p) {
+  await p.has('They have yours', '.scanProgress')
+  assert.equal(await p.js('document.querySelector(".wordList")'), null)
+  await p.button('Continue with one code')
 }
 async function words(p) {
   await p.wait('document.querySelectorAll("dialog .wordList b").length===8', 15000)
@@ -76,6 +89,106 @@ async function released(p) {
   assert.ok(await p.js('connections.every(c=>c.getTransceivers().length===0)'))
   await p.clean()
 }
+
+const imageOf = (p) => p.js('document.querySelector(".meetingCodes canvas").toDataURL()')
+const pointAt = (p, frame) => p.js('changeFrame(' + JSON.stringify(frame) + ')')
+async function twoCameras(a, b) {
+  for (const p of [a, b]) {
+    await scanFrom(p)
+    await start(p)
+    await p.wait('document.querySelector(".meetingReader video")?.readyState >= 2')
+    await p.js('document.fonts.ready.then(()=>true)')
+    assert.ok(
+      await p.js(`(()=>{
+      const dialog=document.querySelector("dialog")
+      return [".meetingCodes canvas",".meetingReader video",".meetingOptions summary"].every(selector=>{
+        const box=dialog.querySelector(selector).getBoundingClientRect()
+        return box.top>=0 && box.width>0 && box.height>0 && box.bottom<=dialog.getBoundingClientRect().bottom+1
+      }) && dialog.scrollWidth<=dialog.clientWidth+1 && !dialog.querySelector("[name=stun]").checked
+    })()`),
+    )
+  }
+}
+test(
+  'either camera can scan first, with a stable return code until both are checked',
+  localOnly,
+  async (t) => {
+    const { a, b } = await setup(t)
+    await a.size(411, 752)
+    await b.size(320, 568)
+    await start(a)
+    const previous = await imageOf(a)
+    await a.closeModal()
+    await twoCameras(a, b)
+    const mine = await imageOf(a)
+    const codeTop = (p) =>
+      p.js('document.querySelector(".meetingCodes canvas").getBoundingClientRect().top')
+    const before = await Promise.all([a, b].map(codeTop))
+    await a.snap('scan-both')
+    await b.snap('scan-small')
+    await pointAt(a, await imageOf(b))
+    await a.has('You scanned theirs', '.scanProgress .done')
+    await b.has('They have yours', '.scanProgress .done')
+    await a.wait('videoTracks.every(t=>t.readyState==="ended")')
+    await b.wait('connections.some(c=>c.connectionState==="connected")')
+    assert.equal(await imageOf(a), mine)
+    assert.ok(await b.js('videoTracks.length===1 && videoTracks[0].readyState==="live"'))
+    assert.deepEqual(await Promise.all([a, b].map(codeTop)), before)
+    await a.snap('scan-waiting')
+    await b.snap('scan-needed')
+    // This code is still signed and unexpired, but belongs to a different meeting.
+    await pointAt(b, previous)
+    await b.has('doesn’t match the other screen', 'dialog .notice')
+    for (const p of [a, b]) {
+      assert.equal(await p.js('document.querySelectorAll(".scanProgress .done").length'), 1)
+      assert.equal(await p.js('!!document.querySelector(".wordList")'), false)
+      assert.deepEqual(await p.js('packets'), [])
+    }
+    await pointAt(b, mine)
+    assert.deepEqual(await words(a), await words(b))
+    await a.has('Make sure all eight words match', 'dialog')
+    await a.snap('scan-words')
+    await b.snap('scan-words-small')
+    for (const p of [a, b]) {
+      assert.equal(await p.js('!!document.querySelector(".meetingCodes,dialog video")'), false)
+      assert.equal(
+        await p.js('videoTracks.length===1 && videoTracks[0].readyState==="ended"'),
+        true,
+      )
+      assert.deepEqual(await p.js('packets'), [])
+    }
+    await confirm(a)
+    await b.has('Ari confirmed', 'dialog')
+    assert.deepEqual(await a.js('packets'), ['accept'])
+    assert.deepEqual(await b.js('packets'), [])
+    await confirm(b)
+    for (const p of [a, b]) {
+      await linked(p)
+      await p.closeModal()
+      await released(p)
+    }
+  },
+)
+
+test(
+  'closing during the return scan releases both cameras and sends no approval',
+  localOnly,
+  async (t) => {
+    const { a, b } = await setup(t)
+    await twoCameras(a, b)
+    await pointAt(b, await imageOf(a))
+    await a.has('They have yours', '.scanProgress .done')
+    await b.wait('connections.some(c=>c.connectionState==="connected")')
+    await b.closeModal()
+    await a.has('Meeting stopped', 'dialog')
+    await a.closeModal()
+    for (const p of [a, b]) {
+      await released(p)
+      assert.ok(await p.js('videoTracks.every(t=>t.readyState==="ended")'))
+      assert.deepEqual(await p.js('packets'), [])
+    }
+  },
+)
 
 test(
   'one camera scans the real invitation and both people approve before exchanging history',
@@ -92,10 +205,11 @@ test(
     await a.has('Pine trees', 'main')
     await a.size(375, 820)
     await start(a)
-    await a.has('Your friend can still scan', 'dialog')
+    await a.has('Your friend can scan', 'dialog')
     await a.snap('one-scan')
     await scanFrom(b, a, '.meetingCodes canvas')
     await start(b)
+    await oneCode(a)
     assert.deepEqual(await words(a), await words(b))
     await b.wait('videoTracks.every(t=>t.readyState==="ended")')
     assert.deepEqual(await a.js('packets'), [])
@@ -164,6 +278,7 @@ test(
     const one = await start(a)
     await start(b)
     await paste(b, one)
+    await oneCode(a)
     assert.deepEqual(await words(a), await words(b))
     await Promise.all([confirm(a), confirm(b)])
     await linked(a)
@@ -263,6 +378,7 @@ test(
     const one = await start(a)
     await start(b)
     await paste(b, one)
+    await oneCode(a)
     await words(a)
     await confirm(a)
     await b.has('Ari confirmed', 'dialog')
@@ -327,9 +443,10 @@ test(
     await phone.snap('linked-phone-code')
     await scanFrom(b, phone, '.meetingCodes canvas')
     await start(b)
+    await oneCode(phone)
     assert.deepEqual(await words(b), await words(phone))
-    await phone.has('Are you with Blair?', 'dialog')
-    await b.has('Are you with Ari?', 'dialog')
+    await phone.has('Compare with Blair', 'dialog')
+    await b.has('Compare with Ari', 'dialog')
     await confirm(phone)
     await b.has('Ari confirmed', 'dialog')
     assert.equal(await b.js('packets.includes("history")'), false)
@@ -365,7 +482,6 @@ test('two linked phones meet from a camera URL and decline self links', localOnl
   await start(first)
   const link = await phoneLink(first)
   await a.button('Link up')
-  await a.button('Show or scan a code')
   await a.wait('!!document.querySelector(".meetingCodes")')
   await paste(a, link)
   await a.has('That’s your own profile', '.toast.problem')
@@ -377,6 +493,7 @@ test('two linked phones meet from a camera URL and decline self links', localOnl
   await second.has('Meet Ari?', 'dialog')
   assert.equal(await second.js('window.dials'), 0)
   await second.button('Connect screens')
+  await oneCode(first)
   assert.deepEqual(await words(first), await words(second))
   await Promise.all([confirm(first), confirm(second)])
   for (const p of [first, second]) {
@@ -396,6 +513,7 @@ test(
       b = await tab(site, { width: 360, height: 820 })
     await a.enroll('Ari')
     await redirectLocal(a)
+    await scanFrom(a)
     const raw = await start(a)
     const link = await phoneLink(a)
     assert.equal(link, site.url + '/#' + raw)
@@ -412,7 +530,22 @@ test(
     await b.has('Meet Ari?', 'dialog')
     await b.snap('meeting-offer')
     assert.deepEqual(await b.js('[window.dials,window.media]'), [0, 0])
+    // A phone launched by an external QR reader has no room of its own.
+    // Hold its join request so a premature return code would be visible.
+    await b.js(`window.WebSocket=class extends WebSocket {
+      send(text) {
+        if (text.startsWith('join ')) window.sendJoin = () => super.send(text)
+        else super.send(text)
+      }
+    }`)
     await b.button('Connect screens')
+    await b.wait('!!window.sendJoin')
+    await b.has('Connecting to Ari', 'dialog')
+    assert.equal(await b.js('!!document.querySelector(".meetingCodes canvas")'), false)
+    await b.js('sendJoin()')
+    await a.has('They have yours', '.scanProgress')
+    await b.wait('!!document.querySelector(".meetingCodes canvas")')
+    await pointAt(a, await imageOf(b))
     assert.deepEqual(await words(a), await words(b))
     assert.deepEqual(await b.js('[window.dials,window.media]'), [1, 0])
     await confirm(a)
@@ -507,6 +640,7 @@ test(
     await b.has('Meet Ari?', 'dialog')
     assert.deepEqual(await b.js('[window.dials,window.media,location.hash]'), [0, 0, ''])
     await b.button('Connect screens')
+    await oneCode(a)
     assert.deepEqual(await words(a), await words(b))
     await b.button('Something doesn’t match')
     await a.clean()
@@ -528,7 +662,7 @@ test(
     await b.click('.toast.problem')
     await b.closeModal()
     await paste(a, update)
-    await a.has('That looks like an update', 'dialog [role=status]')
+    await a.has('That looks like an update', 'dialog .notice[role=status]')
     await a.js(
       'window.trips=[]; const fetchSite=window.fetch; window.fetch=(url,...opts)=>{if(String(url).startsWith("https://group.example")){trips.push(url);return Promise.reject(Error("Unexpected request"))}return fetchSite(url,...opts)}',
     )
@@ -571,6 +705,7 @@ test(
     const code = await start(phone)
     await start(b)
     await paste(b, code)
+    await oneCode(phone)
     assert.deepEqual(await words(phone), await words(b))
     await confirm(phone)
     await b.has('Ari confirmed', 'dialog')
@@ -595,5 +730,165 @@ test(
     await b.button('Messages')
     await b.has('No conversations yet', 'main')
     for (const p of [phone, a, b, other]) await p.clean()
+  },
+)
+
+test(
+  'group scans share temporary checks and both people still confirm separately',
+  hosted,
+  async (t) => {
+    const { site, url, r, traffic } = await groupSite(t)
+    const a = await tab(site, { width: 411, height: 752 })
+    await create(a, url, 'Ari')
+    await joinGroup(a)
+    const b = await tab(site, { width: 375, height: 640 })
+    await create(b, await getInvite(a), 'Blair')
+    await joinGroup(b)
+    const checks = () =>
+      traffic.filter((req) => req.path === '/v1/scans' && req.method === 'POST').length
+    const records = r.net.events.size
+    for (const p of [a, b]) {
+      await scanFrom(p)
+      await p.js(
+        'window.connectionAttempts=0;window.WebSocket=class {constructor(){window.connectionAttempts++;throw Error("Unexpected external connection")}}',
+      )
+      await p.button('Link up')
+      await p.has('Scan each other’s codes', 'dialog h2')
+      await p.wait('document.querySelector(".meetingReader video")?.readyState >= 2')
+      assert.ok(!(await p.js('document.querySelector(".myCodeLookup").open')))
+    }
+    const mine = await imageOf(a)
+    await pointAt(a, await imageOf(b))
+    await a.has('You scanned theirs', '.scanProgress .done')
+    await b.has('They have yours', '.scanProgress .done')
+    await a.snap('group-scan-wait')
+    assert.equal(await imageOf(a), mine)
+    assert.equal(checks(), 1)
+    assert.equal(r.net.events.size, records)
+    for (const p of [a, b]) {
+      assert.equal(await p.js('document.querySelectorAll(".scanProgress .done").length'), 1)
+      assert.equal(
+        await p.js('document.querySelector("dialog").innerText.includes("Make sure all eight")'),
+        false,
+      )
+    }
+    await pointAt(b, mine)
+    for (const p of [a, b]) {
+      await p.has('Make sure all eight words match', 'dialog')
+      assert.equal(await p.js('!!document.querySelector(".meetingCodes,dialog video")'), false)
+      assert.equal(await p.js('videoTracks.every(t=>t.readyState==="ended")'), true)
+      assert.equal(await p.js('connectionAttempts'), 0)
+    }
+    assert.deepEqual(await words(a), await words(b))
+    await b.snap('group-scan-words')
+    assert.equal(r.net.events.size, records)
+    assert.equal(checks(), 2)
+    await b.button('We’re together · Confirm')
+    await a.has('Your turn to confirm', 'dialog')
+    assert.equal(r.net.events.size, records + 1)
+    await a.button('We’re together · Confirm')
+    for (const p of [a, b]) {
+      await p.has('You’re linked!', 'dialog')
+      await p.clean()
+    }
+    assert.equal(r.net.events.size, records + 2)
+    // An interrupted check-in keeps the established link and uses a fresh
+    // code. A missing hint must never show a checkmark for the other phone.
+    for (const p of [a, b]) {
+      await p.closeModal()
+      await scanFrom(p)
+      await p.js(`(() => {
+        const original = window.fetch
+        window.fetch = (url,...args) => String(url).endsWith('/v1/scans')
+          ? Promise.resolve(new Response(null, {status:503}))
+          : original(url,...args)
+      })()`)
+    }
+    await profileOf(a, 'Blair')
+    await a.button('Check in again')
+    await b.button('Link up')
+    for (const p of [a, b])
+      await p.wait('document.querySelector(".meetingReader video")?.readyState>=2')
+    const next = await imageOf(a)
+    assert.notEqual(next, mine)
+    await pointAt(a, await imageOf(b))
+    await a.has('Couldn’t check their scan', '.scanWaiting')
+    assert.equal(await b.js('document.querySelectorAll(".scanProgress .done").length'), 0)
+    await pointAt(b, next)
+    for (const p of [a, b]) {
+      await p.has('Couldn’t check their scan', '.scanWaiting')
+      assert.equal(await p.js('document.querySelectorAll(".scanProgress .done").length'), 1)
+      await p.button('Compare words')
+      await p.has('Your existing link stays active', 'dialog')
+    }
+    assert.deepEqual(await words(a), await words(b))
+    for (const p of [a, b]) {
+      await p.button('Something doesn’t match')
+      await p.clean()
+    }
+    assert.equal(r.net.events.size, records + 2)
+  },
+)
+
+test(
+  'on a service without scan checks, each person can still scan and choose when to compare',
+  hosted,
+  async (t) => {
+    const { open, r } = await peopleSite(t)
+    const a = await open('Sam'),
+      b = await open('Tessa')
+    for (const p of [a, b]) {
+      await scanFrom(p)
+      await p.button('Link up')
+      await p.wait('document.querySelector(".meetingReader video")?.readyState >= 2')
+    }
+    const mine = await imageOf(a)
+    await pointAt(a, await imageOf(b))
+    await a.has('You scanned theirs', '.scanProgress')
+    assert.equal(await imageOf(a), mine)
+    assert.equal(await b.js('document.querySelectorAll(".scanProgress .done").length'), 0)
+    await pointAt(b, mine)
+    for (const p of [a, b]) {
+      await p.has('Let them scan your code too', '.scanWaiting')
+      assert.equal(await p.js('document.querySelectorAll(".scanProgress .done").length'), 1)
+      await p.button('Compare words')
+    }
+    assert.deepEqual(await words(a), await words(b))
+    await a.button('Something doesn’t match')
+    await b.closeModal()
+    assert.equal(r.net.meets.size, 0)
+    await a.clean()
+    await b.clean()
+  },
+)
+
+test(
+  'a camera can be retried or give way to an explicit one-code comparison',
+  localOnly,
+  async (t) => {
+    const { a, b } = await setup(t)
+    await a.size(375, 667)
+    await start(a)
+    await a.has('Camera unavailable', 'dialog')
+    const first = await imageOf(a)
+    await scanFrom(a)
+    await a.button('Try camera again')
+    await a.wait('document.querySelector(".meetingReader video")?.readyState >= 2')
+    assert.equal(await imageOf(a), first)
+    await scanFrom(b)
+    await start(b)
+    await b.wait('document.querySelector(".meetingReader video")?.readyState >= 2')
+    await pointAt(b, first)
+    await a.has('They have yours', '.scanProgress')
+    await a.click('.meetingOptions > summary')
+    await a.has('Continue with one code', 'dialog')
+    await a.snap('scan-options')
+    await a.button('Continue with one code')
+    assert.deepEqual(await words(a), await words(b))
+    await a.button('Something doesn’t match')
+    for (const p of [a, b]) {
+      assert.ok(await p.js('videoTracks.every(t=>t.readyState==="ended")'))
+      assert.deepEqual(await p.js('packets'), [])
+    }
   },
 )

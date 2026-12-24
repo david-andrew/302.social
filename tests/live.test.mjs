@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { localOnly, localSite, localSockets } from './rendezvous.mjs'
 test(
-  'a Sloppy room establishes a real ordered WebRTC channel, releases the guest and never gets media',
+  'a local room establishes a real ordered WebRTC channel, releases the guest and never gets media',
   localOnly,
   async (t) => {
     const site = await localSite(t)
@@ -243,16 +243,23 @@ test(
     await redirectLocal(b)
     await a.enroll('Ali')
     await b.enroll('Bianca')
+    assert.equal(await a.js('testRooms.length'), 0)
     await connect(a, b)
     await a.button('New post')
     await a.fill('text', 'Before direct connections')
     await a.button('Post publicly')
     await a.has('Before direct connections', 'main')
-    assert.equal(await a.js('typeof frameSizes'), 'undefined')
+    // Link up can open a temporary meeting before we choose the offline
+    // option. It must close on both devices without starting ongoing sync.
+    for (const p of [a, b]) {
+      await p.wait('testRooms.every(ws=>ws.readyState===WebSocket.CLOSED)')
+      assert.ok(await p.js("testRooms.every(ws=>!ws.roomType || ws.roomType==='host llap-meet')"))
+    }
     await turnOn(a)
     await turnOn(b)
     await connected(a)
     await connected(b)
+    assert.ok(await a.js("testRooms.some(ws=>ws.roomType==='host llap-v1')"))
     await b.has('Before direct connections', 'main')
     await a.button('Messages')
     await a.button('Message')

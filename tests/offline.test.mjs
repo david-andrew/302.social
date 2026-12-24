@@ -77,6 +77,8 @@ test('offline readiness notices a missing file and restores the public bundle wi
   await disconnect(a)
   await a.button('Link up')
   // Some browsers can still report an active network when the site is unreachable.
+  if (await a.js('!!document.querySelector("dialog[open] .meetingOptions")'))
+    await a.click('dialog[open] .meetingOptions > summary')
   if (await a.js('!!document.querySelector("dialog[open] .meetOffline")'))
     await a.click('dialog[open] .meetOffline summary')
   await a.has('immediately shares all public history', 'dialog')

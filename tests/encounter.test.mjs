@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { tab, scanFrom, phrase } from './flows.mjs'
+import { pair, privateSync, deviceMenu, secondPhrase } from './pair.mjs'
 import { localOnly, localSite, redirectLocal } from './rendezvous.mjs'
 
 async function setup(t) {
@@ -310,6 +311,82 @@ async function fromCamera(p, url) {
     0,
   ])
 }
+
+test(
+  'a linked phone shows a scannable meeting code, chats as its owner and syncs the link back',
+  localOnly,
+  async (t) => {
+    const { site, a, b } = await setup(t)
+    const phone = await tab(site, { width: 360, height: 740 })
+    await pair(a, phone)
+    await redirectLocal(phone)
+    const raw = await start(phone)
+    assert.ok(raw.startsWith('llap:meet:2:'))
+    const link = await phoneLink(phone)
+    assert.equal(link, site.url + '/#' + raw)
+    await phone.snap('linked-phone-code')
+    await scanFrom(b, phone, '.meetingCodes canvas')
+    await start(b)
+    assert.deepEqual(await words(b), await words(phone))
+    await phone.has('Are you with Blair?', 'dialog')
+    await b.has('Are you with Ari?', 'dialog')
+    await confirm(phone)
+    await b.has('Ari confirmed', 'dialog')
+    assert.equal(await b.js('packets.includes("history")'), false)
+    await confirm(b)
+    await linked(phone)
+    await linked(b)
+    await phone.button('Message Blair')
+    await b.button('Message Ari')
+    await phone.fill('text', 'From the phone')
+    await phone.button('Save to chat')
+    await phone.has('From the phone', '.bubbles')
+    await phone.closeModal()
+    await b.closeModal()
+    await privateSync(phone, a)
+    await a.button('Messages')
+    await a.has('Blair', 'main')
+    await a.click('.openChat')
+    await a.has('From the phone', '.bubbles')
+    for (const p of [phone, a, b]) {
+      if (p !== a) assert.ok(await p.js('Math.max(...frameSizes) < 4096'))
+      await p.clean()
+    }
+  },
+)
+
+test('two linked phones meet from a camera URL and decline self links', localOnly, async (t) => {
+  const { site, a, b } = await setup(t)
+  const first = await tab(site),
+    second = await tab(site)
+  await pair(a, first)
+  await pair(b, second)
+  await redirectLocal(first)
+  await start(first)
+  const link = await phoneLink(first)
+  await a.button('Link up')
+  await a.button('Show or scan a code')
+  await a.wait('!!document.querySelector(".meetingCodes")')
+  await paste(a, link)
+  await a.has('That’s your own profile', '.toast.problem')
+  await a.click('.toast.problem')
+  await a.closeModal()
+  await fromCamera(second, link)
+  await second.fill('password', secondPhrase)
+  await second.button('Unlock')
+  await second.has('Meet Ari?', 'dialog')
+  assert.equal(await second.js('window.dials'), 0)
+  await second.button('Connect screens')
+  assert.deepEqual(await words(first), await words(second))
+  await Promise.all([confirm(first), confirm(second)])
+  for (const p of [first, second]) {
+    await linked(p)
+    await p.button('Done')
+    await p.button('My network')
+    await p.has(p === first ? 'Blair' : 'Ari', '.peopleList')
+    await p.clean()
+  }
+})
 test(
   'a first meeting opens from a camera URL through sign-up and still needs two approvals',
   localOnly,
@@ -480,5 +557,43 @@ test(
     await a.has('No conversations yet', 'main')
     await a.clean()
     await b.clean()
+  },
+)
+
+test(
+  'a removal received in another tab stops a comparison before sending any history',
+  localOnly,
+  async (t) => {
+    const { site, a, b } = await setup(t)
+    const phone = await tab(site)
+    await pair(a, phone)
+    await redirectLocal(phone)
+    const code = await start(phone)
+    await start(b)
+    await paste(b, code)
+    assert.deepEqual(await words(phone), await words(b))
+    await confirm(phone)
+    await b.has('Ari confirmed', 'dialog')
+    const other = await tab(site, { context: b.context })
+    await other.fill('password', phrase)
+    await other.button('Unlock')
+    await other.ready()
+    await deviceMenu(a)
+    await a.button('Remove')
+    await a.fill('currentPassword', phrase)
+    await a.button('Remove device')
+    await a.has('Device removed', 'dialog')
+    await a.button('Exchange updates')
+    await other.button('Account and settings')
+    await other.button('Exchange updates')
+    await other.accept(await a.packet())
+    await other.has('Added', 'dialog')
+    await confirm(b)
+    await b.has('Meeting stopped', 'dialog')
+    assert.deepEqual(await b.js('packets'), [])
+    await b.closeModal()
+    await b.button('Messages')
+    await b.has('No conversations yet', 'main')
+    for (const p of [phone, a, b, other]) await p.clean()
   },
 )

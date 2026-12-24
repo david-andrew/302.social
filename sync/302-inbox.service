@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+[Unit]
+Description=302.social encrypted device inboxes
+After=network.target
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Service]
+Type=exec
+DynamicUser=yes
+StateDirectory=302-inbox
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -IB /usr/local/lib/302-inbox/inbox.py --directory=/var/lib/302-inbox
+Restart=on-failure
+RestartSec=5
+Nice=10
+CPUQuota=15%
+MemoryHigh=36M
+MemoryMax=52M
+MemorySwapMax=0
+TasksMax=12
+LimitNOFILE=64
+OOMScoreAdjust=500
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET
+CapabilityBoundingSet=
+MemoryDenyWriteExecute=yes
+
+[Install]
+WantedBy=multi-user.target

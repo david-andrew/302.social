@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Import inside the existing HTTPS site before any fallback handle.
+@device_inbox {
+    path /302-sync/v1/box /302-sync/health
+    not header Upgrade websocket
+}
+handle @device_inbox {
+    request_body {
+        max_size 26214628
+    }
+    reverse_proxy 127.0.0.1:18730 {
+        header_up X-Inbox-Client {remote_host}
+    }
+}

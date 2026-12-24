@@ -3,7 +3,6 @@
 import test from 'node:test'
 import { join } from 'node:path'
 import { readFile } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
 import { tab, connect, transfer, phrase } from './flows.mjs'
@@ -88,10 +87,11 @@ test('an encrypted file works by copy, download and native handoff, with no unse
     eventsEnabled: true,
     browserContextId: a.context,
   })
+  const saving = site.events.length
   await a.button('Save encrypted file')
-  const file = join(site.profile, '302-update.llap.txt')
-  for (let n = 0; n < 100 && !existsSync(file); n++)
-    await new Promise((resolve) => setTimeout(resolve, 25))
+  const download = await site.download(saving)
+  assert.equal(download.suggestedFilename, '302-update.llap.txt')
+  const file = download.filePath ?? join(site.profile, download.suggestedFilename)
   assert.equal(await readFile(file, 'utf8'), code)
   await a.closeModal()
   await receive(c, code)

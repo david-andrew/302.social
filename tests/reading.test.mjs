@@ -66,6 +66,9 @@ test('the guide index and volunteer instructions can be reached directly on a sm
     0,
   )
   assert.ok(await p.js('document.body.innerText.includes("Remember this device")'))
+  assert.equal(await p.js('document.querySelector(".guideFind").checkVisibility()'), false)
+  assert.equal(await p.js('document.querySelector(".guideBook").open'), false)
+  assert.ok(await p.js('document.querySelector("main").innerText.split(/\\s+/).length < 70'))
   const fits = async () => {
     assert.equal(
       await p.js('document.documentElement.scrollWidth - document.documentElement.clientWidth'),
@@ -73,6 +76,10 @@ test('the guide index and volunteer instructions can be reached directly on a sm
     )
   }
   await p.snap('manual-phone')
+  await p.click('.guideStart a[href="#links"]')
+  await p.wait(
+    'location.hash==="#links" && document.querySelector(".guideBook").open && document.querySelector("#links h2").checkVisibility()',
+  )
   await p.click('header a[href="#contents"]')
   await p.wait('document.querySelector(".guideIndex").open')
   await p.snap('manual-index')
@@ -116,5 +123,49 @@ test('the guide index and volunteer instructions can be reached directly on a sm
   await p.snap('source-phone')
   await p.click('.openApp')
   await p.wait('!!document.querySelector(".welcomeInfo")')
+  assert.deepEqual(site.errors, [])
+})
+
+test('the guide finds tasks in ordinary words without sending or saving the search', async (t) => {
+  const requests = []
+  const site = await fixture(t, (req, res) => {
+    requests.push(req.url)
+    return serve(req, res)
+  })
+  const p = await site.page({ path: '/guide.html', width: 320, height: 700 })
+  await p.wait('document.querySelector(".guideFind input")?.checkVisibility()')
+  await p.js('document.fonts.ready.then(()=>true)')
+  await p.snap('help-start')
+  const find = (query) =>
+    p.js(`(() => {
+    const input = document.querySelector('.guideFind input')
+    input.value = ${JSON.stringify(query)}
+    input.dispatchEvent(new Event('input', {bubbles:true}))
+    return [...document.querySelectorAll('.guideFind nav a')].map(a=>a.hash)
+  })()`)
+  const before = requests.length
+  for (const [query, target] of [
+    ['add phone', '#devices'],
+    ['cat photos', '#pets'],
+    ['private photo', '#chat-media'],
+    ['sign up', '#create'],
+    ['where is my test query', null],
+    ['forgot password', '#recovery'],
+    ['live sharing', '#live'],
+    ['fingerprint', '#unlock'],
+  ]) {
+    const results = await find(query)
+    assert.equal(results[0] || null, target)
+    assert.equal(await p.js('document.querySelector(".guideStart").checkVisibility()'), !target)
+  }
+  assert.equal(requests.length, before)
+  assert.equal(await p.js('location.search || location.hash'), '')
+  assert.equal(await p.js('sessionStorage.length + localStorage.length'), 0)
+  await p.snap('help-results')
+  await p.click('.guideFind nav a[href="#unlock"]')
+  await p.wait('location.hash === "#unlock" && document.querySelector("#unlock").checkVisibility()')
+  await p.wait('document.querySelector("#unlock").getBoundingClientRect().top < 200')
+  await p.go('/guide.html#device-sync')
+  await p.wait('document.querySelector("#device-sync").checkVisibility()')
   assert.deepEqual(site.errors, [])
 })

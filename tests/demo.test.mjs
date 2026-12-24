@@ -56,8 +56,10 @@ test('a standalone demo has its own working links and never opens a personal pro
         hrefs.includes('https://github.com/david-andrew/302.social/blob/main/docs/design.md'),
       )
     }
-    if (path === '/source.html')
+    if (path === '/source.html') {
       assert.ok(hrefs.includes('https://github.com/david-andrew/mock.302.social'))
+      assert.ok(hrefs.includes('https://github.com/david-andrew/302.social/tree/main/sync'))
+    }
   }
   assert.ok(links.has('/guide.html'))
   for (const path of links) await access(new URL('.' + path, docs))

@@ -45,11 +45,11 @@ export async function copyDemo(dest) {
         'href="https://302.social/sw.js">main site’s offline cache code',
       )
       .replaceAll('href="./" class="openApp"', 'href="https://302.social/" class="openApp"')
-    // The source page must point to the exact demo code. The guide and host
-    // instructions refer to research and tools in the main project.
+    // Link the demo to its own source. Shared hosting tools (including the
+    // optional sync service) and research live in the main project.
     if (name === 'source.html')
       text = text.replaceAll(
-        'https://github.com/david-andrew/302.social',
+        /https:\/\/github\.com\/david-andrew\/302\.social(?="|\/(?:archive|commits)\/)/g,
         'https://github.com/david-andrew/mock.302.social',
       )
     await writeFile(new URL(name, dest), text)

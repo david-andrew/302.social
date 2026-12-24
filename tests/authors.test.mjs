@@ -175,7 +175,9 @@ test('a writer downloads only the selected post and photo, a reader with scripts
   const words = 'Morning on the coast\nBring a mug & look for the benches by the water.'
   const alt = 'Kettle & a "pour over" <at dawn>'
   await w.fill('text', words)
+  await w.button('Add a topic')
   await w.fill('topic', 'Outdoors')
+  await w.button('Add a place')
   await w.fill('place', 'West Beach')
   await choose(w, fileURLToPath(new URL('./fixtures/photos/scene6.jpg', import.meta.url)))
   await w.fill('alt', alt)

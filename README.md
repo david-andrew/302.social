@@ -75,7 +75,7 @@ For interrupted links, open **My network → Unfinished meetings** while you’r
 
 Open **Explore** to browse topics and places. Search text, reply authors, topics and places locally. Try “picnic area” in the sample network. **Show matching reply** opens the answer with its parent even when it’s deep in a conversation. **Show matching translation** opens the exact version with attribution, the original and a way back to the full discussion. Try “al río” to compare two versions. An outside follow lets you search only that writer’s own posts. [Topics and places](docs/guide.html#places) groups network posts by name and keeps saved shortcuts private across paired devices. The app neither requests your location nor looks up addresses.
 
-[Save draft](docs/guide.html#writing) keeps unfinished posts and replies in the encrypted profile. Look under **Home → Drafts** or **Saved → Drafts**. A reply stays attached to its exact parent, and your words are still available to copy if the parent disappears. Post drafts include the topic, place and image description. Reattach the photo before posting. Public exchange leaves these drafts out.
+Unfinished posts and replies [save automatically](docs/guide.html#writing) in the encrypted profile. **Draft options** lets you save or discard them yourself. Look under **Home → Drafts** or **Saved → Drafts**. A reply stays attached to its exact parent, and your words are still available to copy if the parent disappears. Post drafts include the topic, place and image description. Reattach the photo before posting. Public exchange leaves these drafts out.
 
 ## Follow an outside writer
 

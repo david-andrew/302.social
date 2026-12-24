@@ -238,6 +238,7 @@ test('a linked device takes a private draft through its own camera screen withou
   await reduce(a)
   await a.button('Write a public post')
   await a.fill('text', 'Only a draft on two devices')
+  await a.click('dialog .writingActions summary')
   await a.button('Save draft')
   await a.wait('!document.querySelector("dialog[open]")')
   await deviceMenu(a)

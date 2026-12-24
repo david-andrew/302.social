@@ -20,15 +20,85 @@ async function checkPhoto(p) {
   await p.fill('alt', 'A step-free entrance')
 }
 
+test('the short post form fits a small phone and never publishes a removed tag', async (t) => {
+  const a = await tab(await fixture(t), { width: 320, height: 560 })
+  await a.enroll('Kit')
+  await a.button('Write a public post')
+  await a.fill('text', 'Anyone for a walk?')
+  await stored(a)
+  const noTags = async () => {
+    assert.ok(
+      await a.js(`['topic','place'].every(name => {
+      const input = document.querySelector('dialog [name='+name+']')
+      return !input.checkVisibility() && !new FormData(input.form).has(name)
+    })`),
+    )
+  }
+  await noTags()
+  assert.ok(
+    await a.js(`(() => {
+    const d = document.querySelector('dialog')
+    return d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth &&
+      d.querySelector('[type=submit]').getBoundingClientRect().bottom <= innerHeight &&
+      !d.querySelector('.writingActions').open
+  })()`),
+  )
+  await a.snap('writing-short-post')
+  await a.click('dialog [aria-label="Add a place"]')
+  await a.wait('document.activeElement.name === "place"')
+  await a.fill('place', 'Old meeting spot')
+  await a.click('dialog [aria-label="Add a topic"]')
+  await a.wait('document.activeElement.name === "topic"')
+  await a.fill('topic', 'Old topic')
+  await stored(a)
+  await a.click('dialog .writingActions summary')
+  await a.button('Save draft')
+  await a.wait('!document.querySelector("dialog[open]")')
+  // A fixed bottom bar or a save notification can cover an otherwise
+  // "visible" button. Hit test before the browser scrolls anything.
+  await a.wait(`(() => {
+    const button = document.querySelector('main .writingButton')
+    if (!button) return false
+    const box = button.getBoundingClientRect()
+    return button.contains(document.elementFromPoint(box.x+box.width/2, box.y+box.height/2))
+  })()`)
+  await a.click('main .writingButton')
+  await a.has('Unpublished posts', 'dialog')
+  await a.button('Continue post')
+  for (const name of ['place', 'topic']) {
+    assert.ok(await a.js('document.querySelector("dialog [name=' + name + ']").checkVisibility()'))
+    await a.button('Remove ' + name)
+    assert.equal(await value(a, name), '')
+  }
+  await noTags()
+  await stored(a)
+  await a.closeModal()
+  await drafts(a)
+  await a.button('Continue post')
+  await noTags()
+  await a.button('Post publicly')
+  await a.has('Anyone for a walk?', 'main article')
+  assert.doesNotMatch(
+    await a.js('document.querySelector("main article").innerText'),
+    /Old meeting spot|Old topic/,
+  )
+  await a.button('Add a place')
+  await a.wait('document.activeElement.name === "place"')
+  await a.clean()
+})
+
 test('a new post survives locking and reopens as private text without publishing or restoring a photo', async (t) => {
   const site = await fixture(t)
   const a = await tab(site)
   await a.enroll('Page')
   await a.button('New post')
   await a.fill('text', 'Quiet place by the canal')
+  await a.button('Add a topic')
   await a.fill('topic', 'Outdoors')
+  await a.button('Add a place')
   await a.fill('place', 'Canal')
   await checkPhoto(a)
+  await a.click('dialog .writingActions summary')
   await a.button('Save draft')
   await a.wait('!document.querySelector("dialog[open]")')
   assert.equal(await a.js('document.querySelectorAll("article[data-post]").length'), 0)
@@ -44,6 +114,7 @@ test('a new post survives locking and reopens as private text without publishing
   await a.snap('writing-list')
   await a.button('Continue post')
   await a.has('Photos stay out of drafts', 'dialog')
+  assert.doesNotMatch(await a.js('document.querySelector("dialog").innerText'), /undefined/)
   assert.equal(await value(a, 'text'), 'Quiet place by the canal')
   assert.equal(await value(a, 'topic'), 'Outdoors')
   assert.equal(await value(a, 'place'), 'Canal')
@@ -107,9 +178,11 @@ test('the root reply and a nested reply stay separate even if the editor changes
   await a.closeModal()
   await a.button('Open 2 replies')
   assert.equal(await value(a, 'reply'), 'Top level draft')
+  await a.click('dialog .writingActions summary')
   await a.button('Discard draft')
   await a.button('Keep editing')
   assert.equal(await value(a, 'reply'), 'Top level draft')
+  await a.click('dialog .writingActions summary')
   await a.button('Discard draft')
   await a.button('Discard')
   await a.wait('document.querySelector("dialog [name=reply]")?.value===""')
@@ -133,6 +206,7 @@ test('a removed discussion leaves an unpublished reply readable without a send a
   await b.button('Open 0 replies')
   const text = 'I can bring a map. '.repeat(50) + 'And a torch.'
   await b.fill('reply', text)
+  await b.click('dialog .writingActions summary')
   await b.button('Save draft')
   await b.wait('!document.querySelector("dialog[open]")')
   await a.button('Post options')
@@ -184,6 +258,7 @@ test('private edits on two devices stay out of public updates and require a choi
     await page.button('Continue post')
     assert.equal(await value(page, 'text'), 'A late lunch')
     await page.fill('text', text)
+    await page.click('dialog .writingActions summary')
     await page.button('Save draft')
     await page.closeModal()
   }

@@ -71,6 +71,7 @@ test(
     await publish(a, 'The orchard in bloom')
     await a.button('Write a public post')
     await a.fill('text', 'Private unfinished directions')
+    await a.click('dialog .writingActions summary')
     await a.button('Save draft')
     await a.wait('!document.querySelector("dialog[open]")')
     await a.size(375, 812)
@@ -157,6 +158,7 @@ test(
     await publish(a, 'Sent before losing service')
     await a.button('Write a public post')
     await a.fill('text', 'Only in this browser')
+    await a.click('dialog .writingActions summary')
     await a.button('Save draft')
     await a.wait('!document.querySelector("dialog[open]")')
     const before = r.net.tip

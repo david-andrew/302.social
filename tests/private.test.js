@@ -2,6 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Session } from '../docs/app/session.js'
+import { accessSummary } from '../docs/app/access-methods.js'
 import {
   personal,
   versionChanges,
@@ -109,6 +110,29 @@ test('a private update can show receipt independently of a change in sign-in set
     ),
   )
 })
+test('a private sign-in report describes the other device without transferring its login', async () => {
+  const { s, secondary } = await setup()
+  const source = { sessionMode: 'stay', idleMinutes: 120, loginId: 'local only', unlockRevision: 2 }
+  const access = accessSummary(source)
+  assert.deepEqual(access, { revision: 2, minutes: 120, mode: 'stay', methods: [] })
+  const send = (report) => exportPrivate(s.net, secondary, personal(), s.user, false, null, report)
+  const packet = await send(access)
+  assert.equal(JSON.parse(packet).format, '302.private/6')
+  const receive = (value) => importPrivate(s.net, s.me, personal(), value, secondary.grant)
+  const { prefs } = await receive(packet)
+  assert.equal(prefs.unlockReports.get(secondary.grant).mode, 'stay')
+  assert.equal(prefs.transport.size, 0)
+  assert.equal(JSON.parse(await send(accessSummary({ idleMinutes: 15 }))).format, '302.private/4')
+  for (const extra of [
+    { loginId: 'foreign' },
+    { mode: 'unknown' },
+    { minutes: -1 },
+    { minutes: 999 },
+  ])
+    await assert.rejects(receive(await send({ ...access, ...extra })), /incomplete/)
+  await assert.rejects(receive(packet.replace('302.private/6', '302.private/5')), /incomplete/)
+})
+
 test('unrelated preferences merge, changes converge and old receipts cannot undo deletion', async () => {
   const { s, secondary } = await setup()
   const a = personal(),

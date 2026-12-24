@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { connectRelay, phrase } from './flows.mjs'
+import { connectRelay, phrase, tab } from './flows.mjs'
 import { deviceMenu, pair, privateSync, secondPhrase } from './pair.mjs'
 import { onRelay, peopleSite, authenticator, unlockHere, profileOf } from './people-site.mjs'
 
@@ -87,6 +87,47 @@ test(
       false,
     )
     await a.clean()
+    await b.clean()
+  },
+)
+test(
+  'a lock sent while the browser is closed stops a saved login before any private screen opens',
+  onRelay,
+  async (t) => {
+    const { site, open, r, url } = await peopleSite(t)
+    const a = await open('Alex')
+    const b = await open('Billie')
+    await connectRelay(a, b, r)
+    await choose(a)
+    await a.button('Account and settings')
+    await a.button('Automatic lock')
+    await a.fill('sessionMode', 'stay')
+    await a.fill('idleMinutes', '0')
+    await a.fill('currentPassword', phrase)
+    await a.button('Save lock time')
+    await a.has('Lock time saved', 'dialog')
+    await a.close()
+    await help(b)
+    const back = await tab(site, { context: a.context })
+    await back.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `new MutationObserver(() => {
+        if (document.querySelector('header .topActions')) sessionStorage.setItem('feedOpened','yes')
+      }).observe(document, { subtree: true, childList: true })`,
+    })
+    await back.go(url)
+    await back.has('Someone you chose asked to lock this device', '.gate')
+    assert.equal(await back.js('sessionStorage.getItem("feedOpened")'), null)
+    assert.deepEqual(
+      await back.js(`import('/app/store.js').then(async s=>{
+      const v=await s.stored()
+      return [v.sessionMode,!!v.loginId,!!await s.savedLogin()]
+    })`),
+      ['tab', false, false],
+    )
+    await unlockHere(back)
+    await back.go(url + '/index.html')
+    await back.has('Welcome back', '.gate')
+    await back.clean()
     await b.clean()
   },
 )

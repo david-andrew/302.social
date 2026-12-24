@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { saveBackup } from './backup.mjs'
 import { fixture } from './browser.mjs'
 import { tab, phrase } from './flows.mjs'
 
@@ -70,7 +72,7 @@ async function device(t, options = {}) {
     },
   })
   await p.enroll('Casey')
-  return { p, authenticatorId }
+  return { p, authenticatorId, site }
 }
 async function settings(p, name = 'Remember this device') {
   await p.button('Account and settings')
@@ -172,6 +174,64 @@ test('registration without local decryption support never replaces the passphras
   await p.fill('currentPassword', phrase)
   await p.button('Remember this device')
   await p.has('This provider can’t unlock encrypted data', 'dialog [role=alert]')
+  assert.equal(await p.js(saved('!!v.passkey')), false)
+  await p.has('Quick unlock wasn’t added', 'dialog [role=alert]')
+  await p.button('Save a browser key')
+  assert.ok(await p.js('document.querySelector("[name=browserKeyConsent]").validity.valueMissing'))
+  await p.button('Choose a different provider')
+  assert.ok(await p.js('document.querySelector("dialog .localSetup").open'))
+  await p.closeModal()
+  await p.button('Account and settings')
+  await p.button('Lock this device')
+  await locked(p)
+  assert.equal(await p.js(saved('!!v.passkey')), false)
+  await p.clean()
+})
+
+test('a provider without encrypted unlock can verify a separate browser key with explicit permission', async (t) => {
+  const { p, authenticatorId, site } = await device(t, { hasPrf: false })
+  await settings(p)
+  await p.fill('currentPassword', phrase)
+  await p.button('Remember this device')
+  await p.has('Use a key saved in this browser?', 'dialog')
+  await p.snap('device-browser-key')
+  await p.click('[name=browserKeyConsent]')
+  await p.button('Save a browser key')
+  await p.has('Device remembered', 'dialog h2')
+  await p.has('This browser holds the key', 'dialog')
+  await p.button('Try it now')
+  await p.has('It worked.', 'dialog')
+  await p.snap('device-browser-saved')
+  const { credentials } = await p.send('WebAuthn.getCredentials', { authenticatorId })
+  assert.equal(credentials.length, 1)
+  assert.deepEqual(
+    await p.js(
+      saved('[v.passkey.browserKey.extractable,v.passkey.browserKey.algorithm.name,!!v.loginId]'),
+    ),
+    [false, 'AES-GCM', false],
+  )
+  await p.button('Done')
+  await p.closeModal()
+  const content = await readFile(await saveBackup(site, p), 'utf8')
+  assert.ok(
+    !content.includes('browserKey') && !content.includes(await p.js(saved('v.passkey.credential'))),
+  )
+  await p.button('Account and settings')
+  await p.button('Lock this device')
+  await locked(p)
+  // Cancellation must leave the gate and saved method in place.
+  await p.js(`{const get=navigator.credentials.get.bind(navigator.credentials)
+    navigator.credentials.get=async()=>{navigator.credentials.get=get;throw new DOMException('cancelled','NotAllowedError')}; true}`)
+  await p.button('Unlock with this device')
+  await p.wait('!document.querySelector("#unlockProblem").hidden')
+  await locked(p)
+  await p.button('Unlock with this device')
+  await p.ready()
+  await settings(p, 'Unlock on this device')
+  await p.button('Turn off quick unlock')
+  await p.fill('currentPassword', phrase)
+  await p.button('Turn off quick unlock')
+  await p.has('Quick unlock is off', 'dialog')
   assert.equal(await p.js(saved('!!v.passkey')), false)
   await p.clean()
 })

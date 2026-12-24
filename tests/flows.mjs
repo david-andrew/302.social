@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict'
 export const phrase = 'this phrase belongs to a throwaway test'
 const q = JSON.stringify
-export async function tab(site, options = {}) {
+export async function tab(site, { startPath = '/', ...options } = {}) {
   const page = await site.page({ path: null, ...options })
   const { js, wait } = page
   await page.send('Page.addScriptToEvaluateOnNewDocument', {
     source:
       'navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("No test device","NotFoundError")}',
   })
-  await page.go()
+  await page.go(startPath)
   const has = (text, scope = 'body') =>
     wait('document.querySelector(' + q(scope) + ')?.innerText.includes(' + q(text) + ')')
   const button = async (name) => {

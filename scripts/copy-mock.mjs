@@ -37,6 +37,7 @@ export async function copyDemo(dest) {
       )
       .replaceAll('href="mock/#', 'href="./#')
       .replaceAll('href="mock/"', 'href="./"')
+      .replaceAll('href="./#diagnostic-viewer"', 'href="https://302.social/#diagnostic-viewer"')
       .replaceAll("connect-src 'self' https: wss:", "connect-src 'self'")
       .replaceAll("connect-src 'self' https:;", "connect-src 'self';")
       .replace(

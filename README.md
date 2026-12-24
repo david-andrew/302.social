@@ -233,6 +233,8 @@ The [temporary login](docs/app/vault.js) uses a separate non-extractable AES-GCM
 
 [Quick unlock](docs/app/device-unlock.js) asks a platform authenticator or a separate key for user verification and a [WebAuthn PRF](https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API/WebAuthn_extensions) result. A fresh assertion checks the signature, challenge, origin, site, credential ID, user presence and verification. An optional setting accepts only credentials the authenticator reports as ineligible for backup. This cannot establish a physical computer’s identity, measured boot, its disk encryption, hardware key storage or the identity of a person. No manufacturer attestation is requested. Older registrations have no saved verification key and show unknown sync status. Remove and enroll them again to use the new checks.
 
+If registration succeeds but the provider cannot supply the encryption output, a separate, explicit choice can instead create a non-extractable browser key. First verify a fresh signed assertion for that specific registration. The app requires a new verified assertion to use this method, including for sensitive actions. Unlike a provider-derived key, the browser key can be used by code in the origin independently of the authenticator. The app explains this tradeoff before saving. A failed unlock never switches methods automatically. Backups and device transfers omit both kinds of method.
+
 Up to five methods can wrap the same local vault key. Adding or removing one requires the current passphrase. Removing it drops that local wrapping, leaving the provider’s credential and any earlier copies intact. Device updates use `302.private/4` through `302.private/6` for a [limited summary](docs/app/access-methods.js) of the sending device’s methods, sync eligibility and automatic lock setting. A summary describes the policy, never whether someone is signed in right now. Only a newer revision from the same device can replace a report. The list can be stale or inaccurate. It cannot change another device’s settings. Update both clients before pairing or private sync.
 
 ## One profile on multiple devices
@@ -274,6 +276,14 @@ New passphrases accept 16–1,024 Unicode code points. Let a password manager fi
 IndexedDB stores the keys encrypted with AES-256-GCM using a passphrase-derived key (PBKDF2-HMAC-SHA-256, 600,000 iterations, 16 random salt bytes). Optional quick unlock works only with the stored local copy. Keep a fresh encrypted backup separate from your passphrase. A stolen backup can be guessed offline.
 
 To replace a device, use **I have a profile → Restore from a backup**. A full backup carries your encrypted history and preferences. Get current updates from friends before writing. Use one active copy of a signing key. Conflicting signed versions can freeze that profile. If your original device is compromised, a backup cannot disable it. Ask friends to cut the old link, make a new profile and meet again.
+
+## Troubleshooting with permission
+
+[Local recording and live help](docs/guide.html#troubleshooting) are off by default. Open the [viewer](https://302.social/#diagnostic-viewer) in a separate browser. Its public address and expiry are in the link fragment. The person reporting must approve that address and can stop from the recording bar. Do not send a viewer link you received to someone else. Compare the displayed code over a channel you trust.
+
+[Diagnostic events](docs/app/diagnostics.js) come from a fixed vocabulary with coarse browser information and bounded numeric state. There is no free-text logging API or remote command channel. Recording uses session storage for up to 200 entries in 30 minutes, including lock screen activity. The report can survive a reload. Closing the tab ends live delivery. Expired data is discarded when the application next runs. A receiver can retain copies. The browser may restore a closed tab, so stop explicitly on a shared machine.
+
+The [transport](docs/app/diagnostic-channel.js) uses the [temporary LLAP channel](docs/protocol/protocol.md#temporary-troubleshooting-channel) with fresh keys, no account access, and no media. The viewer pins the first reporting stream for reconnection. Anyone who has the link can offer a report, so it proves no account identity. The sender accepts no viewer commands. The signaling service and peer can learn network addresses. Direct connections can fail behind network restrictions.
 
 ## Checks and sources
 

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { phrase } from './flows.mjs'
 export const secondPhrase = 'another separate passphrase for a test'
 const words = async (p) => {
-  await p.wait('document.querySelectorAll(".wordList b").length===8')
-  return p.js('[...document.querySelectorAll(".wordList b")].map(b=>b.innerText)')
+  await p.wait('document.querySelectorAll("dialog[open] .wordList b").length===8')
+  return p.js('[...document.querySelectorAll("dialog[open] .wordList b")].map(b=>b.innerText)')
 }
 export const code = (p) => p.js('document.querySelector("[name=deviceCode]").value')
 export async function paste(p, kind, text) {

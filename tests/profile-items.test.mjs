@@ -3,6 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { connectRelay, connect, tab, transfer } from './flows.mjs'
 import { fixture } from './browser.mjs'
+import { choosePhoto } from './chat-media.mjs'
+import { pair, privateSync } from './pair.mjs'
 import { onRelay, peopleSite, profileOf } from './people-site.mjs'
 
 const menu = 'Relationships, pets & communities'
@@ -22,6 +24,8 @@ async function card(p, pet, name) {
   await desk(p)
   await p.button(pet ? 'Add a pet' : 'Start a community')
   await p.fill('cardName', name)
+  assert.equal(await p.js('document.querySelector("dialog [name=about]").checkVisibility()'), false)
+  await p.click('dialog .cardExtras summary')
   await p.fill('about', pet ? 'A cat with white toes.' : 'Walks on Thursday')
   await p.button(pet ? 'Add to my profile' : 'Create community')
   await p.has(name, 'dialog h2')
@@ -262,4 +266,191 @@ test('the isolated demo leads from a shared household to the existing walking gr
   await fits(p)
   await p.closeModal()
   await p.clean()
+})
+
+async function selectPhoto(p, name) {
+  await p.button('Add a photo')
+  await p.has('Add a photo of ' + name, 'dialog h2')
+  await p.wait('!!document.querySelector("dialog input[type=file]")')
+  await choosePhoto(p)
+  await p.has('creates a public post', 'dialog')
+  await p.fill('caption', 'In the garden')
+  await p.click('dialog details.localSetup summary')
+  await p.fill('alt', 'Looking up at a tree')
+  await fits(p)
+}
+async function publishPhoto(p, name) {
+  await selectPhoto(p, name)
+  await p.button('Post publicly and add photo')
+  await p.wait('document.querySelector("dialog .petPicture img")?.naturalWidth > 0')
+  await fits(p)
+}
+test(
+  'a caregiver can add a public photo once and both profiles share the pet album',
+  onRelay,
+  async (t) => {
+    const { open, r } = await peopleSite(t)
+    const a = await open('Jo'),
+      b = await open('Sandy')
+    await connectRelay(a, b, r)
+    await card(a, true, 'Dot')
+    await invite(a, 'Sandy', true)
+    await accept(b, 'Dot')
+    await b.button('Open Dot · Caregiver')
+    const publicPhotos = () =>
+      [...r.net.events.values()].filter((e) => e.body.type === 'post' && e.body.image)
+    const before = r.net.events.size
+    await selectPhoto(b, 'Dot')
+    await b.snap('pet-new-photo')
+    assert.equal(r.net.events.size, before)
+    await b.button('Back')
+    assert.equal(publicPhotos().length, 0)
+    await publishPhoto(b, 'Dot')
+    assert.equal(publicPhotos().length, 1)
+    assert.equal(publicPhotos()[0].body.alt, 'Looking up at a tree')
+    assert.equal(publicPhotos()[0].body.text, 'In the garden')
+    await b.snap('pet-album')
+    await b.closeModal()
+    for (const p of [a, b])
+      await p.wait('document.querySelector(".profileBonds .petCover")?.naturalWidth > 0')
+    await a.snap('profile-with-cover')
+    assert.equal(
+      (await a.js('document.querySelector(".petCover").src')) === publicPhotos()[0].body.image,
+      true,
+    )
+    await a.button('Open Dot · Caregiver')
+    await a.button('Open photo · Looking up at a tree')
+    await a.has('Posted by Sandy', 'dialog')
+    await a.has('In the garden', 'dialog')
+    await a.click('dialog details.localSetup summary')
+    await a.has('The public post stays', 'dialog')
+    await a.button('Remove from pet')
+    await a.has('Add a photo', 'dialog')
+    await b.wait(
+      '!!document.querySelector(".profileBonds [data-card]") && !document.querySelector(".profileBonds .petCover")',
+    )
+    assert.equal(publicPhotos().length, 1)
+    assert.equal(r.net.removed.size, 0)
+    await b.button('Open Dot · Caregiver')
+    await b.button('Add a photo')
+    await b.button('Choose photo · Looking up at a tree')
+    await b.has('won’t post again', 'dialog')
+    await b.button('Add to Dot')
+    await b.wait('!!document.querySelector("dialog .petPicture")')
+    await a.wait('!!document.querySelector("dialog .petPicture")')
+    assert.equal(publicPhotos().length, 1)
+    await b.button('Open photo · Looking up at a tree')
+    await b.button('Open post')
+    await b.button('Post options')
+    await b.button('Hide this in the app')
+    await a.wait(
+      '!!document.querySelector(".cardPeople") && !document.querySelector("dialog .petPicture")',
+    )
+    assert.ok(r.net.removed.has(publicPhotos()[0].id))
+    assert.equal(r.net.people.size, 2)
+    await a.clean()
+    await b.clean()
+  },
+)
+
+test('a linked phone adds a pet photo and its original device receives the same post', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site),
+    b = await tab(site, { width: 320, height: 650 })
+  await a.enroll('Alex')
+  await card(a, true, 'Pip')
+  await a.closeModal()
+  await pair(a, b)
+  await b.button('Profile')
+  await b.button('Open Pip · Caregiver')
+  await publishPhoto(b, 'Pip')
+  await b.closeModal()
+  await privateSync(b, a)
+  await a.button('Profile')
+  await a.button('Open Pip · Caregiver')
+  await a.button('Open photo · Looking up at a tree')
+  await a.has('Posted by you', 'dialog')
+  await a.closeModal()
+  await a.button('Home')
+  assert.equal(await a.js('document.querySelectorAll(".post .picture").length'), 1)
+  await a.clean()
+  await b.clean()
+})
+
+test(
+  'a saved photo can finish joining a pet after interruption without uploading twice',
+  onRelay,
+  async (t) => {
+    const { open, r } = await peopleSite(t)
+    const a = await open('Taylor')
+    await desk(a)
+    await a.button('Add a pet')
+    await a.fill('cardName', 'Pip')
+    await a.snap('pet-create')
+    await a.button('Add to my profile')
+    await a.has('Add a photo', 'dialog')
+    await selectPhoto(a, 'Pip')
+    await a.js(`(()=>{
+    const send=window.fetch
+    let writes=0
+    window.fetch = async function(url,init) {
+      if(new URL(url,location.href).pathname==='/v1/events' && init?.method==='POST' && ++writes===2){
+        window.fetch=send
+        throw new TypeError('Failed to fetch')
+      }
+      return send(url,init)
+    }
+  })()`)
+    await a.button('Post publicly and add photo')
+    await a.has('The photo was posted', 'dialog')
+    const count = () => [...r.net.events.values()].filter((e) => e.body.type === 'post').length
+    assert.equal(count(), 1)
+    await a.button('Add to Pip')
+    await a.wait('!!document.querySelector("dialog .petPicture")')
+    assert.equal(count(), 1)
+    await a.closeModal()
+    await card(a, true, 'Dot')
+    await a.button('Add a photo')
+    await a.wait('!!document.querySelector("dialog input[type=file]")')
+    await choosePhoto(a)
+    await a.has('You already posted this photo', 'dialog')
+    await a.has('In the garden', 'dialog')
+    await a.button('Add to Dot')
+    await a.wait('!!document.querySelector("dialog .petPicture")')
+    assert.equal(count(), 1)
+    await a.closeModal()
+    await a.wait('document.querySelectorAll(".profileBonds .petCover").length===2')
+    await a.clean()
+  },
+)
+
+test('hiding a post removes the pet preview for just that reader', onRelay, async (t) => {
+  const { open, r } = await peopleSite(t)
+  const a = await open('Riley'),
+    b = await open('Max')
+  await connectRelay(a, b, r)
+  await card(a, true, 'Dot')
+  await publishPhoto(a, 'Dot')
+  await a.closeModal()
+  await profileOf(b, 'Riley')
+  await b.wait('!!document.querySelector("dialog .petCover")')
+  await b.button('Open Dot · Caregiver')
+  await b.has('People who care for', 'dialog')
+  assert.doesNotMatch(await b.js('document.querySelector("dialog").innerText'), /Add a photo/)
+  await b.button('Open photo · Looking up at a tree')
+  await b.has('Posted by Riley', 'dialog')
+  assert.doesNotMatch(await b.js('document.querySelector("dialog").innerText'), /Remove from pet/)
+  await b.button('Open post')
+  await b.button('Post options')
+  await b.button('Hide this post on my device')
+  await b.wait('!document.querySelector("dialog[open]")')
+  await profileOf(b, 'Riley')
+  await b.has('Dot', 'dialog .profileBonds')
+  assert.equal(await b.js('!!document.querySelector("dialog .petCover")'), false)
+  await b.button('Open Dot · Caregiver')
+  await b.has('People who care for', 'dialog')
+  assert.equal(await b.js('!!document.querySelector("dialog img")'), false)
+  assert.equal(await a.js('!!document.querySelector(".profileBonds .petCover")'), true)
+  await a.clean()
+  await b.clean()
 })

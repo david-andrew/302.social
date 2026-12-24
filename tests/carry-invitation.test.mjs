@@ -110,15 +110,12 @@ test(
     await app.ready()
     await app.has('group invitation', 'main')
     const firstScreen = await app.js('document.querySelector("main").innerText')
-    assert.match(firstScreen, /You can’t use it after you link up/)
+    assert.match(firstScreen, /Use it before linking. It won’t work afterward/)
     assert.ok(
       firstScreen.indexOf('I have a group invitation') < firstScreen.indexOf('Write a public post'),
     )
     assert.doesNotMatch(firstScreen, /eight words|QR code|both phones|Exchange updates/)
-    assert.equal(
-      await app.js('document.querySelector(".firstLinks button").innerText'),
-      'I have a group invitation',
-    )
+    assert.equal(await app.js('document.querySelector(".firstLinks button").innerText'), 'Link up')
     await app.button('My network')
     await app.has('connect your networks', 'main')
     assert.doesNotMatch(
@@ -145,8 +142,16 @@ test(
     await app.button('Continue without joining')
     assert.deepEqual(traffic, [])
     await app.button('Link up')
-    await app.has('before making a link', 'dialog')
-    await app.has('can’t use it with this profile afterward', 'dialog')
+    await app.has('Use it before linking. It won’t work afterward.', 'dialog')
+    assert.doesNotMatch(
+      await app.js('document.querySelector("dialog").innerText'),
+      /Use offline exchange|public history/,
+    )
+    assert.ok(
+      await app.js(
+        'document.querySelector("dialog form button").getBoundingClientRect().bottom <= innerHeight',
+      ),
+    )
     await app.button('I have a group invitation')
     await paste(app, url)
     await app.has('Join this group?', 'dialog')

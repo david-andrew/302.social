@@ -36,7 +36,7 @@ test('an encrypted file works by copy, download and native handoff, with no unse
   await a.button('Messages')
   await a.has('at least two other people', 'main')
   await a.button('Message')
-  await a.has('New messages stay here until you share them.', 'dialog')
+  await a.has('save a message here and send it via another app', '.chatStart')
   assert.doesNotMatch(await a.js('document.querySelector("dialog").innerText'), /Send message/)
   await a.fill('text', 'I found my keys.')
   await a.button('Save to chat')

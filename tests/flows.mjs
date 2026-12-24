@@ -58,6 +58,10 @@ export async function tab(site, { startPath = '/', ...options } = {}) {
     await wait('!document.querySelector("dialog[open]")')
   }
   const offline = async () => {
+    if (await js('!!document.querySelector("dialog[open] .meetOffline:not([open])")')) {
+      await page.click('dialog[open] .meetOffline summary')
+      await has('immediately shares all public history', 'dialog .meetOffline')
+    }
     if (
       await js('document.querySelector("dialog[open]")?.innerText.includes("Use offline exchange")')
     )

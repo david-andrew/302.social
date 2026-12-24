@@ -125,7 +125,7 @@ test('meet a replacement with the same name without opening the old account or i
   await a.has('Blair', '.peopleList')
   await a.button('Messages')
   await a.button('Message')
-  await a.has('To chat now, turn on Direct connections', '.chatStart')
+  await a.has('To chat now, turn on direct connections', '.chatStart')
   await a.fill('text', 'Fresh start')
   await a.button('Save to chat')
   await a.has('Fresh start', '.bubbles')

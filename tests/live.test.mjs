@@ -150,7 +150,7 @@ test(
     )
     await a.button('Account and settings')
     await a.button('Direct connections')
-    await a.has('Direct connections off', 'dialog')
+    await a.has('Turn on direct connections', 'dialog')
     assert.equal(await a.js('document.querySelector("[name=devices]").checked'), true)
     await a.click('[name=accept]')
     await a.button('Turn on direct connections')

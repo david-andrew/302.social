@@ -22,10 +22,17 @@ test('a first visit explains reach without signing in or running scripts', async
     assert.match(intro, /for people only/i)
     assert.match(intro, /rely on each other to keep bots out/i)
     assert.match(intro, /chat with friends/i)
-    assert.match(intro, /their networks join/)
-    assert.match(intro, /long chain of people who’ve met/)
+    assert.match(intro, /your networks join/)
+    assert.match(intro, /Only people in your network can message you/)
+    assert.match(intro, /however long the chain/)
     assert.match(intro, /who connects you/)
     assert.match(intro, /no ads or infinite scroll/i)
+    if (scripts) {
+      assert.deepEqual(
+        await p.js('[...document.querySelectorAll(".entry button")].map(b=>b.textContent.trim())'),
+        ['Create a profile', 'I have a profile', 'I have a group invitation'],
+      )
+    }
     // Leave the instructions for meeting to the point of use, even in the FAQs.
     assert.doesNotMatch(
       await p.js('document.querySelector("main").textContent'),

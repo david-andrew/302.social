@@ -120,7 +120,7 @@ export async function turnOff(p) {
   await p.button('Account and settings')
   await p.button('Direct connections')
   await p.button('Turn off direct connections')
-  await p.has('Direct connections off', 'dialog')
+  await p.has('Turn on direct connections', 'dialog')
   await p.closeModal()
 }
 export const connected = (p) =>

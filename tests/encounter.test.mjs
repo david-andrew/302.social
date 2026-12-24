@@ -124,6 +124,34 @@ test(
     await b.button('Messages')
     await b.button('Message')
     await b.has('Ari', 'dialog')
+    await b.size(320, 465)
+    await b.has('Set up direct connections', '.chatStart')
+    await b.wait('!!document.querySelector("dialog[data-compact] .chatSettings[hidden]")')
+    assert.ok(
+      await b.js(`(()=>{
+      const r = document.querySelector('.chatStart button').getBoundingClientRect()
+      return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight
+    })()`),
+    )
+    await b.snap('first-chat-compact')
+    await b.fill('text', 'A draft before connecting')
+    await b.button('Set up direct connections')
+    await b.has('who messaged whom', 'dialog')
+    await b.button('Back')
+    assert.equal(
+      await b.js('document.querySelector("[name=text]").value'),
+      'A draft before connecting',
+    )
+    await b.has('Save to chat', 'dialog')
+    await b.button('Set up direct connections')
+    await b.click('[name=accept]')
+    await b.button('Turn on direct connections')
+    await b.has('Send message', '.chatPane')
+    assert.equal(
+      await b.js('document.querySelector("[name=text]").value'),
+      'A draft before connecting',
+    )
+    assert.equal(await b.js('document.querySelectorAll(".messageLine").length'), 0)
   },
 )
 
@@ -143,7 +171,9 @@ test(
     await a.snap('meeting-ready')
     for (const p of [a, b]) {
       await p.button('Set up direct connections')
-      await p.has('Direct connections off', 'dialog')
+      await p.has('Turn on direct connections', 'dialog')
+      await p.has('who messaged whom', 'dialog')
+      await p.has('see your IP address', 'dialog')
       assert.ok(!(await p.js('document.querySelector("[name=accept]").checked')))
       await p.click('[name=ice]')
       await p.click('[name=accept]')

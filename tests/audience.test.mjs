@@ -13,9 +13,14 @@ async function words(p) {
 async function firstMessage(a) {
   await a.button('Messages')
   await a.button('Message')
+  await a.has('Messages are encrypted', '.chatInfo')
   await a.fill('text', 'At the red table')
   await a.button('Save to chat')
   await a.has('At the red table', '.bubbles')
+  assert.doesNotMatch(await a.js('document.querySelector(".chatInfo").innerText'), /shared history/)
+  await a.button('Who can read this?')
+  await a.has('who chatted, when and the size of each message', 'dialog')
+  await a.button('Back to conversation')
   await a.closeModal()
 }
 
@@ -35,6 +40,7 @@ test('review a new device against its eight words, keep the unsent draft, then r
   await a.button('Messages')
   await a.click('.openChat')
   await a.has('New receiving device for Blair', 'dialog')
+  await a.has('Messages are encrypted', '.chatInfo')
   await a.fill('text', 'The time changed')
   await a.button('Voice call')
   await a.has('Who can read this?', 'dialog')
@@ -55,6 +61,7 @@ test('review a new device against its eight words, keep the unsent draft, then r
   await tablet.closeModal()
   await a.button('Done')
   await a.button('Use these devices')
+  await a.has('Messages are encrypted', '.chatInfo')
   assert.equal(await a.js('document.querySelector("dialog [name=text]").value'), 'The time changed')
   assert.equal(
     await a.js('document.querySelector(".bubbles").innerText.includes("The time changed")'),
@@ -62,12 +69,14 @@ test('review a new device against its eight words, keep the unsent draft, then r
   )
   await a.button('Save to chat')
   await a.has('The time changed', '.bubbles')
+  assert.doesNotMatch(await a.js('document.querySelector(".chatInfo").innerText'), /shared history/)
   await a.closeModal()
   await a.size(1280, 900)
   await transfer(a, tablet)
   await tablet.button('Messages')
   await tablet.click('.openChat')
   await tablet.has('The time changed', '.bubbles')
+  await tablet.has('Messages are encrypted', '.chatInfo')
   await tablet.closeModal()
   await deviceMenu(b)
   await b.button('Lost a device?')
@@ -79,6 +88,7 @@ test('review a new device against its eight words, keep the unsent draft, then r
   await transfer(b, a)
   await a.button('Messages')
   await a.click('.openChat')
+  await a.has('Messages are encrypted', '.chatInfo')
   await a.button('Who can read this?')
   await a.has('1 device removed.', 'dialog')
   assert.equal(await a.js('document.querySelectorAll(".deviceItem").length'), 2)

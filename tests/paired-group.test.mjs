@@ -54,7 +54,16 @@ test(
     await blair.click('.pickPerson:nth-child(1) input')
     await blair.click('.pickPerson:nth-child(2) input')
     await blair.button('Start conversation')
+    await blair.has('Your shared service carries encrypted messages', '.chatInfo')
     await send(blair, before)
+    assert.doesNotMatch(
+      await blair.js('document.querySelector(".chatInfo").innerText'),
+      /shared history/,
+    )
+    assert.ok(await blair.js('!document.querySelector(".chatDelivery").checkVisibility()'))
+    await blair.button('Who can read this?')
+    await blair.has('Your shared service carries encrypted messages', 'dialog')
+    await blair.button('Back to conversation')
     await ari.wait('!!document.querySelector("nav [data-unread]")')
     await chris.close()
     let other = await tab(site, phone)
@@ -64,7 +73,12 @@ test(
     await ari.close()
     await group(other, thread)
     await other.has(before, '.bubbles')
+    await other.has('Your shared service carries encrypted messages', '.chatInfo')
     await send(other, after)
+    assert.doesNotMatch(
+      await other.js('document.querySelector(".chatInfo").innerText'),
+      /shared history/,
+    )
     await blair.has(after, '.bubbles')
     await blair.has('New receiving device for Ari', 'dialog')
     await blair.button('Review devices first')

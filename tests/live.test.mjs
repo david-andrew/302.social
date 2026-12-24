@@ -193,8 +193,18 @@ test(
     }
     await a.enroll('Rae')
     await pair(a, b)
-    await syncOn(a)
-    await syncOn(b)
+    for (const p of [a, b]) {
+      await p.has('Sync my devices', 'main .syncLink')
+      assert.doesNotMatch(
+        await p.js('document.querySelector("main").innerText'),
+        /Exchange updates/,
+      )
+      await p.button('Sync my devices')
+      await p.has('Only your own devices connect.', 'dialog')
+      assert.equal(await p.js('!!document.querySelector(".deviceSummary")'), false)
+      await p.button('Turn on device sync')
+      await p.has('Turn off device sync', 'dialog')
+    }
     await a.has('Private update received', 'dialog')
     await a.closeModal()
     await b.closeModal()

@@ -76,9 +76,11 @@ test(
     await b.has('No conversations yet', 'main')
     assert.equal(setupInfo.r.net.events.size, 2)
     await b.button('Account and settings')
-    await b.has('Invitation-only relay', 'dialog')
+    await b.click('.settingsMore summary')
+    await b.has('Invitation-only · ' + base, 'dialog')
+    await b.has('Invite someone', 'dialog')
     assert.equal(
-      await b.js('document.querySelector("dialog").innerText.includes("Invite a friend")'),
+      await b.js('document.querySelector("dialog").textContent.includes("Invite a friend")'),
       false,
     )
     await b.closeModal()

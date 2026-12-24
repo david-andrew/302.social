@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
 import { phrase, tab } from './flows.mjs'
-import { secondPhrase, deviceMenu, pair, privateSync, paste } from './pair.mjs'
+import { secondPhrase, deviceMenu, pair, privateSync, paste, code } from './pair.mjs'
 async function post(p, text) {
   await p.button('New post')
   await p.fill('text', text)
@@ -69,6 +69,57 @@ import { existsSync } from 'node:fs'
 import { serve } from '../server.mjs'
 import { connect } from './flows.mjs'
 const relaySource = new URL('../../llap/protocol/relay.js', import.meta.url)
+test('pairing without a dictionary requires the visible five-group comparison on each screen', async (t) => {
+  const site = await fixture(t, (req, res) => {
+    if (!req.url.startsWith('/words/')) return serve(req, res)
+    // An empty file is an unusable dictionary without a browser network error.
+    res.writeHead(200, { 'Content-Type': 'text/plain' })
+    res.end('')
+  })
+  const a = await tab(site)
+  const b = await tab(site)
+  await a.enroll('Lake')
+  await b.button('I have a profile')
+  await b.button('Link this device')
+  await b.has('Compare words', 'dialog')
+  await deviceMenu(a)
+  await a.button('Add device')
+  await paste(a, 'device request', await code(b))
+  await b.button('Compare words')
+  const confirm = async (p) => {
+    for (const page of [a, b]) await page.has('Words are unavailable', 'dialog')
+    const groups = 'document.querySelector("dialog .wordAlternate code").innerText'
+    const text = await a.js(groups)
+    assert.match(text, /^[A-F0-9]{4}( [A-F0-9]{4}){4}$/i)
+    assert.equal(await b.js(groups), text)
+    await p.click('.wordAlternate summary')
+    await p.wait('document.querySelector(".pairMatch").disabled')
+    assert.equal(await p.js('!!document.querySelector("dialog form")'), false)
+    await p.click('.wordAlternate summary')
+    await p.button('All five groups match')
+    return text
+  }
+  const initial = await confirm(a)
+  await a.fill('label', 'Travel phone')
+  await a.fill('currentPassword', phrase)
+  await a.button('Approve my device')
+  await a.has('Open this approval', 'dialog')
+  await paste(b, 'approval', await code(a))
+  await b.has('Is this your profile?', 'dialog')
+  await a.button('Compare new words')
+  assert.notEqual(await confirm(b), initial)
+  await b.fill('password', secondPhrase)
+  await b.click('.signupSetup summary')
+  await b.fill('relay', 'https://relay.example.org')
+  await b.click('[name=publish]')
+  await b.click('.signupSetup summary')
+  await b.button('Finish linking')
+  await b.ready()
+  await b.has('Saved in this browser')
+  await a.clean()
+  await b.clean()
+})
+
 test(
   'a shared relay accepts simultaneous devices and ends the secondary session on removal',
   { skip: !existsSync(relaySource) },
@@ -147,12 +198,22 @@ test('device names and sign-in methods travel inside a private update, never an 
   await a.has('No sign-in update from this device yet', 'dialog')
   await a.closeModal()
   await deviceMenu(b)
-  await b.button('Sign-in methods')
+  assert.ok(
+    await b.js('document.querySelector(".deviceList > :first-child").hasAttribute("data-current")'),
+  )
+  await b.snap('linked-device-list')
+  await b.button('View sign-in methods')
   await b.has('Last shared on', 'dialog')
   await b.has('No quick unlock methods set up', 'dialog')
+  assert.doesNotMatch(
+    await b.js('document.querySelector("dialog").innerText'),
+    /Remember this device/,
+  )
   await b.closeModal()
   await deviceMenu(b)
-  await b.click('.deviceItem:nth-child(2) .secondary')
+  await b.button('Sign-in methods')
+  await b.has('This device · Linked device 1', 'dialog')
+  await b.has('Remember this device', 'dialog')
   await b.click('dialog .localSetup summary')
   await b.fill('deviceLabel', 'Travel phone')
   await b.button('Save name')

@@ -54,7 +54,7 @@ test('password suggestions and relay setup stay optional, including after fillin
   await a.has('Saved in this browser', 'dialog')
   assert.doesNotMatch(
     await a.js('document.querySelector("dialog").innerText'),
-    /Restore from a backup|Generate words|Relay address/,
+    /Restore from a backup|Generate words|relay/i,
   )
   const controls = () =>
     a.js(
@@ -75,6 +75,12 @@ test('password suggestions and relay setup stay optional, including after fillin
   await a.click('dialog .localSetup summary')
   await a.has('Leave this blank', 'dialog')
   assert.deepEqual(await controls(), [false, false, true])
+  await a.fill('relay', 'https://relay.example.org')
+  await a.click('[name=publish]')
+  await a.click('.signupSetup summary')
+  await a.wait(
+    '!document.querySelector("[name=publish]").checked && !document.querySelector("[name=relay]").value',
+  )
   await a.click('[name=consent]')
   await a.button('Create profile')
   await a.button('Later in Settings')

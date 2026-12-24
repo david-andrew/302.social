@@ -34,7 +34,7 @@ async function setup(t) {
   }
   await b.button('I have a profile')
   await b.button('Link this device')
-  await b.wait('document.querySelectorAll(".wordList b").length===8')
+  await b.has('Compare words', 'dialog')
   return { a, b }
 }
 
@@ -42,24 +42,33 @@ const words = async (p) => {
   await p.wait('document.querySelectorAll(".wordList b").length===8')
   return p.js('[...document.querySelectorAll(".wordList b")].map(b=>b.textContent)')
 }
-async function grant(a, b, { automatic = false } = {}) {
-  const first = await words(b)
+async function grant(a, b, { automatic = false, cancel = false } = {}) {
   await scanFrom(a, b, '.exchange canvas')
   await deviceMenu(a)
   await a.button('Add device')
   await a.has('Check both screens', 'dialog')
+  await b.button('Compare words')
+  const first = await words(b)
   assert.deepEqual(await words(a), first)
   await a.wait('videoTracks.every(t=>t.readyState==="ended")')
+  await b.button('Use Wi-Fi instead')
+  await b.button('Receive directly')
+  await b.has('Waiting for your original device', 'dialog')
+  if (cancel) {
+    await b.has('Cancel stops the transfer', 'dialog')
+    await b.button('Cancel transfer')
+    await b.has('Receive directly', 'dialog')
+  } else if (!automatic) await b.snap('return-ready')
+  await a.button('All eight words match')
   await a.fill('label', 'Pocket device')
   if (automatic) {
     assert.equal(await a.js('document.querySelector("[name=sendOnce]").checked'), false)
     await a.click('[name=sendOnce]')
   }
-  await a.click('[name=wordsMatch]')
   await a.fill('currentPassword', phrase)
   await a.button('Approve my device')
-  await a.has('Open this approval', 'dialog')
-  assert.notDeepEqual(await words(a), first)
+  if (!automatic) await a.has('Open this approval', 'dialog')
+  return first
 }
 
 test(
@@ -67,20 +76,19 @@ test(
   localOnly,
   async (t) => {
     const { a, b } = await setup(t)
-    await b.button('Compare words')
-    await b.button('Receive directly')
-    await b.has('Waiting for your original device', 'dialog')
-    await grant(a, b, { automatic: true })
+    const first = await grant(a, b, { automatic: true })
     await a.wait(
       'document.querySelector("dialog")?.innerText.includes("Approval received.")',
       18000,
     )
     await b.has('Is this your profile?', 'dialog')
+    assert.notDeepEqual(await words(a), first)
     assert.deepEqual(await words(a), await words(b))
     for (const p of [a, b]) {
       await p.wait('connections.length===1 && connections[0].signalingState==="closed"')
       assert.deepEqual(await p.js('connections[0].getConfiguration().iceServers'), [])
     }
+    await b.button('All eight words match')
     const autocomplete = 'document.querySelector("[name=password]").autocomplete'
     assert.equal(await b.js(autocomplete), 'current-password')
     await b.fill('password', phrase)
@@ -91,7 +99,6 @@ test(
     await b.button('Use my saved 302 passphrase')
     assert.equal(await b.js(autocomplete), 'current-password')
     await b.fill('password', phrase)
-    await b.click('[name=wordsMatch]')
     await b.button('Finish linking')
     await b.ready()
     await b.go()
@@ -119,17 +126,16 @@ test(
       await a.has('Map ' + i, 'main')
     }
     await b.size(375, 812)
-    await b.button('Receive directly')
-    await b.has('Waiting for your original device', 'dialog')
-    await b.snap('return-ready')
-    await grant(a, b)
+    const first = await grant(a, b)
     assert.ok((await code(a)).length > 12000)
+    await a.button('Use Wi-Fi instead')
     await a.button('Send directly')
     await a.wait(
       'document.querySelector("dialog")?.innerText.includes("Approval received.")',
       18000,
     )
     await b.has('Is this your profile?', 'dialog')
+    assert.notDeepEqual(await words(a), first)
     assert.deepEqual(await words(a), await words(b))
     for (const p of [a, b]) {
       await p.wait('connections.length===1&&connections[0].signalingState==="closed"')
@@ -141,10 +147,12 @@ test(
       assert.ok(await p.js('frameSizes.every(n=>n<4096)'))
       await p.clean()
     }
+    assert.equal(
+      await b.js('!!document.querySelector("dialog [name=password], dialog [type=submit]")'),
+      false,
+    )
+    await b.button('All eight words match')
     await b.fill('password', secondPhrase)
-    await b.button('Finish linking')
-    assert.ok(await b.js('!document.querySelector("[name=wordsMatch]").checked'))
-    await b.click('[name=wordsMatch]')
     await b.button('Finish linking')
     await b.ready()
     await b.has('Map 0', 'main')
@@ -160,16 +168,19 @@ test(
   localOnly,
   async (t) => {
     const { a, b } = await setup(t)
-    await b.button('Receive directly')
-    await b.has('Waiting for your original device', 'dialog')
-    await b.has('Cancel stops the transfer', 'dialog')
-    await b.button('Cancel transfer')
-    await b.has('Receive directly', 'dialog')
-    await grant(a, b)
+    const first = await grant(a, b, { cancel: true })
+    const file = await code(a)
+    await a.button('Use Wi-Fi instead')
     await a.button('Send directly')
     await a.has('Receive directly on the new device first', 'dialog')
+    await a.button('Use a code or file instead')
+    await b.button('Use a code or file instead')
+    assert.equal(await code(a), file)
+    assert.deepEqual(await words(b), first)
     await paste(b, 'approval', await code(a))
     await b.has('Is this your profile?', 'dialog')
+    await a.button('Compare new words')
+    assert.notDeepEqual(await words(a), first)
     assert.deepEqual(await words(a), await words(b))
     await a.button('Remove unfinished device')
     await a.has('Remove Pocket device?', 'dialog')

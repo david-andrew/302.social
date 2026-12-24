@@ -226,7 +226,7 @@ test(
     await connectRelay(a, b, r)
     await pair(a, linked, url)
     await deviceMenu(linked)
-    await linked.click('.deviceItem:nth-child(2) .secondary')
+    await linked.button('Sign-in methods')
     await linked.button('Who can lock this device?')
     await linked.has('Linked device 1', 'dialog')
     await linked.js('document.querySelector("[name=helper]").selectedIndex=1')

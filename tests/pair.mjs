@@ -26,23 +26,29 @@ export async function pair(
 ) {
   await b.button('I have a profile')
   await b.button('Link this device')
-  const first = await words(b)
+  await b.has('Compare words', 'dialog')
   await b.snap('device-request')
   const request = await code(b)
   assert.ok(request.startsWith('llap:device:1:'))
   await deviceMenu(a)
   await a.button('Add device')
   await paste(a, 'device request', request)
+  await b.button('Compare words')
+  const first = await words(b)
   assert.deepEqual(await words(a), first)
+  assert.equal(
+    await a.js(
+      '!!document.querySelector("dialog [name=label], dialog [name=currentPassword], dialog [type=submit]")',
+    ),
+    false,
+  )
+  await a.button('All eight words match')
   await a.fill('label', duplicate ?? name)
   if (relay) {
     await a.has(relay, '.serviceOffer')
     assert.equal(await a.js('document.querySelector("[name=includeService]").checked'), true)
     if (!share) await a.click('[name=includeService]')
   } else assert.equal(await a.js('!!document.querySelector("[name=includeService]")'), false)
-  await a.button('Approve my device')
-  assert.ok(await a.js('!document.querySelector("[name=wordsMatch]").validity.valid'))
-  await a.click('[name=wordsMatch]')
   if (!(await a.js('!!document.querySelector("[name=confirmMethod]")')))
     await a.fill('currentPassword', phrase)
   await a.button('Approve my device')
@@ -52,8 +58,6 @@ export async function pair(
     await a.button('Approve my device')
   }
   await a.has('Open this approval', 'dialog')
-  const second = await words(a)
-  assert.notDeepEqual(first, second)
   const file = await code(a)
   assert.ok(file.startsWith('llap:private:1:'))
   assert.ok(!file.includes(name))
@@ -74,9 +78,16 @@ export async function pair(
   }
   await paste(b, 'approval', file)
   await b.has('Is this your profile?', 'dialog')
+  await a.button('Compare new words')
+  const second = await words(a)
+  assert.notDeepEqual(first, second)
   assert.deepEqual(await words(b), second)
   await b.snap('device-confirm')
-  await b.click('[name=wordsMatch]')
+  assert.equal(
+    await b.js('!!document.querySelector("dialog [name=password], dialog [type=submit]")'),
+    false,
+  )
+  await b.button('All eight words match')
   await b.fill('password', secondPhrase)
   if (relay && share) {
     await b.has(relay, '.deviceDelivery')

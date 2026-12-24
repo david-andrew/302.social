@@ -311,6 +311,8 @@ test('a reader can check an original file from the locked screen without opening
   await writeFile(file, JSON.stringify(edition))
   await reader.go('/')
   await reader.has('Welcome back')
+  await reader.click('.gateMore summary')
+  await reader.has('Read a writer page', '.gateMore')
   await reader.click('a[href="#read-writer"]')
   await reader.has('Read a writer page', 'dialog[open]')
   await choose(reader, file)

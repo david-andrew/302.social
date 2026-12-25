@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
-import { tab, connect, transfer } from './flows.mjs'
+import { tab, connect, introduce, transfer } from './flows.mjs'
 
 const visible = (page, text, scope = 'dialog') =>
   page.js(
@@ -21,13 +21,17 @@ test('unfinished first meetings survive closing the sheet and a withdrawal defea
   await a.enroll('Avery')
   await b.enroll('Blair')
   await b.size(360, 800)
-  await a.button('Link up')
-  await b.button('Link up')
+  await introduce(a, b)
+  await a.match()
+  await b.match()
   await b.accept(await a.packet())
-  await b.button('We’re together · Confirm')
   await b.has('Waiting for Avery', 'dialog')
+  // Closing the sheet drops Avery’s approval, so the words come first again.
+  await a.closeModal()
+  await a.button('Link up')
   await a.accept(await b.packet())
   await a.has('Your turn to confirm', 'dialog')
+  assert.equal(await a.js('!!document.querySelector("dialog [name=mine]")'), false)
   await a.closeModal()
   await b.closeModal()
 
@@ -37,7 +41,7 @@ test('unfinished first meetings survive closing the sheet and a withdrawal defea
   await a.button('Review')
   await a.has('Your turn to confirm', 'dialog')
   assert.equal(await visible(a, 'Withdraw my confirmation'), false)
-  await a.button('We’re together · Confirm')
+  await a.match()
   await a.has('Check both screens', 'dialog h2')
   await a.closeModal()
   await b.button('My network')
@@ -83,21 +87,20 @@ test('a first confirmation left unanswered for ten minutes expires and a late an
   await b.js(early)
   await a.enroll('Avery')
   await b.enroll('Blair')
-  await a.button('Link up')
-  await b.button('Link up')
+  await introduce(a, b)
+  await a.match()
+  await b.match()
   await b.accept(await a.packet())
-  await b.button('We’re together · Confirm')
-  await b.has('Waiting for Avery', 'dialog')
+  await b.has('Finish before', 'dialog')
   const first = await b.packet()
   // Blair’s ten minutes pass with no answer. Avery then confirms from the
   // earlier code with a signed time that still looks close enough.
   await b.js(present)
   await a.accept(first)
-  await a.has('Your turn to confirm', 'dialog')
-  await a.button('We’re together · Confirm')
   await a.has('Check both screens', 'dialog h2')
   await b.accept(await a.packet())
   await b.has('expired before Avery answered', 'dialog')
+  await b.has('Start again together', 'dialog h2')
   assert.equal(await visible(b, 'You’re linked!'), false)
   await b.closeModal()
   await a.closeModal()
@@ -182,12 +185,19 @@ test('crossing offline confirmations and a previous check-in never hide the fina
     await b.accept(x)
   }
   for (const repeat of [false, true]) {
-    for (const p of [a, b]) await p.button('Link up')
-    await swap()
+    await introduce(a, b)
     for (const p of [a, b]) {
-      await p.has(repeat ? 'Check in again' : 'Is this who you met?', 'dialog h2')
-      await p.button('We’re together · Confirm')
-      await p.has('Waiting for', 'dialog h2')
+      assert.equal(await visible(p, 'Your existing link stays active'), repeat)
+      if (p === a) assert.ok(await fits(), 'The words fit beside a long name')
+      await p.match()
+      await p.has('Take turns scanning', 'dialog h2')
+      if (p === a) assert.ok(await fits(), 'The next step fits a long name')
+    }
+    // Someone who already has the other profile signs right away. A first
+    // meeting takes one swap for the profiles before either can sign.
+    if (!repeat) {
+      await swap()
+      for (const p of [a, b]) await p.has('Finish before', 'dialog')
     }
     // Both people captured the other phone's first confirmation, so
     // neither update showed the new pair together.
@@ -212,20 +222,15 @@ test('two unmatched confirmations caused by clock skew explain why the pair is s
     b = await tab(site)
   await a.enroll('Avery')
   await b.enroll('Blair')
-  await a.button('Link up')
-  await b.button('Link up')
-  const x = await a.packet(),
-    y = await b.packet()
-  await a.accept(y)
-  await b.accept(x)
-  await a.has('Is this who you met?', 'dialog')
-  await b.has('Is this who you met?', 'dialog')
+  await transfer(a, b)
+  await transfer(b, a)
+  await introduce(a, b)
   await a.js('globalThis.realNow = Date.now; Date.now=()=>realNow()-555000')
   await b.js('globalThis.realNow = Date.now; Date.now=()=>realNow()+80000')
-  await a.button('We’re together · Confirm')
-  await b.button('We’re together · Confirm')
-  await a.has('Waiting for Blair', 'dialog')
-  await b.has('Waiting for Avery', 'dialog')
+  for (const p of [a, b]) {
+    await p.match()
+    await p.has('Finish before', 'dialog')
+  }
   await a.js('Date.now=realNow')
   await b.js('Date.now=realNow')
   await a.accept(await b.packet())

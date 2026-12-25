@@ -147,9 +147,9 @@ test(
     await app.button('Link up')
     assert.doesNotMatch(
       await app.js('document.querySelector("dialog").innerText'),
-      /Use offline exchange|public history|group invitation/,
+      /public history|group invitation/,
     )
-    await app.click('.meetingOptions > summary')
+    await app.click('.meetingMore > summary')
     await app.has('Use it before linking. It won’t work afterward.', 'dialog')
     await app.button('I have a group invitation')
     await paste(app, url)

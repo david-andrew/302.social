@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
-import { tab } from './flows.mjs'
+import { tab, introduce, finish } from './flows.mjs'
 import { serve } from '../server.mjs'
 
 async function read(page) {
@@ -23,12 +23,7 @@ test('both screens can compare words before either signs, keep their place and s
     b = await tab(site)
   await a.enroll('Jean')
   await b.enroll('Taylor')
-  await a.button('Link up')
-  await b.button('Link up')
-  const first = await a.packet(),
-    second = await b.packet()
-  await a.accept(second)
-  await b.accept(first)
+  await introduce(a, b)
   const initial = await read(a)
   assert.deepEqual(initial, await read(b))
   assert.equal(await code(a), await code(b))
@@ -68,19 +63,19 @@ test('both screens can compare words before either signs, keep their place and s
     )
   }
   await a.js('document.querySelector(".wordList button").click()')
-  await a.button('We’re together · Confirm')
-  await a.has('Waiting for Taylor')
+  await a.match()
+  await a.has('Take turns scanning', 'dialog h2')
+  await a.js('document.querySelector("dialog .meetingOptions").open=true')
   assert.deepEqual(await read(a), await read(b))
   assert.equal(await a.js('document.querySelector(".wordList button").ariaPressed'), 'true')
+  // A friend who opens this code before confirming still has to compare first.
+  await b.closeModal()
+  await b.button('Link up')
   await b.accept(await a.packet())
-  await b.has('Your turn to confirm')
+  await b.has('Compare with Jean', 'dialog h2')
   assert.deepEqual(await read(a), await read(b))
-  await b.button('We’re together · Confirm')
-  await b.has('Check both screens', 'dialog h2')
-  await a.accept(await b.packet())
-  await a.has('You’re linked!', 'dialog h2')
-  await b.button('Both screens are ready')
-  await b.has('You’re linked!', 'dialog h2')
+  await b.match()
+  await finish(b, a)
   await a.clean()
   await b.clean()
 })

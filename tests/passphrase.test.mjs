@@ -201,7 +201,8 @@ test('offline generation uses five to eight private words and keeps them out of 
   )
   await a.button('Create profile')
   await a.button('Later in Settings')
-  await a.button('Link up')
+  await a.button('Account and settings')
+  await a.button('Exchange updates')
   await a.packet()
   assert.ok(await a.js('!document.body.innerText.includes(secret)'))
   assert.ok(

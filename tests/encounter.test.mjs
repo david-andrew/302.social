@@ -58,19 +58,14 @@ async function start(p) {
   await p.has('Scan each other’s codes', 'dialog h2')
   assert.doesNotMatch(
     await p.js('document.querySelector("dialog").innerText'),
-    /eight words|STUN|Google|group invitation|offline exchange|one-scan|Show or scan/,
+    /eight words|STUN|Google|group invitation|offline|one-scan|Show or scan/,
   )
   assert.equal(await p.js('document.querySelector(".meetingOptions").open'), false)
   await p.wait('document.querySelector("[name=invitation]")?.value', 12000)
   return p.js('document.querySelector("[name=invitation]").value')
 }
 async function paste(p, code) {
-  await p.wait('!!document.querySelector("[name=invite]")')
-  await p.js(
-    'document.querySelector("dialog .meetingOptions").open=true;document.querySelector("dialog .meetingText").open=true',
-  )
-  await p.fill('invite', code)
-  await p.button('Connect screens')
+  await p.useCode(code)
 }
 async function oneCode(p) {
   await p.has('They have yours', '.scanProgress')
@@ -171,7 +166,7 @@ test(
 )
 
 test(
-  'closing during the return scan releases both cameras and sends no approval',
+  'closing during the return scan releases the connection, sends no approval and leaves the other screen usable',
   localOnly,
   async (t) => {
     const { a, b } = await setup(t)
@@ -180,7 +175,7 @@ test(
     await a.has('They have yours', '.scanProgress .done')
     await b.wait('connections.some(c=>c.connectionState==="connected")')
     await b.closeModal()
-    await a.has('Meeting stopped', 'dialog')
+    await a.has('Your devices couldn’t connect', 'dialog .meetingStatus')
     await a.closeModal()
     for (const p of [a, b]) {
       await released(p)
@@ -653,15 +648,13 @@ test(
   async (t) => {
     const { site, a, b } = await setup(t)
     await b.size(360, 760)
-    await b.button('Link up')
+    await b.button('Account and settings')
+    await b.button('Exchange updates')
     const update = await b.packet()
     const meeting = await start(a)
     await b.accept(meeting)
-    await b.has('That’s a meeting code', 'dialog')
-    await b.click('.toast.problem')
-    await b.closeModal()
-    await paste(a, update)
-    await a.has('That looks like an update', 'dialog .notice[role=status]')
+    await b.has('Meet Ari?', 'dialog h2')
+    await b.button('Decline meeting')
     await a.js(
       'window.trips=[]; const fetchSite=window.fetch; window.fetch=(url,...opts)=>{if(String(url).startsWith("https://group.example")){trips.push(url);return Promise.reject(Error("Unexpected request"))}return fetchSite(url,...opts)}',
     )
@@ -686,6 +679,12 @@ test(
     )
     assert.deepEqual(await a.js('[window.trips,packets]'), [[], []])
     await a.button('Continue without joining')
+    // Their update opens the comparison. It never shares anything back.
+    await start(a)
+    await paste(a, update)
+    await a.has('Compare with Blair', 'dialog h2')
+    assert.equal(await a.js('!!document.querySelector("dialog [name=mine]")'), false)
+    await a.closeModal()
     await a.button('Messages')
     await a.has('No conversations yet', 'main')
     await a.clean()

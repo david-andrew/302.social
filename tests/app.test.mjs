@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
-import { tab, connect, phrase } from './flows.mjs'
+import { tab, connect, transfer, phrase } from './flows.mjs'
 import { serve } from '../server.mjs'
 
 test('phone navigation counts the system bar once, including after leaving fullscreen', async (t) => {
@@ -130,11 +130,7 @@ test('static 302.social can link two browsers by hand, deliver a note and open o
   await a.button('Save to chat')
   await a.has('A private note', 'dialog')
   await a.closeModal()
-  await a.button('Link up')
-  await b.button('Link up')
-  await b.accept(await a.packet())
-  await b.has('Avery', 'dialog')
-  await b.closeModal()
+  await transfer(a, b)
   await b.has('The picnic')
   await b.button('Messages')
   await b.button('Message')

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { randomBytes } from 'node:crypto'
 import { fixture } from './browser.mjs'
-import { tab, scanFrom, connect, phrase } from './flows.mjs'
+import { tab, scanFrom, connect, introduce, phrase } from './flows.mjs'
 import { deviceMenu, pair } from './pair.mjs'
 
 const series = '.qrFrame canvas'
@@ -156,7 +156,8 @@ test('offline cameras assemble a long update from the middle, keep a partial sca
   await a.fill('text', 'Offline in the park ' + randomBytes(1450).toString('base64url'))
   await a.button('Post publicly')
   await a.has('Offline in the park', 'main')
-  await a.button('Link up')
+  await introduce(a, b)
+  await a.match()
   const text = await a.packet()
   assert.ok(text.length > 2200)
   const n = await frames(a)
@@ -164,8 +165,7 @@ test('offline cameras assemble a long update from the middle, keep a partial sca
   await a.button('Next code')
   await a.snap('qr-show')
   await scanFrom(b, a, series)
-  await b.button('Link up')
-  await b.offline()
+  await b.match()
   await b.has('Scanned 1 of ' + n, 'dialog .qrProgress')
   await b.has('Waiting for code 1', 'dialog .qrProgress')
   assert.equal(
@@ -177,18 +177,13 @@ test('offline cameras assemble a long update from the middle, keep a partial sca
   await b.snap('qr-receive')
   await b.button('Start scan again')
   await b.has('Scanned 1 of ' + n, 'dialog .qrProgress:not([hidden])')
-  assert.equal(await b.js('document.querySelector("dialog").innerText.includes("Kim")'), false)
   const before = await b.packet()
   const { readTransferText } = await import('../docs/protocol/transfer.js')
   assert.equal((await readTransferText(before)).net.people.size, 1)
   await rest(a, b, n)
-  await b.has('Is this who you met?', 'dialog')
-  await b.has('Kim', 'dialog')
-  assert.equal(await b.js('document.querySelectorAll(".done").length'), 0)
-  await b.button('We’re together · Confirm')
-  await b.has('Waiting for Kim', 'dialog')
+  await b.has('Waiting for Kim', 'dialog h2')
+  await b.has('Finish before', 'dialog')
   await a.accept(await b.packet())
-  await a.button('We’re together · Confirm')
   await a.has('Check both screens', 'dialog h2')
   await a.has('If Lee is still waiting', 'dialog')
   await a.has('Save file for Lee', 'dialog')
@@ -248,7 +243,6 @@ test('a linked device takes a private draft through its own camera screen withou
   const n = await frames(a)
   await scanFrom(b, a, series)
   await b.button('Link up')
-  await b.offline()
   await b.has('Use the scan option for this kind', 'dialog .qrProgress')
   await b.closeModal()
   await deviceMenu(b)

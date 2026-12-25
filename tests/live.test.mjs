@@ -249,11 +249,15 @@ test(
     await a.fill('text', 'Before direct connections')
     await a.button('Post publicly')
     await a.has('Before direct connections', 'main')
-    // Link up can open a temporary meeting before we choose the offline
-    // option. It must close on both devices without starting ongoing sync.
+    // Linking opens a temporary meeting. It must close on both devices
+    // without starting ongoing sync.
     for (const p of [a, b]) {
       await p.wait('testRooms.every(ws=>ws.readyState===WebSocket.CLOSED)')
-      assert.ok(await p.js("testRooms.every(ws=>!ws.roomType || ws.roomType==='host llap-meet')"))
+      assert.ok(
+        await p.js(
+          'testRooms.every(ws=>!ws.roomType || /^(host|join) llap-meet$/.test(ws.roomType))',
+        ),
+      )
     }
     await turnOn(a)
     await turnOn(b)

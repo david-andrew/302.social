@@ -6,13 +6,17 @@ export async function tab(site, { startPath = '/', ...options } = {}) {
   const page = await site.page({ path: null, ...options })
   const { js, wait } = page
   await page.send('Page.addScriptToEvaluateOnNewDocument', {
-    // Tests of offline/manual actions can open Link up without ever using
-    // public infrastructure. The WebRTC suites route sockets to loopback.
+    // Link up can open in any test without ever using public infrastructure.
+    // An address outside this computer fails at once, as with no signal. The
+    // WebRTC suites route sockets to loopback.
     source: `navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException("No test device","NotFoundError")}
       window.WebSocket = class extends WebSocket {
         constructor(url, ...args) {
-          if (!['localhost','127.0.0.1','[::1]'].includes(new URL(url).hostname))
-            return {readyState:0,close(){}}
+          if (!['localhost','127.0.0.1','[::1]'].includes(new URL(url).hostname)) {
+            const dead = {readyState:0,close(){}}
+            setTimeout(() => dead.onerror?.(), 10)
+            return dead
+          }
           super(url, ...args)
         }
       }`,
@@ -65,27 +69,31 @@ export async function tab(site, { startPath = '/', ...options } = {}) {
     await button('Later in Settings')
     await wait('!document.querySelector("dialog[open]")')
   }
-  const offline = async () => {
-    if (await js('!!document.querySelector("dialog[open] .meetingOptions:not([open])")'))
-      await page.click('dialog[open] .meetingOptions > summary')
-    if (await js('!!document.querySelector("dialog[open] .meetOffline:not([open])")')) {
-      await page.click('dialog[open] .meetOffline summary')
-      await has('immediately shares all public history', 'dialog .meetOffline')
-    }
-    if (
-      await js('document.querySelector("dialog[open]")?.innerText.includes("Use offline exchange")')
-    )
-      await button('Use offline exchange')
+  // The first code only names a person. Their history takes the words first.
+  const code = async () => {
+    return wait('document.querySelector("dialog [name=invitation]")?.value')
+  }
+  const useCode = async (value) => {
+    await wait('!!document.querySelector("dialog [name=invite]")')
+    await js('document.querySelector("dialog [name=invite]").closest("details").open=true')
+    await fill('invite', value)
+    await button('Use this code')
+  }
+  const words = async () => {
+    await wait('document.querySelectorAll("dialog .wordList b").length===8')
+    return js('[...document.querySelectorAll("dialog .wordList b")].map(b=>b.textContent)')
+  }
+  const match = async () => {
+    await words()
+    await button('Words match · Link and share')
   }
   const packet = async () => {
-    await offline()
-    await wait('!!document.querySelector("dialog [name=mine]")?.value')
-    return js('document.querySelector("dialog [name=mine]").value')
+    return wait('document.querySelector("dialog [name=mine]")?.value')
   }
   const accept = async (update) => {
-    await offline()
-    await wait('!!document.querySelector("dialog details.localSetup")')
-    await js('document.querySelector("dialog details.localSetup").open=true')
+    await wait('!!document.querySelector("dialog :is([name=invite],[name=theirs])")')
+    if (await js('!!document.querySelector("dialog [name=invite]")')) return useCode(update)
+    await js('document.querySelector("dialog [name=theirs]").closest("details").open=true')
     await fill('theirs', update)
     await button('Open pasted update')
   }
@@ -98,22 +106,80 @@ export async function tab(site, { startPath = '/', ...options } = {}) {
     assert.deepEqual(site.errors, [])
     assert.equal(await js('document.querySelector(".toast.problem")?.textContent||""'), '')
   }
-  return { ...page, has, button, fill, enroll, offline, packet, accept, ready, closeModal, clean }
+  return {
+    ...page,
+    has,
+    button,
+    fill,
+    enroll,
+    code,
+    useCode,
+    words,
+    match,
+    packet,
+    accept,
+    ready,
+    closeModal,
+    clean,
+  }
 }
-export async function connect(a, b) {
+// Read each other’s first codes and stop at the words. Without a connection
+// between the phones, each person says when the other has their code.
+export async function introduce(a, b) {
   await a.button('Link up')
   await b.button('Link up')
-  await b.accept(await a.packet())
-  await b.button('We’re together · Confirm')
-  await b.has('Waiting for', 'dialog')
-  await a.accept(await b.packet())
-  await a.has('Your turn to confirm', 'dialog')
-  await a.button('We’re together · Confirm')
-  await a.has('Check both screens', 'dialog h2')
-  await b.accept(await a.packet())
-  await b.has('You’re linked!', 'dialog h2')
-  await a.button('Both screens are ready')
-  await a.has('You’re linked!', 'dialog h2')
+  const [mine, theirs] = [await a.code(), await b.code()]
+  await a.useCode(theirs)
+  await b.useCode(mine)
+  for (const p of [a, b]) {
+    const next =
+      '[...document.querySelectorAll("dialog button")].find(b=>b.textContent.trim()==="They’ve scanned it")'
+    await p.wait('!!(document.querySelector("dialog .wordList") || ' + next + ')', 12000)
+    await p.js(next + '?.click()')
+  }
+  assert.deepEqual(await a.words(), await b.words())
+}
+// Pass the latest code back and forth until both screens are finished. After an
+// earlier removal the two have to compare once more along the way.
+export async function finish(a, b) {
+  const heading = (p) => p.js('document.querySelector("dialog h2").textContent')
+  const over = /You’re linked!|Check both screens/
+  await a.wait(
+    '/Take turns|Waiting|once more|Saving|linked|Check/.test(document.querySelector("dialog h2").textContent)',
+  )
+  // With a connection the two phones finish by themselves.
+  if (!(await a.js('!!document.querySelector("dialog .exchange")'))) {
+    for (const p of [a, b])
+      await p.wait(
+        'document.querySelector("dialog")?.innerText.includes("Both screens confirmed")',
+        14000,
+      )
+    return
+  }
+  for (let turn = 0; turn < 8; turn++) {
+    const [from, to] = turn % 2 ? [b, a] : [a, b]
+    if (!over.test(await heading(to))) {
+      const update = await from.packet()
+      await to.js('document.querySelector("dialog .dialogBody").dataset.before=""')
+      await to.accept(update)
+      await to.wait('!document.querySelector("dialog [data-before]")')
+      if ((await heading(to)) === 'Compare once more') await to.match()
+      await to.wait(
+        '/linked!|Check both|Finish before/.test(document.querySelector("dialog").innerText)',
+      )
+    }
+    if (over.test(await heading(a)) && over.test(await heading(b))) break
+  }
+  for (const p of [a, b]) {
+    if ((await heading(p)) === 'Check both screens') await p.button('Both screens are ready')
+    await p.has('You’re linked!', 'dialog h2')
+  }
+}
+export async function connect(a, b) {
+  await introduce(a, b)
+  await a.match()
+  await b.match()
+  await finish(a, b)
   await a.closeModal()
   await b.closeModal()
 }

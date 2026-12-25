@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
-import { phrase, tab, connect, transfer } from './flows.mjs'
+import { phrase, tab, connect, finish, transfer } from './flows.mjs'
 import { pair, deviceMenu } from './pair.mjs'
 
 async function words(p) {
@@ -119,15 +119,15 @@ test('meet a replacement with the same name without opening the old account or i
   await a.button('Meet their new profile')
   await a.has('old profile stays blocked.', 'dialog')
   await fresh.button('Link up')
-  await fresh.accept(await a.packet())
-  await fresh.button('We’re together · Confirm')
-  await fresh.has('Waiting for', 'dialog')
-  await a.accept(await fresh.packet())
-  await a.button('We’re together · Confirm')
-  await a.has('Check both screens', 'dialog h2')
-  await fresh.accept(await a.packet())
-  await fresh.has('You’re linked!', 'dialog h2')
-  await a.button('Both screens are ready')
+  const [mine, theirs] = [await a.code(), await fresh.code()]
+  await a.useCode(theirs)
+  await fresh.useCode(mine)
+  for (const p of [a, fresh]) {
+    await p.button('They’ve scanned it')
+    if (p === a) await a.has('old profile stays blocked.', 'dialog')
+    await p.match()
+  }
+  await finish(a, fresh)
   await a.closeModal()
   await fresh.closeModal()
   await a.button('My network')

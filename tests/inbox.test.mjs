@@ -151,7 +151,7 @@ test('automatic sync carries successive posts, a private post and a pet photo wh
   await mobile.clean()
 })
 
-test('existing linked browsers ask once, sync without relinking and stop when turned off', async (t) => {
+test('existing linked browsers start syncing without relinking and stop when turned off', async (t) => {
   const { site, files } = await setup(t)
   let a = await tab(site, { startPath: '/?legacy' })
   let b = await tab(site, { ...phone, startPath: '/?legacy' })
@@ -163,14 +163,17 @@ test('existing linked browsers ask once, sync without relinking and stop when tu
   await b.close()
   a = await reopen(site, a, phrase)
   b = await reopen(site, b, secondPhrase, phone)
-  for (const p of [a, b]) await p.has('Keep your devices in sync', '.syncOffer')
-  await b.snap('sync-offer')
+  // Neither browser asks. Unlocking a linked device is enough.
+  for (const p of [a, b]) {
+    await p.wait('!!document.querySelector("main .inboxSummary")', 15000)
+    assert.equal(await p.js('!!document.querySelector(".syncOffer")'), false)
+  }
   await noOverflow(b)
-  assert.deepEqual(await files(), [])
-  await b.button('Turn on sync')
-  await ready(b)
-  await a.button('Turn on sync')
-  await a.has('Only on the phone so far', '.feed')
+  // Both opened together, so the first copy can arrive on the next check.
+  await a.wait(
+    'document.querySelector(".feed").innerText.includes("Only on the phone so far")',
+    20000,
+  )
   await b.wait('document.querySelector(".feed").innerText.includes("Already here")', 16000)
   await saved(a)
   await saved(b)

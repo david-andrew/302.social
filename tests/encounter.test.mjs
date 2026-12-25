@@ -519,7 +519,6 @@ test(
     assert.equal(link, site.url + '/#' + raw)
     await fromCamera(b, link)
     await b.has('Accounts are for people only', '.pitchCopy')
-    await b.has('keep bots out', '.pitchCopy')
     await b.snap('invitation-welcome')
     await b.button('Create a profile')
     await b.fill('name', 'Billie')

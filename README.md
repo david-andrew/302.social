@@ -1,6 +1,6 @@
 # 302.social
 
-**A social network that starts in person.**
+**A social network built to keep bots out.**
 
 Inspired by [Internet Friends, xkcd #3338](https://xkcd.com/3338/).
 
@@ -159,7 +159,7 @@ Recipients open the same attachment under **Messages → Open encrypted update**
 
 ## Sync a phone and computer
 
-When linking your own devices on 302.social, leave **Keep my devices in sync** checked. If you paired before this feature, choose **Turn on sync** once on Home in each unlocked browser. The devices do not have to be open together. Your existing posts, pets and other profile changes merge, even if you edited both copies. Your own posts appear immediately without advancing the rest of the feed. Do not restore a backup to set up a second device.
+When linking your own devices on 302.social, leave **Keep my devices in sync** checked. If you paired before this feature, sync turns on the next time you unlock each browser, unless you chose to keep it off. The devices do not have to be open together. Your existing posts, pets and other profile changes merge, even if you edited both copies. Your own posts appear immediately without advancing the rest of the feed. Do not restore a backup to set up a second device.
 
 **Ready for your other device** means the encrypted update is waiting. **Saved on both devices** means the other client returned the matching receipt after saving. Keep the sender unlocked until the first status. Open it again after an interruption or if more than seven days pass. A closed browser does no work. Delivery to friends is separate.
 

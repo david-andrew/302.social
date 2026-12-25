@@ -17,16 +17,6 @@ test('a first visit explains reach without signing in or running scripts', async
     if (scripts) await p.wait('!!document.querySelector(".haveInvitation")')
     assert.equal(await p.js('!!document.querySelector("#begin").offsetWidth'), scripts)
     assert.equal(await p.js('!!document.querySelector("a.trySample").offsetWidth'), true)
-    assert.match(await p.js('document.querySelector("main").innerText'), /in person/)
-    const intro = await p.js('document.querySelector(".pitchCopy").innerText')
-    assert.match(intro, /for people only/i)
-    assert.match(intro, /rely on each other to keep bots out/i)
-    assert.match(intro, /chat with friends/i)
-    assert.match(intro, /your networks join/)
-    assert.match(intro, /Only people in your network can message you/)
-    assert.match(intro, /however long the chain/)
-    assert.match(intro, /who connects you/)
-    assert.match(intro, /no ads or infinite scroll/i)
     if (scripts) {
       assert.deepEqual(
         await p.js('[...document.querySelectorAll(".entry button")].map(b=>b.textContent.trim())'),

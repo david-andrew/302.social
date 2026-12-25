@@ -51,7 +51,7 @@ test('password suggestions and relay setup stay optional, including after fillin
   const a = await tab(await fixture(t), { width: 320, height: 720 })
   await a.button('Create a profile')
   await a.has('Suggest a password for me', 'dialog')
-  await a.has('Saved in this browser', 'dialog')
+  await a.has('kept on this device', 'dialog')
   assert.doesNotMatch(
     await a.js('document.querySelector("dialog").innerText'),
     /Restore from a backup|Generate words|relay/i,

@@ -1,6 +1,6 @@
 # 302.social
 
-**A social network built to keep bots out.**
+**Everyone here is real.** Like the internet used to be: no bots, no ads, no algorithm.
 
 Inspired by [Internet Friends, xkcd #3338](https://xkcd.com/3338/).
 

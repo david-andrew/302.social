@@ -2474,6 +2474,105 @@ main:has(.network) .mobile:has(.networkCard) { margin-top: 20px; }
   .welcome .entry { font-size: .93rem; }
   .connectionSketch { font-size: .94em; }
 }
+/* Behind the introduction, small webs of people. Now and then two of them walk
+   up to each other and go back to their places with a new link between them.
+   Everything a walker touches moves on the same keyframes: the figure by a
+   translation, each of its links by the stretch and slant that carry the
+   link's end along by the same amount. No script, and nothing to click. After
+   six rounds it stays still, so a page left open costs nothing. */
+.welcome:has(> .web) {
+  --person: #6f7472;
+  position: relative;
+  overflow-x: clip;
+}
+.web ~ header { background: none; }
+.web ~ :is(header, main, footer) { position: relative; z-index: 1; }
+.web { position: absolute; inset: 0; overflow: clip; }
+.web, .strip { pointer-events: none; user-select: none; }
+.near, .strip { fill: none; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.near {
+  position: absolute;
+  top: calc(clamp(14px, 5vh, 48px) - 45px);
+  left: calc(50% - 800px);
+  width: 1600px;
+  height: 1000px;
+}
+/* Clear in the margins, nearly opaque under the words. */
+.web::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#fff0 850px, #fff 1000px),
+    linear-gradient(90deg, #fff0 calc(50% - 350px), #ffffff9e calc(50% - 290px) calc(50% + 290px), #fff0 calc(50% + 350px));
+}
+.met { stroke: #b4b7b5; }
+.via { stroke: #5da5a3; stroke-dasharray: .1 5; stroke-width: 1.8; }
+.soon { stroke: var(--teal); stroke-dasharray: 5 5; stroke-width: 1.7; }
+.new { stroke: var(--accent); stroke-width: 2.2; opacity: 0; }
+.folk use { fill: #fff; stroke: var(--person); stroke-width: 1.4; }
+.folk use.you { --person: var(--teal); fill: var(--accent); }
+.hair { fill: var(--person); stroke: none; }
+.wall { fill: #fff; stroke: var(--teal); stroke-width: 1.6; }
+.mast { fill: none; stroke: var(--teal); }
+.lamp { fill: var(--accent); stroke: none; }
+.folk text {
+  font: italic 13.5px var(--book);
+  fill: var(--muted);
+  stroke: #fff;
+  stroke-width: 5px;
+  paint-order: stroke;
+  text-anchor: middle;
+}
+.folk .st { text-anchor: start; }
+.folk .en { text-anchor: end; }
+.folk :is(.rl, .you) { fill: var(--teal); }
+.folk .you { font-weight: 700; }
+.strip { display: none; }
+@media (max-width: 1099px) {
+  .wide { display: none; }
+  .near { left: calc(50% - 1400px); width: 2800px; }
+  .web::after { background: linear-gradient(#fff0 700px, #fff 1000px), #ffffff9e; }
+  .strip {
+    display: block;
+    position: relative;
+    left: calc(50% - 540px);
+    width: 1080px;
+    height: 112px;
+    margin: 14px 0 -10px;
+  }
+}
+@media (max-width: 570px) { .near { left: calc(50% - 800px); width: 1600px; } }
+.still { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .still {
+    display: inline-flex;
+    align-items: center;
+    gap: .45em;
+    min-height: 44px;
+    margin-bottom: -24px;
+    font: inherit;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .still input { margin: 0; }
+  .m1, .m2, .m3 { animation: walk1 80s ease-in-out 6; vector-effect: non-scaling-stroke; }
+  .n1, .n2, .n3 { animation: join1 80s ease-in-out 6; vector-effect: non-scaling-stroke; }
+  .m2 { animation-name: walk2; }
+  .n2 { animation-name: join2; }
+  .m3 { animation-name: walk3; }
+  .n3 { animation-name: join3; }
+  .welcome:has(.still :checked) :is(.web, .strip) * { animation-play-state: paused; }
+}
+/* Chromium keeps animating the children of a hidden group. */
+@media (max-width: 1099px) { .wide * { animation: none; } }
+@keyframes walk1 { 0%, 5% { transform: none; } 9%, 11.5% { transform: var(--m); } 16.25%, to { transform: none; } }
+@keyframes join1 { 0%, 10.25% { opacity: 0; transform: var(--m); } 11.5% { opacity: 1; transform: var(--m); } 16.25% { transform: none; } 92.5% { opacity: 1; } 97.5%, to { opacity: 0; } }
+@keyframes walk2 { 0%, 21.25% { transform: none; } 25.25%, 27.75% { transform: var(--m); } 32.5%, to { transform: none; } }
+@keyframes join2 { 0%, 26.5% { opacity: 0; transform: var(--m); } 27.75% { opacity: 1; transform: var(--m); } 32.5% { transform: none; } 92.5% { opacity: 1; } 97.5%, to { opacity: 0; } }
+@keyframes walk3 { 0%, 37.5% { transform: none; } 41.5%, 44% { transform: var(--m); } 48.75%, to { transform: none; } }
+@keyframes join3 { 0%, 42.75% { opacity: 0; transform: var(--m); } 44% { opacity: 1; transform: var(--m); } 48.75% { transform: none; } 92.5% { opacity: 1; } 97.5%, to { opacity: 0; } }
+@media print { .web, .strip, .still { display: none; } }
 .incomingMeeting {
   display: grid;
   gap: 5px;

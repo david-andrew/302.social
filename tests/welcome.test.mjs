@@ -84,6 +84,94 @@ test('a first visit explains reach without signing in or running scripts', async
   assert.deepEqual(site.errors, [])
 })
 
+test('the drawing behind the introduction stays out of the way', async (t) => {
+  const site = await fixture(t)
+  const p = await site.page()
+  await p.wait('!!document.querySelector(".haveInvitation")')
+  await p.js('document.fonts.ready.then(()=>true)')
+  const running = 'document.getAnimations().filter(a=>a.animationName).length'
+  for (const width of [320, 360, 390, 570, 575, 800, 1099, 1100, 1280, 1440, 1600]) {
+    await p.size(width, 844)
+    assert.ok((await p.js(running)) > 0, 'drawing moves at ' + width)
+    // At rest, together, coming apart and joined.
+    for (const second of [0, 8, 11, 22, 25, 35, 50]) {
+      const found = await p.js(`(() => {
+        for (const a of document.getAnimations()) { a.pause(); a.currentTime = ${second * 1000} }
+        scrollTo(0, 0)
+        const buttons = [...document.querySelectorAll('.entry button')]
+        const box = (el) => el.getBoundingClientRect()
+        const covers = (a, b) =>
+          a.width && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+        return {
+          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          covered: buttons.filter((b) =>
+            [...document.querySelectorAll('.folk use, .folk text, .strip')].some((el) =>
+              covers(box(el), box(b)))).length,
+          blocked: buttons.filter((b) => {
+            const r = box(b)
+            return [.02, .5, .98].some((x) => [.05, .5, .95].some((y) =>
+              document.elementFromPoint(r.x + r.width * x, r.y + r.height * y)?.closest('button') !== b))
+          }).length,
+          shown: [...document.querySelectorAll('.folk use')].filter((el) => {
+            const r = box(el)
+            return r.width && r.left >= 0 && r.right <= innerWidth
+          }).length,
+        }
+      })()`)
+      const where = ` at ${width}px, second ${second}`
+      assert.equal(found.overflow, 0, 'overflow' + where)
+      assert.equal(found.covered, 0, 'a figure over an entry button' + where)
+      assert.equal(found.blocked, 0, 'an entry button that cannot be pressed' + where)
+      assert.ok(found.shown >= 5, 'figures in view' + where)
+    }
+  }
+  assert.equal(
+    await p.js(
+      `[...document.querySelectorAll('.web, .strip')].every(el => el.ariaHidden === 'true' &&
+        !el.querySelector('a, button, input, [tabindex]'))`,
+    ),
+    true,
+  )
+  // Links stay attached to the people who walk: the two ends move by the same amount.
+  const gap = await p.js(`(() => {
+    const end = (path) => {
+      const p = path.getPointAtLength(path.getTotalLength()), m = path.getScreenCTM()
+      return new DOMPoint(p.x, p.y).matrixTransform(m)
+    }
+    const at = (second) => {
+      for (const a of document.getAnimations()) a.currentTime = second * 1000
+      return [...document.querySelectorAll('.near :is(path.met, path.via)[style]')].map(end)
+    }
+    const people = [...document.querySelectorAll('.near .folk [style] use')]
+    const centre = (el) => { const r = el.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2] }
+    const start = at(0), from = people.map(centre)
+    let worst = 0
+    for (const second of [5, 5.6, 6.4, 8, 10.5, 11.5, 18.6, 21, 25, 31.6, 34, 37]) {
+      const now = at(second), to = people.map(centre)
+      const walks = to.map(([x, y], i) => [x - from[i][0], y - from[i][1]])
+      now.forEach((p, i) => {
+        const dx = p.x - start[i].x, dy = p.y - start[i].y
+        if (Math.hypot(dx, dy) < .5) return
+        worst = Math.max(worst, Math.min(...walks.map(([x, y]) => Math.hypot(x - dx, y - dy))))
+      })
+    }
+    return worst
+  })()`)
+  assert.ok(gap < 3, 'links drift from their people by ' + gap)
+  await p.click('.still input')
+  assert.equal(
+    await p.js('getComputedStyle(document.querySelector(".near .m1")).animationPlayState'),
+    'paused',
+  )
+  await p.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+  })
+  assert.equal(await p.js(running), 0)
+  assert.equal(await p.js('document.querySelector(".still").offsetWidth'), 0)
+  await p.close()
+  assert.deepEqual(site.errors, [])
+})
+
 test('the demo identifies practice content in both reading modes at every width', async (t) => {
   const requests = []
   const site = await fixture(t, (req, res) => {

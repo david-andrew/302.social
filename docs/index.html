@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https: wss:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f8f9f6">
-  <meta name="description" content="A social network built to keep bots out. Friends vouch for each other in person, then post and chat online. No central authority, ads or infinite scroll.">
-  <title>302.social · A social network built to keep bots out</title>
+  <meta name="description" content="Like the internet used to be: no bots, no ads, no algorithm. Confirm a friend in person once, then post and chat online. Your profile lives on your own devices.">
+  <title>302.social · Everyone here is real</title>
   <link rel="icon" href="art/icon.svg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
@@ -18,6 +18,87 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <div id="app" class="welcome">
+<!-- A drawing of small webs of people. Two of them walk up to each other, meet, and go back joined. -->
+<div class="web" aria-hidden="true">
+<svg width="0" height="0"><defs>
+<g id="wa"><path d="M-10.5 12.5C-10 6.8-6 4.2 0 4.3 6 4.2 10 7 10.4 12.4"/><path d="M-5.2-4C-5.6-8.5-3-11 .2-11 3.5-10.9 5.5-8.3 5.2-4.2 5-.6 2.8 1.7 0 1.7-2.8 1.7-5-.5-5.2-4Z"/><path class="hair" d="M-5.9-4.5C-7-10.5-3-13.2.5-12.8 5-12.6 6.9-9.5 5.9-5 4.8-6.5 4.2-7.3 3.3-8.2.5-6.8-3-6.8-4.6-7.3-5.3-6.5-5.6-5.5-5.9-4.5Z"/></g>
+<g id="wb"><path d="M-10.5 12.5C-10 6.8-6 4.2 0 4.3 6 4.2 10 7 10.4 12.4"/><path d="M-5.2-4C-5.6-8.5-3-11 .2-11 3.5-10.9 5.5-8.3 5.2-4.2 5-.6 2.8 1.7 0 1.7-2.8 1.7-5-.5-5.2-4Z"/><path class="hair" d="M-6.3 3.4C-7.8-3-7.6-12.6.2-12.8 7.7-12.7 7.9-3 6.4 3.4 5 3.6 4.2 3 4.2 1.5 5.4-1.5 5.2-5.5 3.7-8 .5-6-2.6-6.2-4.4-5.2-5.3-2.5-5 0-4 1.7-4.3 3-5 3.6-6.3 3.4Z"/></g>
+<g id="wc"><path d="M-10.5 12.5C-10 6.8-6 4.2 0 4.3 6 4.2 10 7 10.4 12.4"/><path d="M-5.2-4C-5.6-8.5-3-11 .2-11 3.5-10.9 5.5-8.3 5.2-4.2 5-.6 2.8 1.7 0 1.7-2.8 1.7-5-.5-5.2-4Z"/><path class="hair" d="M-5.8-5C-6.3-9.5-4-11.6-2-12-3.2-15.6 3-16.2 2.2-12.1 4.8-11.5 6.3-9 5.8-5 4.5-7.5 2.5-8.6 0-8.6-2.5-8.6-4.5-7.5-5.8-5Z"/></g>
+<g id="wd"><path d="M-10.5 12.5C-10 6.8-6 4.2 0 4.3 6 4.2 10 7 10.4 12.4"/><path d="M-5.2-4C-5.6-8.5-3-11 .2-11 3.5-10.9 5.5-8.3 5.2-4.2 5-.6 2.8 1.7 0 1.7-2.8 1.7-5-.5-5.2-4Z"/><path class="hair" d="M-5.6-5.5C-5.8-9.9-3-12.2 0-12.2 3-12.2 5.8-10 5.6-5.6L9-5.2-5.6-5.5ZM-3.8-1.5C-2 .3 2 .3 3.8-1.5 3.6 3.4-3.4 3.5-3.8-1.5Z"/></g>
+<g id="wr"><path class="wall" d="M-10.5-1.2L-.2-10.3 10.6-1.4M-8-2.8L-7.8 10.4 8 10.2 8-3.2"/><path class="mast" d="M5.3-6.2L5.2-13.5M1.8-14.8C3.2-17.2 7-17.3 8.6-14.9"/><path class="lamp" d="M-3.3.6L3.2.4 3.4 6-3.2 6.2Z"/></g>
+</defs></svg>
+<svg class="near" viewBox="-800 0 1600 1000" preserveAspectRatio="none">
+<path class="met" d="M-379 67c253 115 511 89 770 24M-368 334c267-36 518-121 760-236M-370 350c295 95 559 242 768 476M-366 625c266-43 518-128 744-278M-365 633c284 101 573 72 862 30M-353 754c239 122 496 81 748 80M-405 862c294-97 582-221 902-194M-354 745c244-225 528-353 862-362M-380 72c257 75 518 138 758 262"/>
+<path class="via" d="M377 717c-241 60-485 48-730 34M-373 225c238 118 495 110 750 112"/>
+<g class="wide">
+<path class="met" d="M-417 67c-69-9-138-10-204 16M-658 391c-21-14-43-24-68-28M-649 415c-3 36-25 63-48 88M-700 538c7 32 24 61 30 94M-647 102c3 91-47 162-90 236M-494 445c25 18 54 24 84 24M-407 485c-15 22-37 33-60 44M-507 458c15 19 20 40 20 64M-382 651c3 27 17 54 8 82M-390 757c-55 4-112-1-158 38M-549 808c40 9 72 32 108 50M-380 769c-16 25-29 51-36 80M-654 666c24 41 49 80 78 118M-671 667c-20 32-39 63-44 102M-703 788c39 5 79 6 118 10M409 111c31 72 22 142-12 210M414 345c27 24 60 26 94 26M699 135c-14 99 6 194 40 286M544 381c65 2 125 20 180 54M737 458c-8 21-10 43-16 64M417 474c53-10 107-13 160 0M580 484c-35 65-95 88-164 94M398 493c22 25 12 50 2 76M433 839c67 5 132 27 198 38M719 559c11 45 17 91 20 138M733 733c-12 50-48 88-74 130"/>
+<g transform="translate(-413 78)rotate(139.98)"><path class="met m1" style="--m:scaleX(1.39)skewY(-11.99deg)" d="M0 0c34 8 68 14 102 0"/></g>
+<g transform="translate(-623 93)rotate(28.31)"><path class="met m1" style="--m:scaleX(1.05)skewY(21.66deg)" d="M0 0c38-11 76-1 114 0"/></g>
+<g transform="translate(-404 333)rotate(-159.88)"><path class="met m1" style="--m:scaleX(.99)skewY(17.93deg)" d="M0 0c47 16 94 15 141 0"/></g>
+<g transform="translate(-629 383)rotate(-54.48)"><path class="met m1" style="--m:scaleX(1.4)skewY(-5.74deg)" d="M0 0c37 8 73 0 110 0"/></g>
+<g transform="translate(428 87)rotate(-13.98)"><path class="met m2" style="--m:scaleX(1.02)skewY(26.73deg)" d="M0 0c28-8 56-6 84 0"/></g>
+<g transform="translate(678 110)rotate(-162.27)"><path class="met m2" style="--m:scaleX(.83)skewY(-14.3deg)" d="M0 0c46-2 92-10 138 0"/></g>
+<g transform="translate(611 252)rotate(-125.02)"><path class="met m2" style="--m:scaleX(1.6)skewY(11.84deg)" d="M0 0c22 9 44 10 66 0"/></g>
+<g transform="translate(535 662)rotate(-7.94)"><path class="met m3" style="--m:scaleX(.55)skewY(33.32deg)" d="M0 0c23 0 46 1 69 0"/></g>
+<g transform="translate(637 866)rotate(-134.7)"><path class="met m3" style="--m:scaleX(1.19)skewY(28.23deg)" d="M0 0c32-6 64-11 96 0"/></g>
+<g transform="translate(704 554)rotate(130.5)"><path class="met m3" style="--m:scaleX(1.49)skewY(-7.17deg)" d="M0 0c36-10 72-6 107 0"/></g>
+<path class="via" d="M-397 85c0 39 17 78 4 118M-391 241c-5 27-7 54 4 80M-684 208c10-36 20-73 38-106M-685 244c17 44 24 91 40 136M-503 683c33-17 69-27 102-44M-527 708c-23 20-28 46-32 74M-502 697c39 11 78 25 112 48M-538 685c-35-13-71-22-108-30M462 255c-7 32-25 55-54 70M481 258c22 30 36 63 38 100M466 223c-14-39-38-73-48-114M707 281c-17-48-20-96-10-146M712 318c21 32 24 68 26 104M690 307c-47 23-101 33-146 62M477 512c-22-8-41-20-62-30M511 512c26-2 49-13 68-30M479 531c-22 15-40 34-64 46M413 708c29-10 58-22 86-36M399 735c18 25 15 54 12 82"/>
+<g transform="translate(-408 212)rotate(-150.32)"><path class="via m1" style="--m:scaleX(.93)skewY(-25.65deg)" d="M0 0c31 14 63 12 94 0"/></g>
+<g transform="translate(-410 228)rotate(160.84)"><path class="via m1" style="--m:scaleX(.78)skewY(14.52deg)" d="M0 0c44 10 89 10 133 0"/></g>
+<g transform="translate(-672 233)rotate(20.87)"><path class="via m1" style="--m:scaleX(1)skewY(-23deg)" d="M0 0c36-2 71-4 107 0"/></g>
+<g transform="translate(480 222)rotate(-73.32)"><path class="via m2" style="--m:scaleX(.76)skewY(8.74deg)" d="M0 0c49-6 99-7 148 0"/></g>
+<g transform="translate(413 723)rotate(23.11)"><path class="via m3" style="--m:scaleX(1.02)skewY(-21.81deg)" d="M0 0c46-12 91-17 136 0"/></g>
+<path class="soon" d="M373 179c15-21 25-44 30-70"/>
+<g transform="translate(-530 217)"><path class="new n1" style="--m:scale(.02)" d="M17 -43c-24 24-35 53-34 86"/></g>
+<g transform="translate(545 122)"><path class="new n2" style="--m:scale(.02)" d="M-12 -42c20 25 27 53 24 84"/></g>
+<g transform="translate(589 717)"><path class="new n3" style="--m:scale(.02)" d="M25 -50c-31 26-48 60-50 100"/></g>
+<g class="folk">
+<use href="#wb" x="-398" y="66"/><text x="-415" y="71" class="en">Nina</text>
+<g class="m1" style="--m:translate(-16.68px,42.39px)"><use href="#wd" x="-506" y="156"/><text x="-489" y="161" class="st">Theo</text></g>
+<use href="#wr" x="-392" y="222"/><text x="-392" y="251" class="rl">Priya’s old laptop</text>
+<g class="m1" style="--m:translate(16.68px,-42.39px)"><use href="#wc" x="-554" y="278"/><text x="-554" y="307">Ida</text></g>
+<use href="#wa" x="-386" y="340"/><text x="-386" y="369">Marcus</text>
+<use href="#wa" x="-640" y="84"/><text x="-640" y="113">Kofi</text>
+<use href="#wr" x="-690" y="226"/><text x="-690" y="255" class="rl">the library</text>
+<use href="#wb" x="-744" y="356"/><text x="-744" y="385">Mei</text>
+<use href="#wb" x="-640" y="398"/><text x="-640" y="427">Anya</text>
+<use href="#wc" x="-706" y="520"/><text x="-706" y="549">Wren</text>
+<use href="#wc" x="-512" y="440"/><text x="-529" y="445" class="en">Rosa</text>
+<use href="#wa" x="-392" y="474"/><text x="-392" y="503">Kit</text>
+<use href="#wd" x="-482" y="540"/><text x="-482" y="569">Emre</text>
+<use href="#wb" x="-384" y="632"/><text x="-384" y="661">June</text>
+<use href="#wr" x="-520" y="690"/><text x="-520" y="719" class="rl">the Pi in Tom’s closet</text>
+<use href="#wa" x="-372" y="752"/><text x="-355" y="757" class="st">Tom</text>
+<use href="#wc" x="-566" y="800"/><text x="-566" y="829">Bea</text>
+<use href="#wb" x="-424" y="866"/><text x="-407" y="871" class="st">Lucía</text>
+<use href="#wd" x="-664" y="650"/><text x="-664" y="679">Hal</text>
+<use href="#wa" x="-722" y="786"/><text x="-722" y="815">Olu</text>
+<use href="#wa" x="410" y="92"/><text x="410" y="73">Sam</text>
+<use href="#wa" x="366" y="196" class="you"/><text x="366" y="225" class="you">you?</text>
+<g class="m2" style="--m:translate(11.55px,40.76px)"><use href="#wd" x="528" y="62"/><text x="545" y="67" class="st">Ravi</text></g>
+<use href="#wr" x="474" y="240"/><text x="474" y="269" class="rl">Ola’s home PC</text>
+<use href="#wc" x="396" y="340"/><text x="396" y="369">Ola</text>
+<use href="#wb" x="526" y="376"/><text x="526" y="405">Fern</text>
+<use href="#wa" x="696" y="116"/><text x="696" y="145">Cy</text>
+<use href="#wr" x="708" y="300"/><text x="708" y="329" class="rl">the band’s back room</text>
+<use href="#wb" x="742" y="440"/><text x="742" y="469">Tam</text>
+<g class="m2" style="--m:translate(-11.55px,-40.76px)"><use href="#wb" x="562" y="182"/><text x="562" y="211">Elif</text></g>
+<use href="#wd" x="622" y="268"/><text x="622" y="297">Bram</text>
+<use href="#wr" x="494" y="520"/><text x="494" y="549" class="rl">the Oseis’ spare PC</text>
+<use href="#wc" x="398" y="474"/><text x="398" y="503">Ama</text>
+<use href="#wa" x="596" y="474"/><text x="596" y="503">Kwame</text>
+<use href="#wb" x="400" y="588"/><text x="400" y="617">Efua</text>
+<use href="#wr" x="396" y="716"/><text x="396" y="745" class="rl">the café</text>
+<use href="#wa" x="516" y="664"/><text x="516" y="693">Dee</text>
+<g class="m3" style="--m:translate(-24.16px,49.06px)"><use href="#wd" x="622" y="650"/><text x="639" y="655" class="st">Jonas</text></g>
+<g class="m3" style="--m:translate(24.16px,-49.06px)"><use href="#wb" x="556" y="784"/><text x="556" y="813">Pia</text></g>
+<use href="#wd" x="414" y="836"/><text x="414" y="865">Gus</text>
+<use href="#wb" x="650" y="880"/><text x="650" y="909">Noor</text>
+<use href="#wc" x="716" y="540"/><text x="716" y="569">Inés</text>
+<use href="#wa" x="742" y="716"/><text x="742" y="745">Abe</text>
+</g>
+</g></svg>
+</div>
   <header><div class="welcomeTop">
     <a class="logo" href="./" aria-label="302.social home">
       <svg width="34" height="31" viewBox="0 0 42 38" fill="none" aria-hidden="true"><path d="M4 28V22Q4 10 16 10H36M27 2L36 10L27 18M14 19V22Q14 29 21 29H36" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -29,13 +110,13 @@
     </nav>
   </div></header>
   <main id="main" tabindex="-1">
-    <h1>A social network built to keep bots out.</h1>
+    <h1>Everyone here is real.</h1>
     <div class="intro">
       <div class="pitchCopy">
+        <p>Like the internet used to be: no bots, no ads, no algorithm.</p>
         <p class="accountRule">Accounts are for people only. Confirm a friend in person once and your networks join.</p>
-        <p>Then post and chat with friends online. Only people in your network can message you, and you can see who connects you.</p>
-        <p>No central authority. Your profile lives on your own devices.</p>
-        <p><a href="source.html">Open source</a>. No ads or infinite scroll.</p>
+        <p>Then post and chat online. Only people in your network can message you, and you can see who connects you.</p>
+        <p>No central authority. Your profile lives on your own devices. It’s <a href="source.html">open source</a>.</p>
       </div>
       <div class="entry" hidden>
         <button class="primary" type="button" id="begin">Create a profile</button>
@@ -43,6 +124,35 @@
       </div>
       <noscript><p>You can <a href="mock/#read">read the sample feed</a> and try the example below. You’ll need JavaScript to create or open a profile and accept invitations.</p></noscript>
     </div>
+    <svg class="strip" viewBox="-540 0 1080 112" aria-hidden="true">
+<path class="met" d="M-107 70c-26 13-53 15-80 2M-225 72c-26-14-52-14-78-2M-339 62c-12-10-24-19-40-20M-412 43c-12 5-25 8-34 20M257 80c19 9 36 5 50-10M343 57c12-7 24-12 36-18M465 79c14 12 27 11 40-2"/>
+<g transform="translate(-69 71)rotate(4.11)"><path class="met m1" style="--m:scaleX(1.51)skewY(-11.52deg)" d="M0 0c17 14 35 20 52 0"/></g>
+<g transform="translate(143 34)rotate(166.74)"><path class="met m1" style="--m:scaleX(3.52)skewY(-11.28deg)" d="M0 0c5-5 11-4 17 0"/></g>
+<path class="via" d="M-52 37c-4 10-14 15-22 20M-247 41c7 9 16 15 26 20M-278 41c-9 7-20 10-28 18M-281 31c-32-13-64-5-96 2M250 46c-1 7-1 14-6 20M273 37c10 10 19 22 36 20M473 43c-9 5-14 12-16 22M496 43c1 9 5 17 16 18"/>
+<g transform="translate(-26 39)rotate(53.2)"><path class="via m1" style="--m:scaleX(1.34)skewY(-44.55deg)" d="M0 0c9 2 18 2 27 0"/></g>
+<path class="soon" d="M-123 45c4 8 11 13 20 14"/>
+<g transform="translate(48 61)"><path class="new n1" style="--m:scale(.03)" d="M-28 9c20-17 43-25 70-22"/></g>
+<g class="folk">
+<use href="#wa" x="-138" y="34" class="you"/><text x="-138" y="63" class="you">you?</text>
+<use href="#wa" x="-88" y="70"/><text x="-88" y="99">Sam</text>
+<use href="#wr" x="-38" y="24"/><text x="-38" y="53" class="rl">Priya’s laptop</text>
+<g class="m1" style="--m:translate(27.16px,-8.71px)"><use href="#wb" x="2" y="76"/><text x="2" y="105">Nina</text></g>
+<g class="m1" style="--m:translate(-40.75px,13.07px)"><use href="#wb" x="108" y="42"/><text x="108" y="71">Lena</text></g>
+<use href="#wd" x="162" y="30"/><text x="162" y="59">Ivo</text>
+<use href="#wc" x="-206" y="72"/><text x="-206" y="101">Ola</text>
+<use href="#wr" x="-262" y="30"/><text x="-262" y="59" class="rl">Ola’s home PC</text>
+<use href="#wa" x="-322" y="70"/><text x="-322" y="99">Dee</text>
+<use href="#wb" x="-396" y="34"/><text x="-396" y="63">Fern</text>
+<use href="#wb" x="-462" y="72"/><text x="-462" y="101">Pia</text>
+<use href="#wr" x="256" y="28"/><text x="256" y="57" class="rl">the café</text>
+<use href="#wb" x="238" y="84"/><text x="255" y="89" class="st">June</text>
+<use href="#wa" x="326" y="66"/><text x="326" y="95">Marcus</text>
+<use href="#wc" x="396" y="30"/><text x="396" y="59">Bea</text>
+<use href="#wr" x="484" y="28"/><text x="484" y="57" class="rl">the Oseis’ PC</text>
+<use href="#wc" x="446" y="80"/><text x="463" y="85" class="st">Ama</text>
+<use href="#wa" x="524" y="76"/><text x="541" y="81" class="st">Kwame</text>
+</g>
+</svg>
     <section class="welcomeInfo" aria-labelledby="infoTitle">
       <h2 id="infoTitle">Before you join</h2>
       <p>302.social is in early testing. <a href="guide.html#group">Try it with a couple of friends.</a></p>
@@ -97,6 +207,7 @@
     <a id="readWriter" href="guide.html#writers">Read a writer page</a>
     <a href="source.html">Source &amp; licenses</a>
     <a href="protocol/protocol.md">LLAP protocol</a>
+    <label class="still"><input type="checkbox">Hold the drawing still</label>
   </footer>
   <dialog aria-label="Your profile"></dialog>
 </div>

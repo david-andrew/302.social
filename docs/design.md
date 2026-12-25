@@ -6,7 +6,7 @@ One inspiration was [Internet Friends](https://xkcd.com/3338/). Our experiment s
 
 The first page should explain what you can do with a friend, why you might want to and what gets shared. Use a short document with ordinary links. Keep actions easy to spot, give them room on a phone, and leave the introduction, examples and guide readable with scripts off.
 
-Show how a link changes a conversation using the actual rules. Keep the front page free of portraits, staged conversations, endorsements and invented membership counts. In the separate demo, label practice data as fictional before the first post. Never mix it with someone's profile. Test photos belong outside the published site.
+Show how a link changes a conversation using the actual rules. Keep the front page free of portraits, staged conversations, endorsements and invented membership counts. The drawing behind the introduction is decoration: a few made-up first names, no photos and no claims about who uses the site. In the separate demo, label practice data as fictional before the first post. Never mix it with someone's profile. Test photos belong outside the published site.
 
 If we want to show a real experience, ask the participant to write it in their own words and approve the specific text, attribution and place it will appear. Keep other people's messages, invitations and links private. People choose what they post on their own profiles.
 

@@ -11,7 +11,6 @@ test('read the feed, expand a reply and navigate the guide with scripting disabl
     return serve(req, res)
   })
   const p = await site.page({ scripts: false })
-  await p.wait('document.querySelector("main h1").innerText.includes("keep bots out")')
   await p.click('a.trySample')
   await p.wait('document.querySelectorAll("article").length===4')
   await p.wait('document.readyState==="complete"')

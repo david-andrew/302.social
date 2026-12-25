@@ -161,3 +161,20 @@ test('a signature is kept here when the proposed relay change cannot fit locally
   )
   assert.equal(s.net.tip, before)
 })
+
+test('a reply and a vote leave a thread once their author can no longer reach its writer', async () => {
+  const s = await Session.sample()
+  const [, friend, other] = s.demo.keys
+  assert.ok(s.net.canMessage(friend.id, other.id))
+  const post = await s.send({ type: 'post', text: 'A thread to test', topic: '', place: '' }, friend)
+  await s.send({ type: 'reply', parent: post.id, text: 'Count me in.' }, other)
+  await s.send({ type: 'vote', parent: post.id, value: 1 }, other)
+  assert.equal(view(s).count(post), 1)
+  assert.equal(view(s).score(post.id), 1)
+  // The writer blocks the person who replied. Both stay in this reader’s network.
+  await s.send({ type: 'cut', to: other.id, block: true }, friend)
+  const after = view(s)
+  assert.ok(after.linked(friend.id) && after.linked(other.id))
+  assert.equal(after.count(post), 0)
+  assert.equal(after.score(post.id), 0)
+})

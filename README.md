@@ -71,7 +71,7 @@ Two profiles using the same invitation-only service can exchange [temporary scan
 
 When an update grows too dense for a single scan, choose a [series of smaller QR codes](docs/guide.html#codes). This works without a connection for signed updates, encrypted messages, device approvals and private sync. Show the sender’s screen to the in-app scanner. Pause or step through missed codes by hand. A series can hold up to 42 KiB of update text. The receiver accepts codes in any order, discards partial sets after five minutes and still checks the complete update. Use a file for larger histories or older clients.
 
-For interrupted links, open **My network → Unfinished meetings** while you’re together. Review shows who signed and when the ten minutes run out. A first confirmation adds no access. A check-in keeps an existing link. Only the original device can withdraw an outstanding first confirmation. Pass on the signed reset to stop an earlier comparison completing on other copies.
+For interrupted links, open **My network → Unfinished meetings** while you’re together. Review shows who signed and when the ten minutes run out. A first confirmation adds no access. A check-in keeps an existing link. Only the original device can withdraw an outstanding first confirmation. A first confirmation left unanswered for ten minutes expires: the original device signs the same reset on its own and shows a notice, and an answer that arrives later no longer completes the link. Pass on the signed reset to stop an earlier comparison completing on other copies.
 
 ## Choose an audience
 

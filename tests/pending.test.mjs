@@ -72,6 +72,51 @@ test('unfinished first meetings survive closing the sheet and a withdrawal defea
   await b.clean()
 })
 
+test('a first confirmation left unanswered for ten minutes expires and a late answer cannot complete it', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site),
+    b = await tab(site)
+  // Both start eleven minutes ago, so no record is ever dated ahead of a reader.
+  const early = 'globalThis.realNow = Date.now; Date.now = () => globalThis.realNow() - 660000'
+  const present = 'Date.now = globalThis.realNow'
+  await a.js(early)
+  await b.js(early)
+  await a.enroll('Avery')
+  await b.enroll('Blair')
+  await a.button('Link up')
+  await b.button('Link up')
+  await b.accept(await a.packet())
+  await b.button('We’re together · Confirm')
+  await b.has('Waiting for Avery', 'dialog')
+  const first = await b.packet()
+  // Blair’s ten minutes pass with no answer. Avery then confirms from the
+  // earlier code with a signed time that still looks close enough.
+  await b.js(present)
+  await a.accept(first)
+  await a.has('Your turn to confirm', 'dialog')
+  await a.button('We’re together · Confirm')
+  await a.has('Check both screens', 'dialog h2')
+  await b.accept(await a.packet())
+  await b.has('expired before Avery answered', 'dialog')
+  assert.equal(await visible(b, 'You’re linked!'), false)
+  await b.closeModal()
+  await a.closeModal()
+  await b.button('My network')
+  await b.has('No links yet', 'main')
+  assert.equal(await visible(b, 'unfinished meeting', 'main'), false)
+  // Avery took the pair for a link until Blair’s reset arrived.
+  await a.js(present)
+  await transfer(b, a)
+  await a.button('My network')
+  await a.has('No links yet', 'main')
+  // Starting again works as usual.
+  await connect(a, b)
+  await b.button('My network')
+  assert.equal(await visible(b, 'No links yet', 'main'), false)
+  await a.clean()
+  await b.clean()
+})
+
 test('reopening a check-in on a direct link never offers the first-meeting reset', async (t) => {
   const a = await tab(await fixture(t))
   await a.go('/mock/')

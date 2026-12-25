@@ -3,57 +3,13 @@
 // configuration. Neither the public inbox nor the room service is contacted.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
-import { readFile, readdir } from 'node:fs/promises'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { tab, phrase } from './flows.mjs'
 import { unlockHere } from './people-site.mjs'
 import { pair, secondPhrase, deviceMenu } from './pair.mjs'
-import { fixture } from './browser.mjs'
-import { serve } from '../server.mjs'
+import { inboxSite } from './inbox-site.mjs'
 import { choosePhoto } from './chat-media.mjs'
 
 const phone = { width: 360, height: 760 }
-const script = fileURLToPath(new URL('../sync/inbox.py', import.meta.url))
-async function setup(t) {
-  const html = await readFile(new URL('../docs/index.html', import.meta.url), 'utf8')
-  let host
-  const site = await fixture(t, (req, res) => {
-    if (req.url === '/app/inbox-service.js')
-      return res
-        .writeHead(200, { 'Content-Type': 'text/javascript' })
-        .end(
-          'export const inboxURL=location.search==="?legacy"?"":' +
-            JSON.stringify(host + '/302-sync/v1/box'),
-        )
-    if (['/', '/index.html', '/?legacy'].includes(req.url))
-      return res
-        .writeHead(200, { 'Content-Type': 'text/html' })
-        .end(html.replace('connect-src ', 'connect-src ' + host + ' '))
-    return serve(req, res)
-  })
-  const directory = join(site.profile, 'inbox')
-  const child = spawn(
-    'python3',
-    ['-IB', script, '--port', '0', '--origin', site.url, '--directory', directory],
-    { stdio: ['ignore', 'pipe', 'inherit'] },
-  )
-  t.after(async () => {
-    if (child.exitCode !== null || child.signalCode !== null) return
-    const done = once(child, 'exit')
-    child.kill('SIGTERM')
-    await done
-  })
-  const [line] = await once(child.stdout, 'data', { signal: AbortSignal.timeout(6000) })
-  host = 'http://127.0.0.1:' + line.toString().match(/port (\d+)/)[1]
-  async function files() {
-    const names = (await readdir(directory)).filter((name) => name.startsWith('box-'))
-    return Promise.all(names.map((name) => readFile(join(directory, name))))
-  }
-  return { site, files }
-}
 async function reopen(site, p, password, options = {}) {
   const next = await tab(site, { ...options, context: p.context })
   await unlockHere(next, password)
@@ -84,7 +40,7 @@ const noOverflow = async (p) =>
   assert.equal(await p.js('document.body.scrollWidth<=innerWidth'), true)
 
 test('automatic sync carries successive posts, a private post and a pet photo when the two devices open at different times', async (t) => {
-  const { site, files } = await setup(t)
+  const { site, files } = await inboxSite(t)
   let laptop = await tab(site)
   let mobile = await tab(site, phone)
   await laptop.enroll('Mika')
@@ -152,7 +108,7 @@ test('automatic sync carries successive posts, a private post and a pet photo wh
 })
 
 test('existing linked browsers start syncing without relinking and stop when turned off', async (t) => {
-  const { site, files } = await setup(t)
+  const { site, files } = await inboxSite(t)
   let a = await tab(site, { startPath: '/?legacy' })
   let b = await tab(site, { ...phone, startPath: '/?legacy' })
   await a.enroll('Elise')
@@ -200,7 +156,7 @@ test('existing linked browsers start syncing without relinking and stop when tur
 })
 
 test('an interrupted upload retries from the encrypted browser copy after unlock', async (t) => {
-  const { site } = await setup(t)
+  const { site } = await inboxSite(t)
   let a = await tab(site)
   let b = await tab(site, phone)
   await a.enroll('Oak')
@@ -232,7 +188,7 @@ test('an interrupted upload retries from the encrypted browser copy after unlock
 })
 
 test('removing a device replaces its waiting copy with a signed stop before its next unlock', async (t) => {
-  const { site, files } = await setup(t)
+  const { site, files } = await inboxSite(t)
   const a = await tab(site)
   let b = await tab(site, phone)
   await a.enroll('Rivers')
@@ -266,7 +222,7 @@ test('removing a device replaces its waiting copy with a signed stop before its 
 })
 
 test('a slow upload cannot mark a newer post ready, and the next send skips a confirmed photo', async (t) => {
-  const { site } = await setup(t)
+  const { site } = await inboxSite(t)
   const a = await tab(site)
   let b = await tab(site, phone)
   await a.enroll('Basil')
@@ -312,7 +268,7 @@ test('a slow upload cannot mark a newer post ready, and the next send skips a co
 })
 
 test('two linked devices discover each other and sync while the original is closed', async (t) => {
-  const { site, files } = await setup(t)
+  const { site, files } = await inboxSite(t)
   let a = await tab(site)
   let b = await tab(site, phone)
   let c = await tab(site)

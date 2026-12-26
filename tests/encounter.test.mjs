@@ -29,6 +29,7 @@ async function setup(t) {
           const RTC = window.RTCPeerConnection
           window.connections = []
           window.packets = []
+          window.sizes = []
           window.RTCPeerConnection = class extends RTC {
             constructor(...args) {
               super(...args)
@@ -41,6 +42,7 @@ async function setup(t) {
                 if (typeof value === 'string' && value.startsWith('{')) {
                   const header = JSON.parse(value)
                   packets.push(header.type)
+                  sizes.push(header.bytes)
                 }
                 original(value)
               }
@@ -220,7 +222,7 @@ test(
     await linked(b)
     await a.snap('one-scan-complete')
     for (const p of [a, b]) {
-      assert.deepEqual(await p.js('packets'), ['accept', 'history', 'meet', 'saved'])
+      assert.deepEqual(await p.js('packets'), ['accept', 'have', 'history', 'meet', 'saved'])
       assert.ok(await p.js('Math.max(...window.frameSizes)<4096'))
       await p.button('Done')
       await released(p)
@@ -358,7 +360,7 @@ test(
     await linked(a)
     await linked(b)
     for (const p of [a, b]) {
-      assert.deepEqual(await p.js('packets'), ['accept', 'history', 'meet', 'saved'])
+      assert.deepEqual(await p.js('packets'), ['accept', 'have', 'history', 'meet', 'saved'])
       await p.closeModal()
       await released(p)
     }
@@ -890,3 +892,47 @@ test(
     }
   },
 )
+
+test('a second meeting reuses earlier records and delivers a new post', localOnly, async (t) => {
+  const { a, b } = await setup(t)
+  const round = async () => {
+    const [mine, theirs] = await Promise.all([start(a), start(b)])
+    await Promise.all([paste(a, theirs), paste(b, mine)])
+    assert.deepEqual(await words(a), await words(b))
+    await confirm(a)
+    await b.has('Ari confirmed', 'dialog')
+    assert.deepEqual(await a.js('packets'), ['accept'])
+    assert.deepEqual(await b.js('packets'), [])
+    await confirm(b)
+    const totals = []
+    for (const p of [a, b]) {
+      await linked(p)
+      assert.deepEqual(await p.js('packets'), ['accept', 'have', 'history', 'meet', 'saved'])
+      totals.push(await p.js('sizes[1]+sizes[2]'))
+      await p.button('Done')
+      await released(p)
+      await p.js('packets.length=sizes.length=0')
+    }
+    return totals
+  }
+  await a.button('New post')
+  await a.fill(
+    'text',
+    'Initial post ' +
+      Buffer.from(crypto.getRandomValues(new Uint8Array(2800))).toString('base64url'),
+  )
+  await a.button('Post publicly')
+  await a.has('Initial post', 'main')
+  const first = await round()
+  await b.button('New post')
+  await b.fill('text', 'One new post')
+  await b.button('Post publicly')
+  await b.has('One new post', 'main')
+  const second = await round()
+  assert.ok(second[0] < first[0] / 2)
+  await a.button('Show new posts')
+  await a.has('One new post', 'main')
+  t.diagnostic(
+    'Sender inventory and history bytes, first and second meeting: ' + first[0] + ', ' + second[0],
+  )
+})

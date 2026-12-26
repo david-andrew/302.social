@@ -62,6 +62,7 @@ const labels = {
   bondCard: 'Shared profile card',
   bondCreate: 'Create profile card',
   petPhoto: 'Pet photo',
+  profilePhoto: 'Profile photo',
   photo: 'Prepare image',
   chat: 'Open conversation',
   call: 'Call',

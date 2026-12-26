@@ -132,6 +132,7 @@ import {
 import { audience, deviceWords, lostDevice, replacement } from './audience.js'
 import { readInvitation } from '../protocol/encounter.js'
 import { offline, offlineNotice, prepareOffline } from './offline.js'
+import { profilePhoto } from './profile-photo.js'
 
 const nav = [
   ['Home', 'House'],
@@ -196,6 +197,7 @@ const modalViews = {
   removeDevice,
   changePassphrase,
   edit,
+  profilePhoto,
   backup: backupDialog,
   verify,
   forget: forgetDialog,
@@ -491,6 +493,7 @@ class App {
         'withdrawLink',
         'write',
         'edit',
+        'profilePhoto',
         'addDetail',
         'detailOptions',
         'changeAudience',

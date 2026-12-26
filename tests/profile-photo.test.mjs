@@ -282,3 +282,25 @@ test(
     await p.clean()
   },
 )
+
+test('a signup photo can be reviewed and removed without losing the form', async (t) => {
+  const site = await fixture(t),
+    p = await tab(site, { width: 390, height: 844 })
+  await p.button('Create a profile')
+  await p.fill('name', 'Marigold')
+  await p.fill('password', phrase)
+  await p.js('document.querySelector("dialog input[type=file]").closest("details").open=true')
+  await choose(p, 130)
+  await hasImage(p, preview)
+  await p.button('Remove photo')
+  assert.equal(await src(p, preview), undefined)
+  await choose(p, 200)
+  await hasImage(p, preview)
+  const image = await src(p, preview)
+  await p.has('Public photo.', 'dialog')
+  await p.click('[name=consent]')
+  await p.button('Create profile')
+  await p.button('Later in Settings')
+  await hasImage(p, '.account .face img')
+  assert.equal(await src(p, '.account .face img'), image)
+})

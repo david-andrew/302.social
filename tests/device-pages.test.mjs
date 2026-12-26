@@ -154,3 +154,138 @@ test(
     await a.clean()
   },
 )
+
+async function testPhoto() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 600
+  const c = canvas.getContext('2d')
+  const pixels = c.createImageData(600, 600)
+  for (let i = 0; i < pixels.data.length; i += 60000)
+    crypto.getRandomValues(pixels.data.subarray(i, i + 60000))
+  c.putImageData(pixels, 0, 0)
+  return canvas.toDataURL('image/jpeg', 0.82)
+}
+test('a public photo uses an encrypted page and stays in the portable backup', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site)
+  const exercise = async (password, photo) => {
+    const { Session } = await import('/app/session.js')
+    const { publishContent } = await import('/app/visibility.js')
+    const { stored } = await import('/app/store.js')
+    const { snapshotBytes } = await import('/app/local.js')
+    const { deviceSnapshot } = await import('/app/device-pages.js')
+    const { usage } = await import('/app/storage.js')
+    const s = await Session.create('Lake', password)
+    const image = await photo()
+    const e = await publishContent(
+      s,
+      { kind: 'post', body: { type: 'post', image, text: 'Water', topic: '', place: '' } },
+      'public',
+    )
+    const before = s.vault.history
+    const cost = usage(s).bytes
+    const same = await deviceSnapshot(s.me, s.net, s.state(), before)
+    const exact = snapshotBytes(s.net, s.state()).length
+    const inLog = JSON.stringify([...s.net.events.values()]).includes(image)
+    await s.toggle('saved', e.id)
+    s.close()
+    const b = await Session.resume(await stored(), password)
+    const survives = b.prefs.photoFiles.get(e.id) === image
+    b.close()
+    return {
+      cost,
+      exact,
+      size: image.length,
+      preview: e.body.image.length,
+      index: before.data.length,
+      format: before.format,
+      writes: same.writes.length,
+      inLog,
+      survives,
+      id: e.id,
+    }
+  }
+  const result = await a.js(
+    '(' + exercise.toString() + ')(' + JSON.stringify(phrase) + ',' + testPhoto.toString() + ')',
+  )
+  assert.equal(result.cost, result.exact)
+  assert.equal(result.format, 3)
+  assert.ok(result.size > 65000 && result.preview <= 32000 && result.index < 50000)
+  assert.ok(!result.inLog && result.survives)
+  assert.equal(result.writes, 0)
+  t.diagnostic(
+    JSON.stringify({
+      fullLength: result.size,
+      previewLength: result.preview,
+      encryptedIndex: result.index,
+    }),
+  )
+  await a.go()
+  await a.has('Welcome back')
+  await a.fill('password', phrase)
+  await a.button('Unlock')
+  await a.ready()
+  const file = readBackup(await readFile(await saveBackup(site, a)))
+  const owner = await unlock(file, phrase)
+  const { state } = await openSnapshot(owner, file.history)
+  assert.equal(new Map(state.photoFiles).get(result.id).length, result.size)
+  const restored = await tab(site)
+  const size = await restored.js(
+    '(async()=>{const {Session}=await import("/app/session.js");const s=await Session.resume(' +
+      JSON.stringify(file) +
+      ',' +
+      JSON.stringify(phrase) +
+      ',true);return [...s.prefs.photoFiles.values()][0].length})()',
+  )
+  assert.equal(size, result.size)
+  await a.clean()
+})
+
+test('a missing optional photo cannot lock out the owner or prevent another post', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site)
+  const run = async (password, photo) => {
+    const { Session } = await import('/app/session.js')
+    const { stored } = await import('/app/store.js')
+    const { publishContent } = await import('/app/visibility.js')
+    const s = await Session.create('Tree', password)
+    const image = await photo()
+    const body = { type: 'post', text: 'One', topic: '', place: '' }
+    const posted = await publishContent(s, { kind: 'post', body: { ...body, image } }, 'public')
+    s.close()
+    // This test owns the entire isolated browser store.
+    await new Promise((resolve, reject) => {
+      const req = indexedDB.open('keyval-store', 1)
+      req.onsuccess = () => {
+        const db = req.result
+        const tx = db.transaction('keyval', 'readwrite')
+        tx.objectStore('keyval').delete(
+          IDBKeyRange.bound(['302-v1', 'photo', ''], ['302-v1', 'photo', '~']),
+        )
+        tx.oncomplete = () => {
+          db.close()
+          resolve()
+        }
+        tx.onabort = reject
+      }
+    })
+    const back = await Session.resume(await stored(), password)
+    const before = back.missingPhotos
+    const next = await back.send({ ...body, text: 'Two' })
+    back.close()
+    const again = await Session.resume(await stored(), password)
+    return [
+      before,
+      again.net.events.get(posted.id).body.image === posted.body.image,
+      again.net.events.has(next.id),
+      again.prefs.photoFiles.size,
+    ]
+  }
+  assert.deepEqual(
+    await a.js(
+      '(' + run.toString() + ')(' + JSON.stringify(phrase) + ',' + testPhoto.toString() + ')',
+    ),
+    [1, true, true, 0],
+  )
+  await a.clean()
+})

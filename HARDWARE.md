@@ -18,6 +18,7 @@ Use **Link up** on both screens. Scan each other, read the eight words together 
 - [ ] **M6 · One camera.** On an ordinary online connection, deny camera access on one device. Scan its code with the other and continue with one code. Both people still get a word check.
 - [ ] **M7 · Stop midway.** With fresh profiles, confirm on just one screen and close the other. Check that neither gained messaging access. Reopen Link up together and finish without creating duplicate links.
 - [ ] **M8 · Reconnect.** Meet again after both devices have the same posts and photos. Add one new post on just one device first. Both finish with one copy of each item and a current link.
+- [ ] **M9 · Leave as soon as you’re linked.** On a browser-only profile post five different large, detailed public photos. Look for the preview note when posting. Meet a new profile over a slow connection and tap **Done** as soon as both screens confirm. Both should be able to chat even if only previews arrived. Turn on direct connections together later. Open a remaining preview and try **Load larger photo** while the author is connected. Record whether the image sharpens and survives reopening.
 
 ## One person, two devices
 
@@ -28,6 +29,7 @@ Use **Link up** on both screens. Scan each other, read the eight words together 
 - [ ] **D5 · Laptop stays signed in.** Choose a short idle timeout. Reopen before expiry, then close all tabs, wait past expiry and reopen. Expect an unlock prompt. Check that manual locking reaches an already open second tab.
 - [ ] **D6 · Lost device rehearsal.** With disposable profiles only, take a linked device offline. Remove it on the original, share that change with a test friend, then reconnect. Check that the friend rejects new activity from the removed device. An old local copy can remain readable.
 - [ ] **D7 · Recovery.** Save a test backup and verify it. Restore in a separate empty browser with the passphrase. Check the latest included post. Retire the old browser copy before writing anything on the restored one.
+- [ ] **D8 · A big photo across devices.** With both devices up to date, publish a detailed public photo on the phone while the laptop is closed. Wait for pickup readiness. Close the phone, open the laptop and compare the detail in the larger image. Check a new backup on a separate disposable browser. The picture should still open there with the network off. Do not publish from the restored copy.
 
 ## A conversation worth coming back to
 

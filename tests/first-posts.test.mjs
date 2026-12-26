@@ -93,6 +93,7 @@ test(
       'Bring a camera',
       'Along the towpath',
       'The view from the path',
+      'The group gets this preview',
       'Outdoors',
       'Canal',
       'Second public note',
@@ -125,7 +126,10 @@ test(
     await p.click('[name=shareEarlier]')
     await p.button('Join this group')
     await p.wait('!document.querySelector("dialog[open]")')
-    assert.equal(r.net.events.size, 7)
+    assert.equal(r.net.events.size, 8)
+    const posted = [...r.net.events.values()].find((e) => e.body.text === 'Along the towpath')
+    assert.ok(posted.body.image.length <= 32000)
+    assert.equal(r.net.events.get(posted.prev).body.namespace, 'social.302.photo.v1')
     assert.deepEqual(
       [...r.net.people.values()].map((p) => p.name),
       ['Robin', 'Current name'],

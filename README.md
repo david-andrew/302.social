@@ -91,6 +91,14 @@ Restricted [LLAP items](docs/protocol/protocol.md#restricted-items) use the `soc
 
 A protected item can reach up to 72 devices including the author's. Large items and changes that span multiple records require a host advertising [atomic series](docs/protocol/protocol.md#transport) with `LLAP-Series: 1`. Update the LLAP relay before trying those operations. The app refuses an unsupported batch without sending any part of it. Browser-only profiles can save locally and exchange ordinary signed updates. See the [projection tests](tests/visibility.test.js) and [browser tests](tests/visibility.test.mjs).
 
+### Large public photos
+
+On a browser-only profile, a new public post with a large JPEG can carry a small preview. The immediately preceding signed record identifies the re-encoded larger picture by length and digest. Both records are saved together with the encrypted file. Profile pictures, hosted posts, restricted items and older inline photos keep their original formats. A saved writer page, a manual network update or an invitation that imports a post carries the preview. The full file is public and readers can keep copies.
+
+After both people confirm the link, compatible devices can request recent pictures from the author through an [optional LLAP data channel](https://github.com/david-andrew/llap/blob/main/docs/content.md). Closing it does not undo the link. Direct connections can pick up photos later. Up to four recent posts per author are checked automatically, with up to eight individual requests per connection including manual requests. Other people's larger files share a 2 MiB cache. Downloads pause when the browser nears the pilot storage limit. Previews stay in signed history.
+
+This device stores each larger file in its own encrypted page. Bookmarks and drafts can change without rewriting the photo. A backup remains self-contained. The 24 MiB pilot limit includes the files. Automatic sync tracks which of your own photos each device has acknowledged separately from its record receipts. **Update all your devices** before trying this. Older readers can show previews, but an earlier app cannot open the new paged local store or import a private sync packet containing these files.
+
 ## Find a conversation
 
 **Home → Catch up** gathers current replies to you, discussions you explicitly follow, claims and translation updates. Mark just the visible page as seen. The choice and discussion follows sync privately. Each feed page holds its place as new posts arrive. You can show the waiting posts, return to Home for a fresh view or stop at the end. Removed, blocked and muted content still drops out when the change reaches you.

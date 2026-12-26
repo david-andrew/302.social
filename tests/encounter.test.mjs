@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import test from 'node:test'
+import { choosePhoto } from './chat-media.mjs'
+import { gzipSync } from 'node:zlib'
+import { Network } from '../docs/protocol/network.js'
+import { identity } from '../docs/protocol/events.js'
+import { pack } from '../docs/protocol/transfer.js'
 import assert from 'node:assert/strict'
 import { tab, scanFrom, phrase } from './flows.mjs'
 import { peopleSite, profileOf } from './people-site.mjs'
@@ -936,3 +941,65 @@ test('a second meeting reuses earlier records and delivers a new post', localOnl
     'Sender inventory and history bytes, first and second meeting: ' + first[0] + ', ' + second[0],
   )
 })
+
+test(
+  'a large public photo travels separately after the two screens save the link',
+  localOnly,
+  async (t) => {
+    const { a, b } = await setup(t)
+    await a.button('New post')
+    await a.fill('text', 'The river walk')
+    await choosePhoto(a)
+    await a.wait('document.querySelector("dialog img.preview")?.naturalWidth>0')
+    await a.button('Post publicly')
+    await a.has('The river walk', 'main')
+    const image = 'document.querySelector("main .picture img")?.src'
+    const size = await a.js(image + '.length')
+    assert.ok(size >= 65000, 'large JPEG: ' + size)
+    const code = await start(a)
+    await start(b)
+    await paste(b, code)
+    await oneCode(a)
+    assert.deepEqual(await words(a), await words(b))
+    await confirm(a)
+    await b.has('Ari confirmed', 'dialog')
+    assert.deepEqual(await a.js('packets'), ['accept'])
+    await confirm(b)
+    await Promise.all([linked(a), linked(b)])
+    await b.wait('packets.includes("get")')
+    const packets = await b.js('packets')
+    assert.ok(packets.indexOf('get') > packets.indexOf('saved'))
+    const history = await a.js('sizes[packets.indexOf("history")]')
+    assert.ok(history < 32000)
+    await b.wait(image + '.length===' + size, 8000)
+    assert.ok((await b.js(image)) === (await a.js(image)))
+    // Measure the same image in an ordinary inline post on a separate
+    // disposable profile. Exclude the optional download on both sides.
+    const old = new Network()
+    const author = await identity()
+    const add = async (body) => old.ingest(await old.make(author, body))
+    await add({ type: 'profile', name: 'Ari', bio: '', box: author.box })
+    await add({
+      type: 'post',
+      text: 'The river walk',
+      topic: '',
+      place: '',
+      alt: '',
+      image: await a.js(image),
+    })
+    const inline = gzipSync(JSON.stringify(await pack(old, author))).length
+    const required = history + (await a.js('sizes[packets.indexOf("have")]'))
+    assert.ok(required < inline / 3)
+    t.diagnostic(
+      'Sender inventory and history before optional file, gzip bytes: ' +
+        required +
+        ' vs ' +
+        inline +
+        ' inline',
+    )
+    for (const p of [a, b]) {
+      await p.button('Done')
+      await released(p)
+    }
+  },
+)

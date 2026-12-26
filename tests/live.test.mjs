@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { choosePhoto } from './chat-media.mjs'
 import { localOnly, localSite, localSockets } from './rendezvous.mjs'
 test(
   'a local room establishes a real ordered WebRTC channel, releases the guest and never gets media',
@@ -485,5 +486,62 @@ test(
     assert.equal(await b.js('document.querySelectorAll(".messageLine").length'), 1)
     await b.clean()
     await a.clean()
+  },
+)
+
+test(
+  'a friend can pick up a larger photo later through a direct connection',
+  localOnly,
+  async (t) => {
+    const site = await localSite(t)
+    const a = await tab(site),
+      b = await tab(site)
+    for (const p of [a, b]) await redirectLocal(p)
+    await a.enroll('Pine')
+    await b.enroll('Hazel')
+    for (let i = 0; i < 5; i++) {
+      await a.button('New post')
+      await a.fill('text', 'Garden path ' + i)
+      await choosePhoto(a)
+      await a.wait('document.querySelector("dialog img.preview")?.naturalWidth>0')
+      await a.button('Post publicly')
+      await a.has('Garden path ' + i, 'main')
+    }
+    const image = 'document.querySelector("main .picture img")?.src'
+    const expected = await a.js(image)
+    assert.ok(expected.length > 65000)
+    // Closing an optional transfer must leave the link and preview usable.
+    await b.js(`(()=>{
+      const pc = RTCPeerConnection.prototype
+      const create = pc.createDataChannel
+      window.cancelledFile = false
+      pc.createDataChannel=function(...args) {
+        const channel=create.apply(this,args)
+        if(args[0]==='llap-public/1'){
+          window.cancelledFile=true
+          channel.close()
+          pc.createDataChannel=create
+        }
+        return channel
+      }
+    })()`)
+    await connect(a, b)
+    assert.ok(await b.js('cancelledFile'))
+    await b.wait(image + '.length<32000')
+    await turnOn(a)
+    await turnOn(b)
+    await connected(a)
+    await connected(b)
+    await b.has('Garden path', 'main')
+    await b.wait(image + '.length===' + expected.length)
+    assert.ok((await b.js(image)) === expected)
+    const pictures = '[...document.querySelectorAll("main .picture img")]'
+    await b.wait(pictures + '.filter(img=>img.src.length>65000).length===4')
+    await b.js(pictures + '.find(img=>img.src.length<65000).click()')
+    await b.button('Load larger photo')
+    await b.wait('document.querySelector("dialog img.largePhoto")?.src.length===' + expected.length)
+    await b.closeModal()
+    await a.clean()
+    await b.clean()
   },
 )

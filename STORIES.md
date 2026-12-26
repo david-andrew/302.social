@@ -17,8 +17,8 @@ These are product scenarios to test, not testimonials. Start with the first four
 
 - Success means either person can start. We can tell whose turn it is, compare words, stop safely and know when both of us are done.
 - Our goal is for the link to work even if photos arrive later. It should be clear what the other person can see before we agree.
-- Today a first meeting still exchanges signed history. A hotspot or a file can help. A failed transfer should tell us exactly what remains unfinished.
-- Try M1–M8.
+- Today a first meeting still exchanges signed history. A new large public photo post in a browser-only network can travel as a preview. Older inline photos still have to arrive before the link finishes. A failed transfer should tell us exactly what remains unfinished.
+- Try M1–M9.
 
 ## 3. I started on my phone and opened my laptop
 
@@ -27,7 +27,7 @@ These are product scenarios to test, not testimonials. Start with the first four
 - Success means I can add the laptop without restoring a backup. I see one copy of yesterday’s post, my pets and my draft even if the devices weren’t open together.
 - If I change something offline, I can tell whether the other device has it yet. Seeing it on my laptop doesn’t imply my friend received it.
 - Watch for people interpreting a saved login in a password manager as a synced profile, or assuming the same passphrase adds a device.
-- Try D1–D5.
+- Try D1–D5 and D8.
 
 ## 4. Our group chat has three people today
 

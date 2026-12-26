@@ -443,3 +443,61 @@ test('only an approval may suggest a service, never a preference update', async 
   assert.throws(() => openApprovalData(JSON.stringify({ ...parsed, verification: true })))
   await assert.rejects(s.privateUpdate(secondary.grant, { service }))
 })
+
+test('original photos sync separately, bind to the post, and drop out after removal', async () => {
+  const { describePublicContent } = await import('../docs/protocol/content.js')
+  const { s, secondary } = await setup()
+  const file = Buffer.alloc(70000, 3)
+  file.set([255, 216, 255])
+  const image = 'data:image/jpeg;base64,' + file.toString('base64')
+  const offer = {
+    type: 'app',
+    namespace: 'social.302.photo.v1',
+    data: JSON.stringify(await describePublicContent(file)),
+  }
+  const body = {
+    type: 'post',
+    text: 'A garden',
+    place: '',
+    topic: '',
+    image: 'data:image/jpeg;base64,/9j/',
+  }
+  await s.send(offer)
+  const post = await s.send(body)
+  const other = await s.send(body)
+  s.prefs.photoFiles.set(post.id, image)
+  const packet = await exportPrivate(
+    s.net,
+    s.me,
+    s.prefs,
+    secondary.grant,
+    false,
+    null,
+    accessSummary({}),
+  )
+  const data = JSON.parse(packet)
+  const receive = (payload) =>
+    importPrivate(s.net, secondary, personal(), JSON.stringify(payload), s.user)
+  const result = await receive(data)
+  assert.ok(result.prefs.photoFiles.get(post.id) === image)
+  const sent = await exportPrivate(
+    s.net,
+    s.me,
+    s.prefs,
+    secondary.grant,
+    false,
+    null,
+    accessSummary({}),
+    new Set([post.id]),
+  )
+  assert.equal(JSON.parse(sent).photos, undefined)
+  await assert.rejects(receive({ ...data, photos: [[other.id, image]] }))
+  file[12]++
+  await assert.rejects(
+    receive({ ...data, photos: [[post.id, 'data:image/jpeg;base64,' + file.toString('base64')]] }),
+    /match/,
+  )
+  await s.send({ type: 'remove', parent: post.id })
+  assert.equal(s.prefs.photoFiles.size, 0)
+  assert.equal((await receive(data)).prefs.photoFiles.size, 0)
+})

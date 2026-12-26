@@ -13,6 +13,9 @@ const reduce = (p) =>
     features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
   })
 async function frames(a) {
+  await a.js(
+    '(()=>{const d=document.querySelector("dialog .qrChoice");if(d?.closest("details"))d.closest("details").open=true})()',
+  )
   await a.wait('!!document.querySelector("dialog .qrChoice > button")')
   await a.click('dialog .qrChoice > button')
   await a.has('Code 1 of ', 'dialog')
@@ -36,6 +39,7 @@ test('on small screens two cameras can link a device without a service or a file
   const a = await tab(site, { width: 375, height: 740 })
   const b = await tab(site, { width: 320, height: 640 })
   await a.enroll('June')
+  await b.js('window.savedRtc=window.RTCPeerConnection;window.RTCPeerConnection=undefined')
   await reduce(a)
   await b.button('I have a profile')
   await b.button('Link this device')
@@ -47,6 +51,7 @@ test('on small screens two cameras can link a device without a service or a file
       box.left >= 0 && box.right <= innerWidth && box.width > 0
   })()`)
   await b.has('Compare words', 'dialog')
+  await b.js('window.RTCPeerConnection=window.savedRtc;true')
   assert.ok(await visible(b, '.pairJump'))
   assert.ok(await visible(b, '.exchange canvas'))
   assert.equal(
@@ -93,7 +98,7 @@ test('on small screens two cameras can link a device without a service or a file
   await scanFrom(b, a, series)
   await b.button('Scan approval')
   await b.has('Scanned 1 of ' + n, 'dialog .qrProgress:not([hidden])')
-  await b.button('Use Wi-Fi instead')
+  await b.button('Connect online')
   await b.wait('videoTracks.length && videoTracks.every(t=>t.readyState==="ended")')
   await b.has('Receive directly', 'dialog')
   await b.button('Use a code or file instead')
@@ -187,6 +192,7 @@ test('offline cameras assemble a long update from the middle, keep a partial sca
   await a.has('Check both screens', 'dialog h2')
   await a.has('If Lee is still waiting', 'dialog')
   await a.has('Save file for Lee', 'dialog')
+  await a.click('dialog .packetCode summary')
   await a.wait('!!document.querySelector("dialog .packetCode .qrChoice button")')
   assert.match(
     await a.js('document.querySelector("dialog .qrChoice > button").textContent'),
@@ -291,4 +297,17 @@ test('an encrypted conversation can use automatic playback, manual controls and 
   await b.wait('videoTracks.every(t=>t.readyState==="ended")')
   await a.clean()
   await b.clean()
+})
+
+test('the built-in reader decodes version 23 at its native module size', async (t) => {
+  const p = await tab(await fixture(t))
+  const result = await p.js(`(async()=>{
+ const {qr}=await import('/app/qr.js')
+ await import('/vendor/jsQR.js')
+ const text='llap:near:1:'+'a'.repeat(1050)
+ const canvas=qr(text,'sample')
+ const w=canvas.width
+ return [w,jsQR(canvas.getContext('2d').getImageData(0,0,w,w).data,w,w)?.data===text]
+ })()`)
+  assert.deepEqual(result, [(23 * 4 + 17 + 8) * 5, true])
 })

@@ -10,6 +10,7 @@ import { localOnly, localSite, redirectLocal } from './rendezvous.mjs'
 const linkMenu =
   /offline exchange|meet offline|link up offline|both choose|wrong|that’s a meeting code/i
 async function goOffline(p) {
+  await p.js('window.RTCPeerConnection=undefined')
   await p.wait('!!navigator.serviceWorker.controller')
   await p.send('Network.enable')
   await p.send('Network.emulateNetworkConditions', {
@@ -64,7 +65,10 @@ const fits = async (p, step) => {
   assert.doesNotMatch(await p.js('document.querySelector("dialog").innerText'), linkMenu, step)
   await p.js('document.querySelectorAll("dialog details").forEach(d=>d.open=false)')
 }
-const status = (p) => p.has('take turns scanning', 'dialog .meetingStatus')
+const status = (p) =>
+  p.wait(
+    '/take turns scanning|same Wi-Fi/.test(document.querySelector("dialog .meetingStatus")?.innerText)',
+  )
 const heading = (p, text) => p.has(text, 'dialog h2')
 const point = async (from, to, selector) => {
   await from.wait('!!document.querySelector(' + JSON.stringify(selector) + ')')
@@ -199,6 +203,7 @@ test('a phone with a connection and one without still finish together', async (t
 test('a silent or unreachable connection service hands over to scanning by itself', async (t) => {
   const [a, b] = await people(t)
   await silence(a)
+  for (const p of [a, b]) await p.js('window.RTCPeerConnection=undefined')
   for (const p of [a, b]) {
     await p.button('Link up')
     assert.equal(await p.js('navigator.onLine'), true)
@@ -430,4 +435,110 @@ test('a real room service lets go when only one phone can reach it', localOnly, 
   await b.match()
   await finish(a, b)
   await linked(a, b)
+})
+
+test('nearby screens link without an internet connection or content QR codes', async (t) => {
+  const [a, b] = await people(t)
+  await a.button('Write a post')
+  await a.fill('text', 'Lanterns by the river')
+  await a.button('Post publicly')
+  await a.has('Lanterns', 'main')
+  for (const p of [a, b]) {
+    await p.js(
+      `Object.defineProperty(navigator,'onLine',{value:false});window.connections=[];window.RTCPeerConnection=class extends RTCPeerConnection{constructor(options){super(options);connections.push(this)}};true`,
+    )
+    await scanFrom(p)
+    await p.button('Link up')
+    await p.has('same Wi-Fi', 'dialog .meetingStatus')
+    await seesCamera(p)
+  }
+  await point(a, b, '.meetingCode canvas')
+  await b.has('scan your new code', 'dialog .meetingStatus')
+  await point(b, a, '.meetingCode canvas')
+  assert.deepEqual(await a.words(), await b.words())
+  await a.match()
+  assert.equal(await b.js('document.body.innerText.includes("Lanterns")'), false)
+  await b.match()
+  await linked(a, b)
+  await b.button('Home')
+  await b.has('Lanterns by the river', 'main')
+  for (const p of [a, b])
+    assert.ok(
+      await p.js(
+        'connections.length>0 && connections.every(pc=>!pc.getConfiguration().iceServers.length && pc.signalingState==="closed")',
+      ),
+    )
+})
+
+test('crossed local codes converge on a single meeting and never require a manual role', async (t) => {
+  const [a, b] = await people(t)
+  const pages = [a, b]
+  const frame = (p) => p.js('document.querySelector(".meetingCode canvas").toDataURL()')
+  const swap = async () => {
+    const [first, second] = await Promise.all(pages.map(frame))
+    await Promise.all(
+      pages.map((p, i) => p.js('changeFrame(' + JSON.stringify(i ? first : second) + ')')),
+    )
+  }
+  for (const p of pages) {
+    await scanFrom(p)
+    await p.button('Link up')
+    await p.has('same Wi-Fi', 'dialog .meetingStatus')
+    await seesCamera(p)
+  }
+  await swap()
+  for (const p of pages) await p.has('scan your new code', 'dialog .meetingStatus')
+  await swap()
+  assert.deepEqual(await a.words(), await b.words())
+  await a.match()
+  await b.match()
+  await linked(a, b)
+})
+
+test('one screen has internet and the other supplies the local offer', async (t) => {
+  const [a, b] = await people(t)
+  await service(a)
+  for (const p of [a, b]) {
+    await scanFrom(p)
+    await p.button('Link up')
+    await p.code()
+    await seesCamera(p)
+  }
+  await point(a, b, '.meetingCode canvas')
+  await b.has('You scanned theirs', '.scanProgress')
+  await point(b, a, '.meetingCode canvas')
+  await a.has('scan your new code', '.meetingStatus')
+  await point(a, b, '.meetingCode canvas')
+  assert.deepEqual(await a.words(), await b.words())
+  await a.match()
+  await b.match()
+  await linked(a, b)
+})
+
+test('large meeting updates offer a system file only after consent', async (t) => {
+  const [a, b] = await people(t)
+  await a.js(
+    'window.sharedFiles=[];navigator.canShare=data=>data.files?.length===1;navigator.share=async data=>sharedFiles.push(await data.files[0].text())',
+  )
+  await a.button('Write a post')
+  await a.fill(
+    'text',
+    Buffer.from(crypto.getRandomValues(new Uint8Array(1450))).toString('base64url'),
+  )
+  await a.button('Post publicly')
+  await a.wait('!document.querySelector("dialog[open]")')
+  await introduce(a, b)
+  assert.equal(await a.js('!!document.querySelector("dialog .transferActions")'), false)
+  await a.match()
+  await a.has('Exchange updates', 'dialog h2')
+  assert.equal(await a.js('sharedFiles.length'), 0)
+  assert.equal(await a.js('document.querySelector(".packetCode details").open'), false)
+  await a.button('Share file')
+  await a.wait('sharedFiles.length===1')
+  const data = await a.js('sharedFiles[0]')
+  const { unpack } = await import('../docs/protocol/transfer.js')
+  assert.equal((await unpack(data)).net.people.size, 1)
+  await a.closeModal()
+  await b.closeModal()
+  await a.clean()
 })

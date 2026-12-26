@@ -51,7 +51,7 @@ async function grant(a, b, { automatic = false, cancel = false } = {}) {
   const first = await words(b)
   assert.deepEqual(await words(a), first)
   await a.wait('videoTracks.every(t=>t.readyState==="ended")')
-  await b.button('Use Wi-Fi instead')
+  await b.button('Connect online')
   await b.button('Receive directly')
   await b.has('Waiting for your original device', 'dialog')
   if (cancel) {
@@ -85,7 +85,9 @@ test(
     assert.notDeepEqual(await words(a), first)
     assert.deepEqual(await words(a), await words(b))
     for (const p of [a, b]) {
-      await p.wait('connections.length===1 && connections[0].signalingState==="closed"')
+      await p.wait(
+        'connections.length>0 && connections.every(c=>c.signalingState==="closed" && c.getConfiguration().iceServers.length===0 && !c.getTransceivers().length && c.channelName==="llap-device/1")',
+      )
       assert.deepEqual(await p.js('connections[0].getConfiguration().iceServers'), [])
     }
     await b.button('All eight words match')
@@ -128,7 +130,7 @@ test(
     await b.size(375, 812)
     const first = await grant(a, b)
     assert.ok((await code(a)).length > 12000)
-    await a.button('Use Wi-Fi instead')
+    await a.button('Connect online')
     await a.button('Send directly')
     await a.wait(
       'document.querySelector("dialog")?.innerText.includes("Approval received.")',
@@ -138,7 +140,9 @@ test(
     assert.notDeepEqual(await words(a), first)
     assert.deepEqual(await words(a), await words(b))
     for (const p of [a, b]) {
-      await p.wait('connections.length===1&&connections[0].signalingState==="closed"')
+      await p.wait(
+        'connections.length>0 && connections.every(c=>c.signalingState==="closed" && c.getConfiguration().iceServers.length===0 && !c.getTransceivers().length && c.channelName==="llap-device/1")',
+      )
       assert.ok(
         await p.js(
           'connections[0].getTransceivers().length===0&&connections[0].channelName==="llap-device/1"',
@@ -170,7 +174,7 @@ test(
     const { a, b } = await setup(t)
     const first = await grant(a, b, { cancel: true })
     const file = await code(a)
-    await a.button('Use Wi-Fi instead')
+    await a.button('Connect online')
     await a.button('Send directly')
     await a.has('Receive directly on the new device first', 'dialog')
     await a.button('Use a code or file instead')
@@ -197,5 +201,47 @@ test(
     await b.closeModal()
     await b.clean()
     await a.clean()
+  },
+)
+
+test(
+  'a signed request and one return code carry a large approval over local Wi-Fi',
+  localOnly,
+  async (t) => {
+    const { a, b } = await setup(t)
+    await a.button('Write a post')
+    await a.fill('text', 'Local postcard ' + crypto.randomUUID().repeat(30))
+    await a.button('Post publicly')
+    await a.has('Local postcard', 'main')
+    for (const p of [a, b])
+      await p.js('Object.defineProperty(navigator,"onLine",{value:false});true')
+    await scanFrom(a, b, '.exchange canvas')
+    await deviceMenu(a)
+    await a.button('Add device')
+    await a.has('Check both screens', 'dialog')
+    await b.button('Compare words')
+    assert.deepEqual(await words(a), await words(b))
+    await a.button('All eight words match')
+    await a.fill('label', 'My tablet')
+    await a.fill('currentPassword', phrase)
+    await a.button('Approve my device')
+    await a.has('same Wi-Fi', 'dialog')
+    assert.ok((await code(a)).length > 2200)
+    await scanFrom(b, a, '.exchange canvas')
+    await b.button('Scan approval')
+    await b.has('Is this your profile?', 'dialog')
+    await a.has('Approval received.', 'dialog')
+    assert.deepEqual(await words(a), await words(b))
+    await b.button('All eight words match')
+    await b.fill('password', secondPhrase)
+    await b.button('Finish linking')
+    await b.ready()
+    await b.has('Local postcard', 'main')
+    for (const p of [a, b]) {
+      await p.wait(
+        'connections.length===1 && connections.every(c=>c.signalingState==="closed" && c.getConfiguration().iceServers.length===0)',
+      )
+      await p.clean()
+    }
   },
 )

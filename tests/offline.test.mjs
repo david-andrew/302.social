@@ -78,7 +78,7 @@ test('offline readiness notices a missing file and restores the public bundle wi
   await a.closeModal()
   await disconnect(a)
   await a.button('Link up')
-  await a.has('take turns scanning', 'dialog .meetingStatus')
+  await a.has('You’re offline', 'dialog .meetingStatus')
   assert.match(await a.code(), /^llap:meet:1:/)
   await a.closeModal()
   await prepare(a)

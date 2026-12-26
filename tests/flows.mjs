@@ -145,7 +145,7 @@ export async function finish(a, b) {
   const heading = (p) => p.js('document.querySelector("dialog h2").textContent')
   const over = /You’re linked!|Check both screens/
   await a.wait(
-    '/Take turns|Waiting|once more|Saving|linked|Check/.test(document.querySelector("dialog h2").textContent)',
+    '/Take turns|Exchange updates|Waiting|once more|Saving|linked|Check/.test(document.querySelector("dialog h2").textContent)',
   )
   // With a connection the two phones finish by themselves.
   if (!(await a.js('!!document.querySelector("dialog .exchange")'))) {

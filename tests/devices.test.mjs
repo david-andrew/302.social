@@ -21,7 +21,7 @@ test('the camera reads another tab’s actual QR and does not sign for its owner
   await scanFrom(a, b, '.meetingCode canvas')
   await a.button('Link up')
   await a.has('You scanned theirs', '.scanProgress')
-  await a.button('They’ve scanned it')
+  await a.button('Use files instead')
   await a.has('Compare with Blair', 'dialog h2')
   assert.equal(await a.js('document.querySelectorAll(".done").length'), 0)
   await a.snap('scan')

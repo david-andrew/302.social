@@ -24,6 +24,8 @@ Alternatively run `node server.mjs` using Node 24.12 or later. Use HTTPS for oth
 
 ## Try it
 
+See [what people come here to do](STORIES.md) and the [real-device testing checklist](HARDWARE.md). Add hardware results as you get them.
+
 1. A first visit offers setup. Returning users unlock their own profile. To practice, open [the demo](https://mock.302.social/). Try **Link up → Try a sample link**, a threaded reply, search by topic or place and **My network → Discover**. The people and conversations are fictional. Changes disappear on reload. The [demo site](https://github.com/david-andrew/mock.302.social) runs on its own origin. The [bundled copy](https://302.social/mock/) also works offline once cached.
 2. If you have a group invitation, use it before linking with anyone. Otherwise select **Create a profile**. Use a unique passphrase of at least 16 characters and keep the encrypted backup somewhere safe. Use a second device or a separate browser profile for the other person. Two tabs normally share one identity.
 3. Open **Link up** together. Scan each other’s codes in either order. The words appear on a separate screen. Choose the same language, read all eight in order and stop if anything differs. Both people must explicitly agree before their public histories are exchanged. Wait for **You’re linked!** on both screens. [Without a connection](docs/guide.html#codes) the app asks you to take turns scanning. If one person is still waiting, keep the other screen open so they can scan the final update. Never send a backup.

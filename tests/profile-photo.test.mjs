@@ -5,7 +5,13 @@ import { fixture } from './browser.mjs'
 import { tab, phrase, connect, transfer } from './flows.mjs'
 import { pair, privateSync } from './pair.mjs'
 import { saveBackup, openFile } from './backup.mjs'
-import { maxPhotoBytes, usualPhotoLength } from '../docs/app/portraits.js'
+import { phone, options, setup, confirm } from './invited.mjs'
+import {
+  currentPortraits,
+  maxPhotoBytes,
+  portraitImage,
+  usualPhotoLength,
+} from '../docs/app/portraits.js'
 
 // Draw a wide picture whose middle square differs from its ends. No photo of
 // a person is needed, and the crop can be checked by color.
@@ -238,3 +244,41 @@ test('a linked device can set the photo, and a backup brings it back', async (t)
   await a.clean()
   await b.clean()
 })
+
+test(
+  'joining a group reviews an earlier photo, then replaces it through the service',
+  options,
+  async (t) => {
+    const { site, url, r } = await setup(t)
+    const p = await tab(site, phone)
+    await p.enroll('Bly')
+    await editor(p)
+    await choose(p, 60)
+    await hasImage(p, preview)
+    await p.click(saveButton)
+    await p.wait('!document.querySelector("dialog .portraitPreview")')
+    await p.closeModal()
+    const first = await src(p, '.account .face img')
+    await p.js('location.hash=' + JSON.stringify(new URL(url).hash))
+    await p.has('Join this group?', 'dialog')
+    await hasImage(p, '.signupList .signupPortrait')
+    assert.equal(await src(p, '.signupPortrait'), first)
+    await p.click('[name=shareEarlier]')
+    await confirm(p, false)
+    const shared = () =>
+      [...currentPortraits(r.net).values()].map((e) => portraitImage(r.net, e.event))
+    assert.deepEqual(shared(), [first])
+    await editor(p)
+    await choose(p, 280)
+    await p.wait(
+      `document.querySelector(${JSON.stringify(preview)}).src!==${JSON.stringify(first)}`,
+    )
+    await p.click(saveButton)
+    await p.wait('!document.querySelector("dialog .portraitPreview")')
+    await p.closeModal()
+    const second = await src(p, '.account .face img')
+    assert.notEqual(second, first)
+    assert.deepEqual(shared(), [second])
+    await p.clean()
+  },
+)

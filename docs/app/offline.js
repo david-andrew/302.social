@@ -325,7 +325,7 @@ export function offlineNotice(signal, open) {
     { 'data-progress': 'Saving…' },
   )
   const details = btn('Details', open, 'text')
-  const line = h('div', { class: 'syncLink ownSync offlineNotice' }, text, retry, details)
+  const line = h('div', { class: 'offlineNotice' }, text, retry, details)
   const draw = () => {
     const blocked = copy === 'unavailable'
     line.hidden = navigator.onLine === false || (copy !== 'missing' && !blocked)
@@ -333,7 +333,7 @@ export function offlineNotice(signal, open) {
     details.hidden = !blocked
     text.textContent = blocked
       ? 'This browser won’t save the app, so it needs a connection to open.'
-      : 'The app isn’t fully saved for use without a connection.'
+      : 'The app isn’t fully saved for offline use.'
   }
   events.addEventListener('copy', draw, { signal })
   window.addEventListener('online', draw, { signal })

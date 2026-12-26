@@ -1383,6 +1383,21 @@ dialog .toast {
 }
 .syncLink.ownSync { flex-wrap: wrap; gap: 3px 10px; padding-block: 5px; }
 .ownSync button.text { font-size: inherit; min-height: 32px; }
+.offlineNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px 10px;
+  background: var(--pale);
+  border-radius: 5px;
+  padding: 5px 13px;
+  margin-bottom: 16px;
+  color: #486665;
+  font-size: 14px;
+  font-weight: 500;
+}
+.offlineNotice button { font-size: inherit; min-height: 32px; }
 .syncLink.syncOffer {
   display: grid;
   gap: 6px;

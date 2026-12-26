@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. Only a complete bundle can take over.
-const version = '302-shell-104'
+const version = '302-shell-105'
 const scope = self.registration.scope
 const cacheName = version + '@' + scope
 const paths = [
@@ -183,8 +183,11 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   url.hash = ''
-  if (!urls.has(url.href)) return
   const navigation = request.mode === 'navigate'
+  // A shared or bookmarked address can carry tracking parameters. These are
+  // static pages, so the same file answers with or without them.
+  if (navigation) url.search = ''
+  if (!urls.has(url.href)) return
   if (navigation) event.waitUntil(pruneOnce())
   event.respondWith(
     (async () => {

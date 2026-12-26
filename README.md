@@ -219,9 +219,9 @@ Open **Explore → Tools** to find or make a shared list. The sample network inc
 
 The [LLAP tools extension](docs/protocol/protocol.md#shared-lists) carries signed data only. Clients supply all behavior. The list ID is the signed definition’s event ID. Another app with the same signed history can read and contribute to that list. See the [JavaScript example](https://github.com/david-andrew/llap#shared-tools). All entries and edits are public, including withdrawn versions.
 
-## Prepare for offline use
+## Without a connection
 
-Open **Settings → Privacy and storage → Use offline** on both devices while online. Check for **Ready offline** and try reopening the site without a connection before you rely on it. The service worker checks a fixed set of public app files. The profile, drafts, key material, third-party writer pages and relay responses stay outside that cache. **Save offline files again** retries an incomplete public download. The browser decides when to offer [installation](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/How_to/Trigger_install_prompt). A browser may clear the app or its data, so keep backups.
+The app saves itself in the browser the first time it’s opened and keeps working without a connection. If the download fails, the app tries again the next time it opens or the connection returns, and Home shows a line with **Save it now** until the copy is complete. **Settings → Privacy and storage → Offline copy** shows the current state. The service worker keeps a fixed set of public app files. The profile, drafts, key material, third-party writer pages and relay responses stay outside that cache. **Save it again** retries an incomplete public download. The browser decides when to offer [installation](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/How_to/Trigger_install_prompt). A browser may clear the app or its data, so keep backups.
 
 ### Update one tab
 

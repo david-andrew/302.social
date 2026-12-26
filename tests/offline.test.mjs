@@ -20,9 +20,11 @@ test('the live site uses the isolated demo while offline and independent sites k
 async function prepare(p) {
   await p.wait('Boolean(navigator.serviceWorker.controller)')
   await p.button('Account and settings')
-  await p.button('Use offline')
-  await p.has('Ready offline.', 'dialog .notice')
+  await p.button('Offline copy')
+  await state(p, 'ready')
 }
+const state = (p, value) =>
+  p.wait('document.querySelector("dialog .offlineState")?.dataset.state===' + JSON.stringify(value))
 async function disconnect(p) {
   await p.send('Network.enable')
   await p.send('Network.emulateNetworkConditions', {
@@ -61,17 +63,17 @@ test('offline readiness notices a missing file and restores the public bundle wi
   }
   assert.ok(!keys.some((k) => k.includes('/v1/') || k.includes('.302backup')))
   await a.button('Check again')
-  await a.has('Offline files are missing', 'dialog')
-  await a.button('Save offline files again')
-  await a.has('Ready offline.', 'dialog .notice')
+  await state(a, 'missing')
+  await a.click('dialog .offlineState .i-Download')
+  await state(a, 'ready')
   // Removing all saved app files is different from clearing site data.
   await a.js(`caches.keys().then(names=>Promise.all(names
     .filter(name=>name.startsWith('302-shell-') || name.startsWith('302-open-windows@'))
     .map(name=>caches.delete(name))))`)
   await a.button('Check again')
-  await a.has('Offline files are missing', 'dialog')
-  await a.button('Save offline files again')
-  await a.has('Ready offline.', 'dialog .notice')
+  await state(a, 'missing')
+  await a.click('dialog .offlineState .i-Download')
+  await state(a, 'ready')
   assert.ok(await a.js('caches.has("302-unrelated")'))
   await a.closeModal()
   await disconnect(a)
@@ -79,14 +81,10 @@ test('offline readiness notices a missing file and restores the public bundle wi
   await a.has('take turns scanning', 'dialog .meetingStatus')
   assert.match(await a.code(), /^llap:meet:1:/)
   await a.closeModal()
-  await a.button('Account and settings')
-  await a.button('Use offline')
-  await a.has('Ready offline.', 'dialog .notice')
-  await a.button('Link up')
-  await a.code()
+  await prepare(a)
   await a.closeModal()
   await a.go('/guide.html#offline')
-  await a.has('Get ready to go offline')
+  await a.wait('document.querySelector("#offline").checkVisibility()')
   await a.go('/source.html')
   const missing = await a.js(`(async () => {
     const links = new Set([...document.querySelectorAll('main a[href]')]
@@ -101,6 +99,110 @@ test('offline readiness notices a missing file and restores the public bundle wi
   assert.deepEqual(missing, [])
   await a.click('a[href="vendor/jsQR-license.txt"]')
   await a.has('Apache License')
+  await a.clean()
+})
+
+const line = '.offlineNotice:not([hidden])'
+test('a first visit that only reaches the landing page leaves the app usable without a connection', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site)
+  await a.wait('Boolean(navigator.serviceWorker.controller)')
+  await a.send('Network.enable')
+  await a.send('Network.emulateNetworkConditions', {
+    offline: true,
+    latency: 0,
+    downloadThroughput: 0,
+    uploadThroughput: 0,
+  })
+  // Shared links often carry tracking parameters.
+  await a.go('/?utm_source=chat')
+  await a.enroll('Rowan')
+  await a.ready()
+  // A forced reload has no controller even though everything is saved.
+  await a.send('Network.emulateNetworkConditions', {
+    offline: false,
+    latency: 0,
+    downloadThroughput: -1,
+    uploadThroughput: -1,
+  })
+  await a.send('Page.reload', { ignoreCache: true })
+  await a.wait('!!document.querySelector("[name=password]")')
+  await a.fill('password', phrase)
+  await a.button('Unlock')
+  await a.ready()
+  assert.equal(await a.js('!!navigator.serviceWorker.controller'), false)
+  await a.button('Account and settings')
+  await a.button('Offline copy')
+  await state(a, 'ready')
+  assert.equal(await a.js(`!!document.querySelector(${JSON.stringify(line)})`), false)
+  await a.clean()
+})
+
+test('a first download that fails part-way is mentioned once on Home and can be retried there', async (t) => {
+  let broken = true
+  const site = await fixture(t, (req, res) => {
+    if (broken && req.url === '/art/icon512.png') return res.writeHead(503).end()
+    return serve(req, res)
+  })
+  const a = await tab(site, { width: 375, height: 800 })
+  await a.enroll('Marlow')
+  await a.wait(`!!document.querySelector(${JSON.stringify(line)})`)
+  assert.equal(await a.js('!!navigator.serviceWorker.controller'), false)
+  assert.equal(await a.js('!!document.querySelector("dialog[open]")'), false)
+  await a.snap('offline-not-ready')
+  await a.click('.offlineNotice .i-Download')
+  await a.wait('!!document.querySelector(".toast.problem")')
+  await a.js('document.querySelector(".toast").click()')
+  assert.ok(await a.js(`!!document.querySelector(${JSON.stringify(line)})`))
+  await a.button('Account and settings')
+  await a.button('Offline copy')
+  await state(a, 'missing')
+  await a.closeModal()
+  broken = false
+  await a.click('.offlineNotice .i-Download')
+  await a.wait('Boolean(navigator.serviceWorker.controller)')
+  await a.wait(`!document.querySelector(${JSON.stringify(line)})`)
+  await prepare(a)
+  await a.closeModal()
+  await disconnect(a)
+  // Never warn about something that can't be fixed while disconnected.
+  await a.js('Object.defineProperty(navigator,"onLine",{value:false})&&true')
+  await a.js('caches.keys().then(names=>caches.delete(names.find(n=>n.startsWith("302-shell-"))))')
+  await a.button('Account and settings')
+  await a.button('Offline copy')
+  await state(a, 'missing')
+  await a.closeModal()
+  assert.equal(await a.js(`!!document.querySelector(${JSON.stringify(line)})`), false)
+})
+
+test('a returning connection finishes the copy by itself', async (t) => {
+  let broken = true
+  const site = await fixture(t, (req, res) => {
+    if (broken && req.url === '/art/icon512.png') return res.writeHead(503).end()
+    return serve(req, res)
+  })
+  const a = await tab(site)
+  await a.enroll('Perry')
+  await a.wait(`!!document.querySelector(${JSON.stringify(line)})`)
+  broken = false
+  await a.js('dispatchEvent(new Event("online"))')
+  await a.wait('Boolean(navigator.serviceWorker.controller)')
+  await a.wait(`!document.querySelector(${JSON.stringify(line)})`)
+})
+
+test('a browser that blocks the saved copy says so once and still works', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site, { startPath: '/guide.html' })
+  await a.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `ServiceWorkerContainer.prototype.register = async () => {
+      throw new DOMException('Storage is blocked', 'SecurityError')
+    }`,
+  })
+  await a.go('/')
+  await a.enroll('Tatum')
+  await a.wait(`!!document.querySelector(${JSON.stringify(line)})`)
+  await a.click('.offlineNotice button:not([hidden])')
+  await state(a, 'unavailable')
   await a.clean()
 })
 

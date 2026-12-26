@@ -131,7 +131,7 @@ import {
 } from './devices.js'
 import { audience, deviceWords, lostDevice, replacement } from './audience.js'
 import { readInvitation } from '../protocol/encounter.js'
-import { offline, prepareOffline } from './offline.js'
+import { offline, offlineNotice, prepareOffline } from './offline.js'
 
 const nav = [
   ['Home', 'House'],
@@ -686,6 +686,8 @@ class App {
     if (s.restricted) notices.push(serviceNotice(this))
     const capacity = capacityNotice(this)
     if (capacity) notices.push(capacity)
+    if (this.page === 'Home' && !s.demo)
+      notices.push(offlineNotice(this.pageLifetime.signal, () => this.show('offline')))
     if (s.restoring)
       notices.push(
         btn(

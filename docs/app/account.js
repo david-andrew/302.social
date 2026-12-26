@@ -549,8 +549,8 @@ export function settings(a, m, signal) {
           real && btn('Storage and backups', () => a.show('storage'), '', 'HardDrive'),
         ],
         [
-          'install download cache app',
-          real && btn('Use offline', () => a.show('offline'), '', 'WifiOff'),
+          'install download cache app use without internet connection saved',
+          real && btn('Offline copy', () => a.show('offline'), '', 'WifiOff'),
         ],
         [
           'review safety bots',

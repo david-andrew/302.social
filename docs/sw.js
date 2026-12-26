@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. Only a complete bundle can take over.
-const version = '302-shell-109'
+const version = '302-shell-110'
 const scope = self.registration.scope
 const cacheName = version + '@' + scope
 const paths = [
@@ -44,7 +44,7 @@ const paths = [
   ...'agreements alerts approval audience author bonds call changes channel codec content content-channel connection consensus delivery device-inbox device-return devices encounter envelope events extensions fields history links live locks mail media membership nearby network network-file pairing qr-parts reach receipts relay-access relay-view rendezvous review routes sharing statement tools transfer translations words'
     .split(' ')
     .map((name) => 'protocol/' + name + '.js'),
-  ...'access-methods account activity alerts attachments audience authors bond-invites calls call-view capture carrier chat-find compare consensus conversations demo device-names device-state device-sync device-unlock devices diagnostic-channel diagnostics discovery dom drafts edition encounter explore feed guide-search guide-unlock guides inbox inbox-service inbox-transport inbox-view link live live-view local lock-help main nearby offline operator passphrase pending people pet-album pet-photos photo-transfer polls portraits presets public-photos profile-items profile-photo qr qr-series reach recovery relay-settings remote-lock reviews scan service-invite service-status session session-lock storage store talk tools translations troubleshoot unlock-settings unlock-support vault verification views visibility privacy web-links writing'
+  ...'access-methods account activity alerts attachments audience authors bond-invites calls call-view capture carrier chat-find compare consensus conversations demo device-names device-state device-sync device-unlock devices diagnostic-channel diagnostics discovery dom drafts edition encounter explore feed guide-search guide-unlock guides inbox inbox-service inbox-transport inbox-view link live live-view local lock-help main nearby offline operator passphrase pending people pet-album pet-photos photo-transfer polls portrait-crop portraits presets public-photos profile-items profile-photo qr qr-series reach recovery relay-settings remote-lock reviews scan service-invite service-status session session-lock storage store talk tools translations troubleshoot unlock-settings unlock-support vault verification views visibility privacy web-links writing'
     .split(' ')
     .map((name) => 'app/' + name + '.js'),
   'vendor/qrcodegen.js',

@@ -68,6 +68,7 @@ async function choose(p, hue, { type = 'image/jpeg', raw, noise = false } = {}) 
   )
 }
 const preview = '.portraitPreview img'
+const waitForCrop = (p) => p.wait('!!document.querySelector("dialog .cropFrame canvas")')
 const src = (p, selector) => p.js(`document.querySelector(${JSON.stringify(selector)})?.src`)
 const hasImage = (p, selector) =>
   p.wait(`document.querySelector(${JSON.stringify(selector)})?.naturalWidth > 0`)
@@ -98,16 +99,20 @@ test('choose, replace and remove a photo that a friend sees beside the name', as
   await a.js('document.querySelector(".toast").click()')
   assert.equal(await src(a, preview), undefined)
   await choose(a, 190)
-  await hasImage(a, preview)
+  await waitForCrop(a)
+  await a.snap('photo-chosen')
+  await a.click(saveButton)
+  await a.wait('document.querySelector("dialog [name=bio]")?.value==="Paints the harbor"')
+  await hasImage(a, 'dialog .face img')
   const chosen = await a.js(
     '(' +
       async function () {
-        const image = document.querySelector('.portraitPreview img')
+        const image = document.querySelector('dialog .face img')
         const canvas = document.createElement('canvas')
         canvas.width = canvas.height = image.naturalWidth
         const ctx = canvas.getContext('2d')
         ctx.drawImage(image, 0, 0)
-        const edge = ctx.getImageData(2, 20, 1, 1).data
+        const edge = ctx.getImageData(10, 128, 1, 1).data
         const text = atob(image.src.split(',')[1])
         return {
           width: image.naturalWidth,
@@ -124,10 +129,6 @@ test('choose, replace and remove a photo that a friend sees beside the name', as
   assert.ok(chosen.edge > 100, 'the black ends were cropped away')
   assert.equal(chosen.exif, false)
   assert.ok(chosen.src.length <= usualPhotoLength)
-  await a.snap('photo-chosen')
-  await a.click(saveButton)
-  await a.wait('document.querySelector("dialog [name=bio]")?.value==="Paints the harbor"')
-  await hasImage(a, 'dialog .face img')
   await a.snap('profile-editor')
   await a.click(saveButton)
   await a.has('Profile updated.')
@@ -168,9 +169,7 @@ test('choose, replace and remove a photo that a friend sees beside the name', as
 
   await editor(a)
   await choose(a, 330)
-  await a.wait(
-    `document.querySelector(${JSON.stringify(preview)}).src!==${JSON.stringify(chosen.src)}`,
-  )
+  await waitForCrop(a)
   await a.click(saveButton)
   await a.wait('!document.querySelector("dialog .portraitPreview")')
   await a.closeModal()
@@ -200,15 +199,23 @@ test('a detailed picture still fits, and its audience can be limited', async (t)
   await a.enroll('Noor')
   await editor(a)
   await choose(a, 90, { type: 'image/png', noise: true })
-  await hasImage(a, preview)
-  const text = await src(a, preview)
-  assert.ok(text.length <= usualPhotoLength && usualPhotoLength < (maxPhotoBytes * 4) / 3)
+  await waitForCrop(a)
   await a.js(`(()=>{const s=document.querySelector('dialog [name=audience]')
     s.value='self';s.dispatchEvent(new Event('change'))})()`)
   await a.click(saveButton)
   await a.wait('!document.querySelector("dialog .portraitPreview")')
   await a.closeModal()
   await hasImage(a, '.account .face img')
+  const text = await src(a, '.account .face img')
+  assert.ok(text.length <= usualPhotoLength && usualPhotoLength < (maxPhotoBytes * 4) / 3)
+  await editor(a)
+  await a.button('Adjust crop')
+  await waitForCrop(a)
+  assert.equal(await a.js('document.querySelector("dialog [name=audience]").value'), 'self')
+  await zoomTo(a, 140)
+  await a.button('Save photo')
+  await a.wait('!document.querySelector("dialog .portraitPreview")')
+  await a.closeModal()
   await a.button('Account and settings')
   await a.button('Privacy')
   await a.has('Profile photo', 'dialog .privacyItems')
@@ -225,7 +232,7 @@ test('a linked device can set the photo, and a backup brings it back', async (t)
   await b.button('Profile')
   await b.click('main .i-Image')
   await choose(b, 140)
-  await hasImage(b, preview)
+  await waitForCrop(b)
   await b.click(saveButton)
   await hasImage(b, '.account .face img')
   const photo = await src(b, '.account .face img')
@@ -254,7 +261,7 @@ test(
     await p.enroll('Bly')
     await editor(p)
     await choose(p, 60)
-    await hasImage(p, preview)
+    await waitForCrop(p)
     await p.click(saveButton)
     await p.wait('!document.querySelector("dialog .portraitPreview")')
     await p.closeModal()
@@ -270,9 +277,7 @@ test(
     assert.deepEqual(shared(), [first])
     await editor(p)
     await choose(p, 280)
-    await p.wait(
-      `document.querySelector(${JSON.stringify(preview)}).src!==${JSON.stringify(first)}`,
-    )
+    await waitForCrop(p)
     await p.click(saveButton)
     await p.wait('!document.querySelector("dialog .portraitPreview")')
     await p.closeModal()
@@ -291,16 +296,134 @@ test('a signup photo can be reviewed and removed without losing the form', async
   await p.fill('password', phrase)
   await p.js('document.querySelector("dialog input[type=file]").closest("details").open=true')
   await choose(p, 130)
-  await hasImage(p, preview)
+  await waitForCrop(p)
   await p.button('Remove photo')
-  assert.equal(await src(p, preview), undefined)
+  assert.equal(await p.js('!!document.querySelector(".cropFrame")'), false)
   await choose(p, 200)
-  await hasImage(p, preview)
-  const image = await src(p, preview)
+  await waitForCrop(p)
+  await zoomTo(p, 400)
+  await p.snap('signup-crop')
   await p.has('Public photo.', 'dialog')
   await p.click('[name=consent]')
   await p.button('Create profile')
   await p.button('Later in Settings')
   await hasImage(p, '.account .face img')
-  assert.equal(await src(p, '.account .face img'), image)
+  assert.equal(await p.js('document.querySelector(".account .face img").naturalWidth'), 225)
+  await p.clean()
+})
+
+async function zoomTo(p, value) {
+  await p.js(`(() => {
+    const slider = document.querySelector('.cropControls input')
+    slider.value=${value}
+    slider.dispatchEvent(new Event('input'))
+  })()`)
+}
+
+const position = async (p) =>
+  p.js(`(() => {
+    const r=document.querySelector('.cropFrame canvas').getBoundingClientRect()
+    return { x:r.left+r.width/2, y:r.top+r.height/2, diameter:r.width*0.8 }
+  })()`)
+const zoomValue = (p) => p.js('document.querySelector(".cropControls input").valueAsNumber')
+const pixels = (p) =>
+  p.js(`(() => {
+    const img = document.querySelector('.account .face img')
+    const c = document.createElement('canvas')
+    c.width=c.height=img.naturalWidth
+    const ctx=c.getContext('2d')
+    ctx.drawImage(img,0,0)
+    const sample = (x,y) => [...ctx.getImageData(x,y,1,1).data].slice(0,3)
+    return { corner:sample(3,3), center:sample(c.width/2,c.height/2), edge:sample(c.width-8,c.height/2) }
+  })()`)
+
+test('dragging to an edge, resetting and adjusting a saved circle on a narrow phone', async (t) => {
+  const site = await fixture(t)
+  const p = await tab(site, { width: 320, height: 640 })
+  await p.enroll('Juniper')
+  await editor(p)
+  await choose(p, 200)
+  await waitForCrop(p)
+  await p.snap('narrow-crop')
+  assert.ok(
+    await p.js(
+      `[...document.querySelectorAll('.cropControls, dialog')].every(el=>el.scrollWidth<=el.clientWidth+1)`,
+    ),
+  )
+  const { x, y, diameter } = await position(p)
+  const mouse = (type, x, y) =>
+    p.send('Input.dispatchMouseEvent', {
+      type,
+      x,
+      y,
+      button: 'left',
+      buttons: type === 'mouseReleased' ? 0 : 1,
+      clickCount: 1,
+    })
+  await zoomTo(p, 300)
+  await p.button('Reset')
+  assert.equal(await zoomValue(p), 100)
+  await zoomTo(p, 200)
+  // Drag the black strip at the left of the original all the way to the center.
+  await mouse('mousePressed', x, y)
+  await mouse('mouseMoved', x + diameter * 1.5, y)
+  await mouse('mouseReleased', x + diameter * 1.5, y)
+  await p.snap('narrow-crop-moved')
+  await p.button('Save photo')
+  await hasImage(p, '.account .face img')
+  await p.closeModal()
+  const saved = await src(p, '.account .face img')
+  const { corner, center, edge } = await pixels(p)
+  assert.ok(Math.max(...center) < 15, 'drag selected the black strip')
+  assert.ok(Math.max(...edge) > 100, 'picture stops moving at its boundary')
+  assert.ok(Math.min(...corner) > 245, 'corners outside the circle were discarded')
+  await editor(p)
+  await p.button('Adjust crop')
+  await waitForCrop(p)
+  await zoomTo(p, 250)
+  await p.closeModal()
+  assert.equal(await src(p, '.account .face img'), saved)
+  await editor(p)
+  await p.button('Adjust crop')
+  await waitForCrop(p)
+  await zoomTo(p, 300)
+  await p.js('document.querySelector(".cropFrame canvas").focus()')
+  for (let i = 0; i < 7; i++)
+    await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowLeft', modifiers: 8 })
+  await p.button('Save photo')
+  await p.wait(`document.querySelector('.account .face img')?.src!==${JSON.stringify(saved)}`)
+  await hasImage(p, '.account .face img')
+  assert.ok(Math.max(...(await pixels(p)).center) > 100, 'keyboard nudges changed the saved crop')
+  await p.clean()
+})
+
+test('pinch, lift and tap to center a detail without scrolling the dialog', async (t) => {
+  const site = await fixture(t)
+  const p = await tab(site, phone)
+  await p.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+  await p.enroll('Sunset')
+  await editor(p)
+  await choose(p, 20)
+  await waitForCrop(p)
+  const { x, y, diameter } = await position(p)
+  const touch = (type, ...touchPoints) => p.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const finger = (id, dx, dy = 0) => ({ x: x + dx * diameter, y: y + dy * diameter, id })
+  const before = await p.js('document.querySelector("dialog").scrollTop')
+  await touch('touchStart', finger(1, -0.1), finger(2, 0.1))
+  await touch('touchMove', finger(1, -0.2), finger(2, 0.2))
+  await touch('touchEnd')
+  const zoom = await zoomValue(p)
+  assert.ok(zoom > 190 && zoom < 210, String(zoom))
+  // At 2x the visible square covers 450 source pixels.
+  await touch('touchStart', finger(1, 140 / 450, -150 / 450))
+  await touch('touchEnd')
+  assert.equal(await p.js('document.querySelector("dialog").scrollTop'), before)
+  await p.snap('pinch-crop')
+  await p.size(phone.height, phone.width)
+  assert.equal(await zoomValue(p), zoom)
+  await p.button('Save photo')
+  await hasImage(p, '.account .face img')
+  const { center } = await pixels(p)
+  assert.ok(center[0] > center[2] + 80 && center[1] > center[2] + 80, 'center is the yellow sun')
+  await p.clean()
 })

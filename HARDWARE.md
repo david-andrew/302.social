@@ -30,6 +30,7 @@ Use **Link up** on both screens. Scan each other, read the eight words together 
 - [ ] **D6 · Lost device rehearsal.** With disposable profiles only, take a linked device offline. Remove it on the original, share that change with a test friend, then reconnect. Check that the friend rejects new activity from the removed device. An old local copy can remain readable.
 - [ ] **D7 · Recovery.** Save a test backup and verify it. Restore in a separate empty browser with the passphrase. Check the latest included post. Retire the old browser copy before writing anything on the restored one.
 - [ ] **D8 · A big photo across devices.** With both devices up to date, publish a detailed public photo on the phone while the laptop is closed. Wait for pickup readiness. Close the phone, open the laptop and compare the detail in the larger image. Check a new backup on a separate disposable browser. The picture should still open there with the network off. Do not publish from the restored copy.
+- [ ] **D9 · Frame a profile photo.** Pick a portrait taken on the phone with an object near one edge. Check orientation, pinch and drag it into the circle, rotate the phone and save. Compare the framing on the computer. Try **Change photo → Adjust crop**, then close without saving. The photo should stay as it was.
 
 ## A conversation worth coming back to
 

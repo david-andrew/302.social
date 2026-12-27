@@ -149,6 +149,14 @@ test('a three-person chat reaches both friends even when the first friend missed
   await send(reader, 'See you then')
   await c.has('See you then', '.bubbles')
   await a.has('See you then', '.bubbles')
+  await c.button('React to message')
+  await c.button('React with 🎉')
+  for (const p of [a, reader]) {
+    await p.has('🎉', '.reactionChip')
+    assert.equal(await p.js('document.querySelectorAll(".messageLine").length'), 2)
+    await p.click('.reactionChip')
+    await p.has('Cam', '.reactionNames')
+  }
   for (const p of [reader, a, c]) await p.clean()
 })
 
@@ -243,4 +251,48 @@ test('a friend can reach an unlocked linked phone and the laptop that was away d
   await other.click('.threadList button')
   await other.has('Your message arrived', '.bubbles')
   await other.clean()
+})
+
+test('emoji reactions travel with encrypted messages, keep drafts and can be changed or removed', async (t) => {
+  const { site, a, b } = await friends(t)
+  await chat(a)
+  await chat(b)
+  await send(b, 'Meet at noon?')
+  await a.has('Meet at noon?', '.bubbles')
+  await a.fill('text', 'Unsent reply')
+  await a.button('React to message')
+  await a.wait('document.querySelectorAll(".emojiPicker button").length===36')
+  assert.ok(
+    await a.js(
+      'document.querySelector(".emojiPicker").scrollWidth<=document.querySelector(".emojiPicker").clientWidth',
+    ),
+  )
+  await a.snap('reaction-picker')
+  await a.button('React with ❤️')
+  await a.has('❤️', '.reactionChip')
+  await b.has('❤️', '.reactionChip')
+  assert.equal(await a.js('document.querySelector("dialog [name=text]").value'), 'Unsent reply')
+  await a.click('.reactionChip')
+  await a.button('React with 🖖')
+  await b.has('🖖', '.reactionChip')
+  await b.button('React to message')
+  await b.button('React with 🖖')
+  await a.has('🖖 2', '.reactionChip')
+  await a.snap('reaction-message')
+  await a.close()
+  const reopened = await reopen(site, a)
+  await chat(reopened)
+  await reopened.has('🖖 2', '.reactionChip')
+  await reopened.click('.reactionChip')
+  await reopened.button('Remove my reaction')
+  await b.wait('document.querySelector(".reactionChip")?.textContent==="🖖"')
+  await b.click('.reactionChip')
+  await b.button('Remove 🖖')
+  await reopened.wait(
+    'document.querySelector(".reactAction")&&!document.querySelector(".reactionChip")',
+  )
+  for (const p of [reopened, b]) {
+    assert.equal(await p.js('document.querySelectorAll(".messageLine").length'), 1)
+    await p.clean()
+  }
 })

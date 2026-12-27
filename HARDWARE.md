@@ -41,6 +41,7 @@ Use **Link up** on both screens. Scan each other, read the eight words together 
 - [ ] **G5 · Poor signal.** Interrupt delivery of a test message, then reconnect. Record the words shown before delivery, after retry and at the recipient. Look for lost drafts, duplicate messages and misleading delivery claims.
 - [ ] **G6 · Away at different times.** Use the default settings on three current browser profiles. Check that all three can send without setup. Close one phone, send two messages and wait for **Ready for pickup** or a partial group confirmation. Close the sender. Reopen and unlock the other phone. Check both messages arrive once, then reply. Reopen the sender and check for **Delivered** and the reply. Repeat across Wi-Fi and mobile data. Note delays and whether a draft survived.
 - [ ] **G7 · Missing message on a linked phone.** With a second device already paired, link to a friend on the phone while the laptop is closed. Receive a message with 302 open and unlocked, reply, then check both devices. If using delivery checks, verify the code and counts separately on each browser, lock and unlock, then stop sharing on one and confirm that only the other continues.
+- [ ] **G8 · Emoji reactions.** React to a group message while one friend is offline. Have a second person choose the same emoji. When the friend returns, check the count and names on all three screens. Change one reaction and remove the other. Verify that any draft stays in place.
 
 ## Daily use and access
 

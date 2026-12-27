@@ -84,6 +84,7 @@ test('offline readiness notices a missing file and restores the public bundle wi
   await a.closeModal()
   await disconnect(a)
   await a.button('Account and settings')
+  await a.click('.settingsMore:has(.appUpdates) > summary')
   await a.has('Version ' + currentRelease, '.versionRow')
   await a.button('Check for updates')
   await a.has('Connect to check for updates', '.appUpdates')
@@ -143,6 +144,7 @@ test('a first visit that only reaches the landing page leaves the app usable wit
   await a.ready()
   assert.equal(await a.js('!!navigator.serviceWorker.controller'), false)
   await a.button('Account and settings')
+  await a.click('.settingsMore:has(.appUpdates) > summary')
   await a.has('Version ' + currentRelease, '.versionRow')
   await a.button('Check for updates')
   await a.has('using the latest version', '.appUpdates')
@@ -285,14 +287,14 @@ test('update just this tab from Settings while a second tab keeps its form and o
   const b = await tab(site, { context: a.context })
   await b.fill('password', 'work in progress')
   await a.button('Account and settings')
-  await a.has('Version 10001', '.versionRow')
-  assert.equal(await a.js('document.querySelectorAll(".settingsMore[open]").length'), 0)
+  const help = '.settingsMore:has(.appUpdates) > summary'
+  assert.equal(await a.js('document.querySelector(".versionRow").checkVisibility()'), false)
   await a.fill('findSetting', 'app version')
-  assert.equal(
-    await a.js('document.querySelector(".settingsMenu").innerText.includes("No matching")'),
-    false,
-  )
+  await a.has('Version 10001', 'dialog')
   await a.fill('findSetting', '')
+  assert.equal(await a.js('document.querySelectorAll(".settingsMore[open]").length'), 0)
+  await a.click(help)
+  await a.has('Version 10001', 'dialog')
   await a.snap('app-version')
   const before = release.checks
   await a.button('Check for updates')
@@ -314,7 +316,9 @@ test('update just this tab from Settings while a second tab keeps its form and o
   await a.button('Unlock')
   await a.ready()
   await a.button('Account and settings')
-  await a.has('Version 10002', '.versionRow')
+  await a.click(help)
+  await a.has('Version 10002', 'dialog')
+  await a.fill('findSetting', 'fingerprint')
   await a.has('Remember this device', 'dialog')
   assert.doesNotMatch(await a.js('document.querySelector("dialog").innerText'), /passkey/i)
   assert.equal(await b.js('document.querySelector("[name=password]").value'), 'work in progress')

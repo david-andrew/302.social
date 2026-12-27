@@ -2,7 +2,7 @@
 
 **Have two phones and ten minutes?** Try M1, then M2. One working hotspot would be especially useful. Pick up any other row whenever the right devices and people are available. See [why these scenarios matter](STORIES.md) and the [user guide](https://302.social/guide.html).
 
-Use separate disposable profiles for different people. Use a clean browser profile for each extra device. Open the current site on both while online first. Check **Settings → Privacy and storage → Offline copy** before disconnecting. Use made-up posts and a photo of an object. Updates contain public history. Only share them with the test participants.
+Use separate disposable profiles for different people. Use a clean browser profile for each extra device. Open the current site on both while online first. Check **Settings → Storage and backups → Offline copy** before disconnecting. Use made-up posts and a photo of an object. Updates contain public history. Only share them with the test participants.
 
 A checked box means someone finished the listed scenario on real hardware. It applies only to the configuration in the log. Leave failures and partial attempts unchecked and log where they stopped. Add another result when a new browser, device or release behaves differently. A simulated camera, an automated browser test or a plausible design doesn't check a box.
 
@@ -25,7 +25,7 @@ Use **Link up** on both screens. Scan each other, read the eight words together 
 - [ ] **D1 · Phone to computer.** Create a disposable profile on a phone. On a computer choose **I have a profile → Link this device**. Approve from the phone in **Settings → Devices**. Check both sets of words. Both devices show the same profile and different device entries. Test with a password manager.
 - [ ] **D2 · Computer to phone, offline.** Start on the computer. Use the two-device setup from M2, with the phone as hotspot. Scan the request and the return code. A photo and a post arrive with no file handoff. Confirm the second word check appears before installation.
 - [ ] **D3 · Different schedules.** With automatic sync enabled, close the laptop, post on the phone and wait for **Ready for your other device**. Close the phone browser and open the laptop. Confirm the post arrives. Repeat in reverse with a pet edit. Reopen both and check for receipts and duplicates.
-- [ ] **D4 · Screen lock.** In **Settings → Devices** try **Remember this device** and **Try it now**. Lock, cancel one prompt, then retry and unlock. Check the passphrase fallback. Record whether a fingerprint, PIN or password manager appeared. A clear unsupported message is useful to log separately.
+- [ ] **D4 · Screen lock.** In **Settings → Sign-in and lock** try **Remember this device** and **Try it now**. Lock, cancel one prompt, then retry and unlock. Check the passphrase fallback. Record whether a fingerprint, PIN or password manager appeared. A clear unsupported message is useful to log separately.
 - [ ] **D5 · Laptop stays signed in.** Choose a short idle timeout. Reopen before expiry, then close all tabs, wait past expiry and reopen. Expect an unlock prompt. Check that manual locking reaches an already open second tab.
 - [ ] **D6 · Lost device rehearsal.** With disposable profiles only, take a linked device offline. Remove it on the original, share that change with a test friend, then reconnect. Check that the friend rejects new activity from the removed device. An old local copy can remain readable.
 - [ ] **D7 · Recovery.** Save a test backup and verify it. Restore in a separate empty browser with the passphrase. Check the latest included post. Retire the old browser copy before writing anything on the restored one.
@@ -53,8 +53,18 @@ Use **Link up** on both screens. Scan each other, read the eight words together 
 - [ ] **U1 · Small screen.** Try signup, a photo, unlock, navigation and both word checks on a small phone with large system text. Show and hide the keyboard and browser bars. All buttons should be reachable, with no sideways scrolling or large gap below the menu.
 - [ ] **U2 · Screen reader.** With TalkBack or VoiceOver, follow scan progress, read words 1–8 in order, cancel, then send a message. Check that focus returns to the control that opened each dialog.
 - [ ] **U3 · Home screen.** Open once online, add the site to the home screen, then reopen offline. Record if the profile is shared with the browser. An empty profile must not prompt someone to overwrite their existing one.
-- [ ] **U4 · Real update.** Leave an unsent draft open across a site release. In another tab, open Settings and note the version. Tap Check for updates. Check that the running number stays put until you tap Reload this tab, then verify the new version in Settings. Check the first tab can finish its work and the profile and draft survive reopening.
+- [ ] **U4 · Real update.** Leave an unsent draft open across a site release. In another tab, open **Settings → Help and updates** and note the version. Tap Check for updates. Check that the running number stays put until you tap Reload this tab, then verify the new version in Help and updates. Check the first tab can finish its work and the profile and draft survive reopening.
 - [ ] **H1 · Volunteer host.** On a spare Linux laptop running a test group, close the lid and reopen it, then disconnect and restore its network. Record what guests see, whether the host resumes and whether pending updates arrive once. Leave the live service alone.
+
+## Can someone find it without help?
+
+Use a disposable profile. Give one prompt at a time without naming a menu or pointing. Ask what the person expects before they tap. Record the first place they look, any words they search for and where they hesitate. Stop before removing access or changing a real service.
+
+- [ ] **U5 · Handing over a phone.** “Someone wants to borrow your phone for a minute. Keep them out of 302.” They should find the immediate lock and know whether it affects another tab or their laptop.
+- [ ] **U6 · Fewer prompts.** “Use your fingerprint on your phone. On your own laptop, keep 302 open for two hours after you last use it.” They should find two different controls and understand which device each change affects.
+- [ ] **U7 · Lost phone.** “Your phone is missing. Show me on your laptop where you’d go for help.” They should find the lost device without locking the laptop or erasing its profile.
+- [ ] **U8 · Checking a release.** “Your friend has a feature you can’t find. Show me which version you have and check for a newer one.” They should recognize whether an update is running or still waiting for a reload.
+- [ ] **H2 · First-time host.** Ask a computer-literate volunteer, “You have a spare laptop and want to help run your group. Where would you start?” They should reach the hosting guide and distinguish running a server from joining one. No installation needed.
 
 ## Results
 

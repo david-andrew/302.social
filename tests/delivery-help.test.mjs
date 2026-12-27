@@ -109,6 +109,7 @@ test('a link can be declined, private mode stops sharing and expiry ends the nex
   await offer()
   await ready(p, key)
   await p.button('Account and settings')
+  await p.click('.settingsMore:has(.presets) > summary')
   await p.click('dialog .presets [data-choice=private]')
   await p.has('Share delivery checks', 'dialog .presetChanges')
   await p.click('dialog .stack > .primary')

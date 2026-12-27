@@ -36,7 +36,7 @@ const connections = ({ lock, ...rest }) => rest
 
 const open = async (p) => {
   await p.button('Account and settings')
-  await p.wait('!!document.querySelector("dialog .presets")')
+  await p.click('.settingsMore:has(.presets) > summary')
 }
 const current = (p) => p.js('document.querySelector("dialog .presets").dataset.preset')
 const becomes = (p, name) =>
@@ -89,10 +89,7 @@ test('a preset previews its changes, applies them together and reads as custom o
   await a.enroll('Wren')
   await open(a)
   assert.equal(await current(a), 'automatic')
-  assert.equal(
-    await a.js('!!document.querySelector("dialog h2 + .appUpdates + .presets")'),
-    true,
-  )
+  await a.has('How 302 runs on this device', 'dialog')
   const before = await saved(a)
   await shots(a, 'preset-automatic')
   await fits(a)
@@ -134,7 +131,7 @@ test('private stops contact from one device only and automatic starts syncing ag
   await pair(a, b)
   await open(b)
   assert.equal(await current(b), 'automatic')
-  await b.button('Devices')
+  await b.has('Sync my devices', 'dialog')
   await b.button('Sync my devices')
   await b.button('Turn off automatic sync here')
   await b.closeModal()

@@ -76,7 +76,8 @@ test(
     await b.has('No conversations yet', 'main')
     assert.equal(setupInfo.r.net.events.size, 2)
     await b.button('Account and settings')
-    await b.click('.settingsMore summary')
+    await b.click('.settingsMore:has(.presets) > summary')
+    await b.click('.settingsMore:has([name=chatMedia]) > summary')
     await b.has('Invitation-only · ' + base, 'dialog')
     await b.has('Invite someone', 'dialog')
     assert.equal(
@@ -263,7 +264,7 @@ test(
     await a.button('Post publicly')
     await a.has('After the last backup', 'main')
     await a.button('Account and settings')
-    await a.button('Lock this device')
+    await a.button('Lock 302 now')
     await a.has('Welcome back', '.gate')
     await a.close()
     const count = traffic.length
@@ -364,7 +365,7 @@ test(
     assert.ok(r.stats().historyBytes - before < 6000)
     await a.closeModal()
     await a.button('Account and settings')
-    await a.button('Storage and backups')
+    await a.button('Storage space')
     await a.has('Temporary files', 'dialog')
     await a.snap('service-file-usage')
     await a.closeModal()

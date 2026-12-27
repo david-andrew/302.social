@@ -136,7 +136,7 @@ test(
     assert.equal(await client.js('document.querySelector("output#result code").textContent'), id)
     await unlock()
     await profile.button('Account and settings')
-    await profile.button('Lock this device')
+    await profile.button('Lock 302 now')
     await client.wait('document.querySelector("#result").innerText.includes("No proof shared")')
     await profile.has('Welcome back')
     await profile.clean()

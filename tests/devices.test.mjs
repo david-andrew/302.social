@@ -158,7 +158,7 @@ test('a verified stale backup stays read-only until reviewed, then continues fro
   await check('missing newer changes')
   await transfer(original, friend)
   await original.button('Account and settings')
-  await original.button('Lock this device')
+  await original.button('Lock 302 now')
   await original.has('Welcome back')
   await copy.button('I have a profile')
   await openFile(copy, file)
@@ -216,7 +216,7 @@ test('storage distinguishes a download, an actual backup check and newer private
    })`)
   const settings = async () => {
     await a.button('Account and settings')
-    await a.button('Storage and backups')
+    await a.button('Storage space')
   }
   const inspect = async () => {
     await a.button('Check a backup file')
@@ -239,7 +239,7 @@ test('storage distinguishes a download, an actual backup check and newer private
   await a.has('Check remembered on this device', 'dialog')
   await a.closeModal()
   await a.button('Account and settings')
-  await a.button('Lock this device')
+  await a.button('Lock 302 now')
   await a.has('Welcome back')
   await a.fill('password', phrase)
   await a.button('Unlock')

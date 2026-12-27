@@ -43,7 +43,7 @@ test('local recording survives lock, expires and never saves profile or form con
   await p.has('Record on this device', '.diagnosticWindow')
   await p.button('Record on this device')
   await p.has('Recording here', '.debugBadge')
-  await p.button('Lock this device')
+  await p.button('Lock 302 now')
   await p.has('Welcome back', '.gate')
   await p.fill('password', 'not for the report')
   await p.button('Unlock')
@@ -107,7 +107,7 @@ test(
     await viewer.has('Save sign-in method · failed', '.debugReport')
     await phone.closeModal()
     await phone.button('Account and settings')
-    await phone.button('Lock this device')
+    await phone.button('Lock 302 now')
     await phone.has('Welcome back', '.gate')
     await viewer.wait(
       'document.querySelector(".debugReport").textContent.includes("Unlock screen")',

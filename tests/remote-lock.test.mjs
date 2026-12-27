@@ -278,7 +278,7 @@ test(
     await a.closeModal()
     await pair(a, b, url)
     await a.button('Account and settings')
-    await a.button('Lock this device')
+    await a.button('Lock 302 now')
     await a.has('Welcome back', '.gate')
     await a.js('window.fetch=async()=>{throw new TypeError("Test service unavailable")};true')
     await a.button('Unlock with My screen')

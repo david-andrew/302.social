@@ -118,7 +118,7 @@ test('staying signed in is opt-in, survives all tabs closing and ends on manual 
   const c = await tab(site, { context: a.context })
   await c.ready()
   await b.button('Account and settings')
-  await b.button('Lock this device')
+  await b.button('Lock 302 now')
   await locked(b)
   await locked(c)
   assert.equal(await inspect(b, '!!login || !!v.loginId'), false)
@@ -175,7 +175,7 @@ test('a failed sign-in save leaves the original policy intact and an interrupted
     }
     true
   }`)
-  await p.button('Lock this device')
+  await p.button('Lock 302 now')
   await locked(p)
   assert.equal(await inspect(p, '!!v.loginId || !!login'), false)
   assert.equal(await p.js('localStorage.getItem("302-lock-pending")'), null)
@@ -208,7 +208,7 @@ test('using one tab extends the other tab’s deadline and a stale timeout canno
   await b.js('channel.close();Date.now=()=>' + (start + 75000) + ';true')
   await b.send('Page.bringToFront')
   await b.button('Account and settings')
-  await b.has('Lock this device', 'dialog')
+  await b.has('Lock 302 now', 'dialog')
   await b.clean()
   await a.clean()
 })

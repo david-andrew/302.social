@@ -241,7 +241,7 @@ test('device names and sign-in methods travel inside a private update, never an 
   await a.closeModal()
   await deviceMenu(a)
   await a.button('Sign-in methods')
-  await a.has('Only when I close this tab', 'dialog')
+  await a.has('Unlock again in a new tab or after a reload', 'dialog')
   await a.closeModal()
   await b.button('Account and settings')
   await b.button('Automatic lock')

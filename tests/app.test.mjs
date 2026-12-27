@@ -187,24 +187,42 @@ test('a visitor sees setup, a returning person sees a lock, and samples touch no
   await a.button('Account settings')
   await a.has('Devices', 'dialog')
   await a.has('Chats and sharing', 'dialog')
-  await a.has('Privacy and storage', 'dialog')
+  await a.has('Storage and backups', 'dialog')
   assert.equal(await a.js('document.querySelectorAll(".settingsMore[open]").length'), 0)
   assert.doesNotMatch(
     await a.js('document.querySelector("dialog").innerText'),
     /protocol|public profile key|relay|Troubleshooting/,
   )
   await a.snap('settings-compact')
+  const menu = () => a.js('document.querySelector(".settingsMenu").innerText')
+  assert.doesNotMatch(
+    await menu(),
+    /Automatic lock|Private|Version|Change passphrase|Forget this profile/,
+  )
+  assert.match(await menu(), /Lock 302 now/)
+  assert.equal(await a.js('document.querySelectorAll(".settingsMenu .i-Lock").length'), 1)
+  await a.click('.settingsMore:has(.i-Clock) > summary')
+  await a.snap('settings-sign-in')
+  await a.has('Unlock again in a new tab or after a reload', 'dialog')
+  await a.has('Change passphrase', 'dialog')
   await a.fill('findSetting', 'fingerprint')
-  assert.equal(
-    await a.js('document.querySelector(".settingsMenu").innerText.trim()'),
-    'Remember this device',
+  assert.match(await menu(), /Remember this device/)
+  assert.doesNotMatch(await menu(), /Automatic lock|Change passphrase|Lock 302 now/)
+  await a.fill('findSetting', 'backup')
+  await a.has('Back up profile', 'dialog')
+  assert.doesNotMatch(await menu(), /Forget this profile/)
+  await a.fill('findSetting', 'lost phone')
+  await a.has('Devices', 'dialog')
+  assert.doesNotMatch(await menu(), /Lock 302 now/)
+  await a.fill('findSetting', 'host a group')
+  assert.ok(
+    await a.js(`document.querySelector('.settingsMenu a[href="host.html"]').checkVisibility()`),
   )
   await a.fill('findSetting', 'no such option')
   await a.has('No matching settings', 'dialog')
   await a.fill('findSetting', '')
-  assert.ok(
-    await a.js('document.querySelector("dialog .actions").innerText.includes("Lock this device")'),
-  )
+  await a.has('Automatic lock', 'dialog')
+  assert.equal(await a.js('document.querySelectorAll(".settingsMore[open]").length'), 1)
   await a.fill('findSetting', 'public key')
   await a.has('View public profile key', 'dialog')
   assert.ok(!(await a.js('document.querySelector("dialog .actions details").open')))

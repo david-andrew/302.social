@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Never insert a decrypted body in Network, a writer page or a public event.
 // This projection belongs to one unlocked session and one verified history.
+import { known } from './known.js'
 import { postPhoto, publicPhoto, reference } from './public-photos.js'
 import {
   shares,
@@ -23,6 +24,7 @@ import {
   sortedKeys,
 } from '../protocol/fields.js'
 import {
+  friendships,
   possibleMailControl,
   conversationTarget,
   seenTargets,
@@ -37,7 +39,7 @@ import { profileBook } from './pet-photos.js'
 import { currentPortraits, photoUrl, portraitImage, portraitRecords } from './portraits.js'
 
 export const publication = 'social.302.content.v1'
-export const audienceRule = (v) => v === 'public' || shareRule(v)
+export const audienceRule = (v) => v === 'public' || v === 'known' || shareRule(v)
 export const validDefault = (v) =>
   matches(
     v,
@@ -56,7 +58,7 @@ export function defaults(s, now = Date.now()) {
 }
 export function setDefault(s, rule, duration = 0) {
   return s.changePreferences((prefs) => {
-    if (rule !== 'public') previewShare(s.net, s.user, rule)
+    if (rule !== 'public') previewReaders(s, rule)
     if (![0, 3600000, 86400000, 604800000].includes(duration)) throw Error('Choose how long.')
     const option = duration
       ? {
@@ -157,6 +159,7 @@ const later = (a, b) => !b || a.time > b.time || (a.time === b.time && a.id > b.
 export function emptyVisibility() {
   return {
     records: new Map(),
+    friends: new Map(),
     mailControls: new Map(),
     reactions: new Map(),
     readers: new Map(),
@@ -192,15 +195,14 @@ async function indexMailControl(net, me, prefs, before, data, e) {
   if (choice === undefined) {
     try {
       const payload = await openMail(net, me, e, prefs.historyKeys.get(e.id))
-      choice = payload.mode === 'reaction' || payload.mode === 'seen' ? payload : null
+      choice = ['reaction', 'seen', 'friend'].includes(payload.mode) ? payload : null
     } catch {
       // The original device might share a missing history key later.
       return
     }
   }
   data.mailControls.set(e.id, choice)
-  if (choice?.mode === 'seen' || !choice || !conversationTarget(net, e.body.members, choice.target))
-    return
+  if (choice?.mode !== 'reaction' || !conversationTarget(net, e.body.members, choice.target)) return
   const entries = data.reactions.get(choice.target) ?? new Map()
   if (later(e, entries.get(e.author)))
     entries.set(e.author, { time: e.time, id: e.id, emoji: choice.emoji })
@@ -226,6 +228,7 @@ export async function readVisibility(net, me, prefs, before) {
       data.photoPosts.set(event.author, list)
     }
   }
+  data.friends = friendships(net, me.id, data.mailControls)
   // Resolve after indexing, including when a receipt arrived before its target.
   for (const [key, control] of data.mailControls) {
     if (control?.mode !== 'seen') continue
@@ -439,7 +442,18 @@ export function attachRestricted(s, card, post, member, signal) {
   })
 }
 
+// Resolve a private list locally. The wire only needs the reviewed names.
+export function previewReaders(s, rule) {
+  if (rule !== 'known') return previewShare(s.net, s.user, rule)
+  const ids = [...s.paths.keys()]
+    .filter((id) => id !== s.user && known(s, id) && s.net.canMessage(s.user, id))
+    .sort()
+  if (ids.length > 71) throw Error('This reaches too many people. Choose a smaller group.')
+  return Object.freeze({ ...previewShare(s.net, s.user, ids.length ? ids : 'self'), known: true })
+}
 export function reviewAudience(s, audience) {
+  if (audience?.known && previewReaders(s, 'known').members.join() !== audience.members.join())
+    throw Error('The people you know have changed. Review the names again.')
   if (audience !== 'public') checkShare(s.net, s.user, audience)
 }
 async function write(s, value, audience, previous) {

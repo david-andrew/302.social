@@ -13,7 +13,12 @@ function session(me, peer) {
     prefs: { transport: new Map() },
     paths: { distance: () => 1 },
     canTalk: () => true,
-    net: { people: new Map([[peer.id, peer]]), devices: new Map(), forks: new Map() },
+    net: {
+      edges: new Map([[me.id, new Set([peer.id])]]),
+      people: new Map([[peer.id, peer]]),
+      devices: new Map(),
+      forks: new Map(),
+    },
   }
 }
 
@@ -23,7 +28,7 @@ test('presence follows current paths, device visibility and the selected audienc
   const s = session(a, b)
   const status = new Presence(s, () => {})
   for (const [choice, max] of [
-    [undefined, 1],
+    ['direct', 1],
     ['off', 0],
     ['two', 2],
     ['three', 3],

@@ -216,7 +216,9 @@ export function person(a, id, action, detail) {
           null,
           strong(a.s.person(id)?.name || 'Unknown profile'),
           onlineNow(a, [id]),
-          fine(detail || a.v.distance(id)),
+          fine(
+            detail || (a.s.shared.friends.get(id)?.accepted ? 'Friend · ' : '') + a.v.distance(id),
+          ),
         ),
       ],
       () => a.show('profile', { id }),

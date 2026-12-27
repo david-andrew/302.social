@@ -302,7 +302,8 @@ export function liveSettings(a, m, signal) {
     'select',
     { name: 'calls' },
     h('option', { value: 'network' }, 'Anyone in my network'),
-    h('option', { value: 'direct' }, 'My direct links only'),
+    h('option', { value: 'known' }, 'People I know'),
+    h('option', { value: 'direct' }, 'In-person links only'),
     h('option', { value: 'off' }, 'No incoming calls'),
   )
   const ice = live.automatic

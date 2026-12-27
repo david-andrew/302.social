@@ -77,7 +77,7 @@ function onlineControl(s) {
   return stack(
     label('Who can see when I’m online?', select),
     fine(
-      'Applies to this device while 302 is open and unlocked. Other devices have their own settings.',
+      '“People I know” includes in-person links and accepted friends. This setting applies only to this device.',
     ),
   )
 }
@@ -559,7 +559,7 @@ export function settings(a, m, signal) {
           s.canJoinInvitation &&
             btn('I have a group invitation', () => a.show('openInvitation'), '', 'Link2'),
         ],
-        ['online status presence visible active open', active && onlineControl(s)],
+        ['online status presence visible active open friends people I know', active && onlineControl(s)],
         [
           'chat media photos pictures voice notes automatic show tap',
           active &&

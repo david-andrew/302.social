@@ -108,6 +108,7 @@ import {
   takeAuthorLink,
   publicAuthor,
 } from './authors.js'
+import { friendNotice, friend } from './friends.js'
 import { network, networkCard, profile, report, cut } from './people.js'
 import { reviews, reportPreview, connectionPreview } from './reviews.js'
 import { pathsReview } from './reach.js'
@@ -227,6 +228,7 @@ const modalViews = {
   invitePerson,
   inviteSomeone,
   profile,
+  friend,
   reviews,
   reportPreview,
   connectionPreview,
@@ -395,6 +397,7 @@ class App {
           'reactTo',
           'placeCall',
           'profile',
+          'friend',
           'privacy',
           'detailOptions',
           'bondDesk',
@@ -540,6 +543,7 @@ class App {
         'bondRecipients',
         'endBond',
         'sendDevice',
+        'friend',
         'newGroup',
         'transfer',
         'operator',
@@ -715,6 +719,10 @@ class App {
     const notices = []
     if (!s.frozen && ['Home', 'Profile', 'My network'].includes(this.page))
       notices.push(profileNotice(this))
+    if (['Home', 'Messages', 'My network'].includes(this.page)) {
+      const request = friendNotice(this)
+      if (request) notices.push(request)
+    }
     if (s.restricted) notices.push(serviceNotice(this))
     const capacity = capacityNotice(this)
     if (capacity) notices.push(capacity)

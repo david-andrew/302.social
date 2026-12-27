@@ -2,6 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { identity } from '../docs/protocol/events.js'
+import { acceptsCall } from '../docs/app/known.js'
+import { prepareMail } from '../docs/protocol/mail.js'
 import { grantDevice } from '../docs/protocol/devices.js'
 import { publishAuthor } from '../docs/protocol/author.js'
 import { previewShare } from '../docs/protocol/sharing.js'
@@ -15,6 +17,8 @@ import { view } from '../docs/app/views.js'
 import { validWriting } from '../docs/app/drafts.js'
 import {
   about,
+  previewReaders,
+  reviewAudience,
   publicProfileItems,
   saveProfile,
   publishContent,
@@ -418,4 +422,42 @@ test('either signer can temporarily hide a role and neither can release the othe
       assert.equal(await visible(c), true)
       await assert.rejects(changeItems(s, selected, snapshot(s, 'self')), /shared/)
     }
+})
+
+test('People I know updates on mutual agreement, freezes old readers and checks stale previews', async () => {
+  const { s, a, b, c, as } = await setup()
+  const pair = [a.id, c.id]
+  const readers = () => previewReaders(s, 'known')
+  await setDefault(s, 'known')
+  assert.equal(defaults(s).rule, 'known')
+  const before = readers()
+  assert.deepEqual(before.members, [a.id, b.id].sort())
+  await publishContent(s, note('Before'), before)
+  const ask = await s.mail(pair, { mode: 'friend', action: 'ask', epoch: [] })
+  assert.deepEqual(readers().members, before.members)
+  s.prefs.transport.set('calls', 'known')
+  assert.equal(acceptsCall(s, c.id), false)
+  await s.send(
+    await prepareMail(s.net, c, pair, { mode: 'friend', action: 'accept', target: ask.id }),
+    c,
+  )
+  assert.equal(acceptsCall(s, c.id), true)
+  s.prefs.transport.set('calls', 'direct')
+  assert.equal(acceptsCall(s, c.id), false)
+  assert.equal(acceptsCall(s, b.id), true)
+  assert.throws(() => reviewAudience(s, before))
+  const together = readers()
+  assert.deepEqual(together.members, [a.id, b.id, c.id].sort())
+  await publishContent(s, note('Together'), together)
+  await s.mail(pair, { mode: 'friend', action: 'end', targets: [ask.id] })
+  assert.throws(() => reviewAudience(s, together))
+  assert.deepEqual(readers().members, before.members)
+  await publishContent(s, note('After'), readers())
+  assert.deepEqual(
+    view(await as(c))
+      .feed('Network')
+      .map((e) => e.body.text),
+    ['Together'],
+  )
+  assert.equal(view(await as(b)).feed('Network').length, 3)
 })

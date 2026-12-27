@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A short-lived hint, never an authorization decision or a history entry.
+import { known } from './known.js'
 import { signed, validate } from '../protocol/statement.js'
 import { endpoint } from '../protocol/live.js'
 import { encode, decode } from '../protocol/fields.js'
@@ -9,13 +10,14 @@ export const presenceLabel = '302-online/1'
 
 export const audiences = new Map([
   ['off', 'Nobody'],
-  ['direct', 'Direct connections'],
+  ['known', 'People I know'],
+  ['direct', 'In-person links only'],
   ['two', 'Up to 2 steps away'],
   ['three', 'Up to 3 steps away'],
   ['network', 'Anyone in my network'],
 ])
 export function audience(s) {
-  const value = s.prefs.transport.get('presence') ?? 'direct'
+  const value = s.prefs.transport.get('presence') ?? 'known'
   return audiences.has(value) ? value : 'off'
 }
 
@@ -45,6 +47,7 @@ export class Presence {
     if (document.hidden) return false
     const peer = this.contact(slot)
     if (!peer) return false
+    if (audience(this.s) === 'known') return known(this.s, peer.owner)
     const limit = { off: 0, direct: 1, two: 2, three: 3, network: Infinity }[audience(this.s)]
     const distance = this.s.paths.distance(peer.owner)
     return distance > 0 && distance <= limit

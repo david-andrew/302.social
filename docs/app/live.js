@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { acceptsCall } from './known.js'
 import { presenceLabel } from './presence.js'
 import { automaticCalls } from './inbox-service.js'
 import { mailEnabled } from './message-inbox.js'
@@ -283,10 +284,7 @@ export class Live {
   canCall(peer) {
     if (peer.owner === this.s.user || !permitted(this.s.net, this.s.me, peer.slot)) return false
     if (this.calling(peer.owner)) return true
-    const scope = this.s.prefs.transport.get('calls')
-    return (
-      this.listening && (scope !== 'direct' || this.s.net.edges.get(this.s.user)?.has(peer.owner))
-    )
+    return this.listening && acceptsCall(this.s, peer.owner)
   }
   get enabled() {
     const { s } = this

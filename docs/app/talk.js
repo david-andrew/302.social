@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { known } from './known.js'
+import { friendButton } from './friends.js'
 import { pickupNotice, previewStatus, copyStatus } from './message-delivery.js'
 import { mailEnabled, sendReadReceipts } from './message-inbox.js'
 import { deviceName } from './device-names.js'
@@ -69,6 +71,7 @@ function peopleFor(s) {
     .filter((id) => s.canTalk(id))
     .sort(
       (left, right) =>
+        Number(known(s, right)) - Number(known(s, left)) ||
         paths.distance(left) - paths.distance(right) ||
         s.person(left).name.localeCompare(s.person(right).name),
     )
@@ -1238,7 +1241,12 @@ export function chat(a, m, signal) {
       ),
     handoff && btn('Direct connections', () => a.show('live'), 'text', 'Radio'),
   )
-  const info = div('chatInfo', !access.changed && access.info, access.privacy)
+  const info = div(
+    'chatInfo',
+    !group && friendButton(a, others[0]),
+    !access.changed && access.info,
+    access.privacy,
+  )
   const controls = chatControls(
     a,
     m,

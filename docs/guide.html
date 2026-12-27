@@ -58,6 +58,7 @@
           <a href="#group" data-find="create messaging add people">Start a group chat</a>
           <a href="#join" data-find="invitation accept join friend paste code">Use a group invitation</a>
           <a href="#codes" data-find="nearby hotspot wifi wi-fi offline no internet connection signal airplane mode qr scan broken code file manual text">Link without a camera or a connection</a>
+          <a href="#friends" data-find="friend request accept decline remove cancel people know each other network">Add a friend without meeting</a>
           <a href="#paths" data-find="network path block remove links">See who connects you</a>
           <a href="#privacy" data-find="privacy private public hide change audience posts photos profile detail bio pet only me steps network choose people temporary settings">Choose who can see your posts and profile</a>
           <a href="#profile-photo" data-find="profile picture avatar image face change remove crop zoom">Add a profile photo</a>
@@ -234,6 +235,12 @@
       <p>For example, suppose you’ve linked with Maya. If Maya links with Leila, Leila is two links away from you. You and Leila can talk. You can still choose to meet for a direct link later.</p>
       <p class="notice">A link records what two people said. Someone can lie, share a device or sign under pressure. Nobody here can certify that every account belongs to a different human.</p>
     </section>
+    <section class="prose" id="friends">
+      <h2>Add a friend without meeting</h2>
+      <p>Already know someone in your network? Open their profile, choose <b>Add friend</b> and send a request. They can review it on Home, in Messages or in My network. Tap their name to check the profile before accepting. If you’re unsure, ask them through a channel you already trust.</p>
+      <p>Once you both agree, you’re in each other’s <b>People I know</b> audience. People you linked with in person already count. Choose <b>Only people I know</b> in My network to filter the list. A friend request never counts as an in-person meeting. It doesn’t connect anyone else or give your friend a role in locking your devices. You still need a path through the network to stay in touch here.</p>
+      <p>Requests travel like encrypted messages. Others with a copy of the history can see who exchanged messages and when. On the profile, choose <b>Request sent → Cancel request</b> or <b>Friends → Remove friend</b>. Removing a friend keeps existing copies and any in-person link. Use <b>Block</b> to stop messages.</p>
+    </section>
     <section class="prose" id="paths">
       <h2>How would one link change things?</h2>
       <p>Open <b>My network → Explore your paths</b>. Choose a distance to see the people there. A triangle means you and two of your direct contacts have all linked to one another. Milestones and suggestions are private. Only confirm people you’ve actually met.</p>
@@ -245,7 +252,8 @@
       <h2>Choose who can see your posts and profile</h2>
       <p>Look for <b>Who can see this?</b> before you share. Start with <b>Only me</b> for a note to yourself, or <b>Choose people</b> to pick names. Tap the reader count to check the list.</p>
       <ul>
-        <li><b>Direct connections</b> are the people you linked with yourself.</li>
+        <li><b>People I know</b> includes your in-person links and people who have exchanged and accepted a <a href="#friends">friend request</a>.</li>
+        <li><b>In-person links only</b> includes just the people you linked with yourself.</li>
         <li><b>Within 2 steps</b> includes your direct connections and theirs. <b>Within 3 steps</b> goes one link further.</li>
         <li><b>My network</b> includes everyone you can reach who can also reach you.</li>
         <li><b>Public</b> lets anyone with a copy read it, including people outside your network. It starts as the default.</li>
@@ -366,7 +374,7 @@
         <li><b>Saved here</b> or <b>Pickup expired</b>? On the device that wrote it, open the conversation, tap that status under the latest message and choose <b>Send saved messages</b>. The update includes earlier messages. During the beta, updating from a version without automatic delivery also retries recent chat messages. Drafts stay unsent.</li>
       </ul>
       <p><b>Online</b> means someone recently had 302 open, visible and unlocked. The dot fades after about 35 seconds without an update. An absent dot doesn’t tell you whether they’re away. You can still write to them.</p>
-      <p>Under <b>Settings → Chats and sharing → Who can see when I’m online?</b> choose nobody, direct connections (the default), people within two or three steps, or your whole network. Set this separately on each device. You can see what others share even if you choose nobody. Status travels with message checks or an open direct connection.</p>
+      <p>Under <b>Settings → Chats and sharing → Who can see when I’m online?</b> choose <b>People I know</b> (the default), in-person links only, people within two or three steps, your whole network or nobody. Set this separately on each device. You can see what others share even if you choose nobody. Status travels with message checks or an open direct connection.</p>
       <p>Read receipts are on by default with automatic delivery or a shared service. Only people in the chat can read them. To turn them off on this device, open <b>Settings → Chats and sharing → Message delivery</b>. On a shared service, the switch is directly under <b>Chats and sharing</b>. You can still see <b>Delivered</b> when someone reads privately.</p>
       <p>Each send, including a read receipt, shares a network update with the recipients. This includes public posts, links, reports, blocks and message metadata through that send. The service sees internet addresses, timing and sizes. Turning off message delivery stops future checks and retries here. Copies already sent can still arrive.</p>
       <p>When delivery is off, use <a href="#live">direct connections</a> on both screens or choose <b>Save to chat</b> and <a href="#delivery">Send via another app</a>.</p>
@@ -439,7 +447,7 @@
       <p>Open a conversation and tap <b>Voice</b> or <b>Video</b>. Everyone needs 302 open and unlocked. Your browser may ask to use your microphone or camera. If someone is away, leave a message for later.</p>
       <p>When you start a call, your microphone and any requested camera turn on locally while you wait. Only people who answer receive audio or video. If your browser declines access, tap <b>Ask again</b> or <b>Use voice instead</b>. If you see no prompt, check the site’s camera and microphone permissions and your browser’s permissions in device settings.</p>
       <p>On 302.social, automatic message delivery lets you receive calls without sharing posts or network history. The connection service helps your devices find each other. It and other participants can see your IP address. By default Google helps devices on different networks connect and sees your address too. If a direct route fails, the call service can forward encrypted audio and video. It can see how much data passes through and when. Some networks still block calls. On a separately hosted network or with automatic delivery off, turn on <a href="#live">direct connections</a> to receive calls.</p>
-      <p>When someone calls you, choose <b>View call</b> to see who’s invited. You can answer a video call by voice alone or decline it. No microphone or camera is needed to see who’s calling. In <b>Settings → Chats and sharing → Direct connections</b>, choose whether anyone in your network, only your direct links or nobody can call this device.</p>
+      <p>When someone calls you, choose <b>View call</b> to see who’s invited. You can answer a video call by voice alone or decline it. No microphone or camera is needed to see who’s calling. In <b>Settings → Chats and sharing → Direct connections</b>, choose who can call this device. Choose anyone in your network, <b>People I know</b>, in-person links only or nobody.</p>
       <p>Use <b>Mute</b> to silence your microphone or <b>Camera off</b> to stop your video. <b>Message during call</b> opens the conversation. The call continues if you close its panel. A bar shows whether your microphone and camera are on. Choose <b>End call</b> to stop sharing. If the person who started a group call leaves, the call ends for everyone.</p>
       <p>Only participating devices can play the encrypted audio and video. Each participant can record what they hear or see. Group calls use one connection per pair, so a large group may work better with cameras off. If a connection fails, you may lose audio or video from one person. End the call and try again or send an update by hand.</p>
     </section>

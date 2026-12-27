@@ -20,6 +20,7 @@ test('a volunteer can pick a path, start, back up and read about a move with scr
     return serve(req, res)
   })
   const p = await site.page({ scripts: false, path: '/guide.html#group', width: 320 })
+  await p.click('#group details > summary')
   await p.click('#group a[href="host.html"]')
   await p.wait('!!document.querySelector("#choose") && document.readyState==="complete"')
   assert.equal(await p.js('document.querySelector("#builder").hidden'), true)

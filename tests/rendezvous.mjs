@@ -114,7 +114,7 @@ export async function redirectLocal(p) {
 }
 export async function turnOn(p, devices = false) {
   await p.button('Account and settings')
-  await p.button('Direct connections')
+  await p.button('Calls and direct connections')
   if (devices) {
     await p.click('dialog .directOptions summary')
     await p.click('[name=devices]')
@@ -126,14 +126,14 @@ export async function turnOn(p, devices = false) {
 }
 export async function turnOff(p) {
   await p.button('Account and settings')
-  await p.button('Direct connections')
+  await p.button('Calls and direct connections')
   await p.button('Turn off direct connections')
   await p.has('Turn on direct connections', 'dialog')
   await p.closeModal()
 }
 export async function connected(p, label = 'connected') {
   await p.button('Account and settings')
-  await p.button('Direct connections')
+  await p.button('Calls and direct connections')
   await p.wait(
     'document.querySelector("dialog .liveSummary")?.textContent.includes(' +
       JSON.stringify(label) +

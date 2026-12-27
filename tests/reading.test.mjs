@@ -107,6 +107,7 @@ test('the guide index and volunteer instructions can be reached directly on a sm
   await p.snap('manual-wide')
   await p.click('#contents a[href="#group"]')
   await p.wait('location.hash==="#group"')
+  await p.click('#group details > summary')
   await p.click('#group a[href$="#volunteer"]')
   await p.wait(
     'document.readyState==="complete" && location.hash==="#volunteer" && document.querySelector("#ask")?.open',

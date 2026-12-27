@@ -208,7 +208,7 @@ test(
     await app.button('Link up')
     await app.has('Scan each other’s codes', 'dialog')
     await app.closeModal()
-    await app.button('Account and settings')
+    await app.button('My network')
     await app.button('Invite someone')
     assert.doesNotMatch(
       await app.js('document.querySelector("dialog").innerText'),

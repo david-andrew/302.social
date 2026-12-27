@@ -79,7 +79,10 @@ test(
     await b.click('.settingsMore:has(.presets) > summary')
     await b.click('.settingsMore:has([name=chatMedia]) > summary')
     await b.has('Invitation-only · ' + base, 'dialog')
-    await b.has('Invite someone', 'dialog')
+    assert.doesNotMatch(
+      await b.js('document.querySelector(".settingsMenu").textContent'),
+      /Invite someone/,
+    )
     assert.equal(
       await b.js('document.querySelector("dialog").textContent.includes("Invite a friend")'),
       false,

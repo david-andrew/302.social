@@ -92,7 +92,7 @@ test(
     await a.closeModal()
     await b.closeModal()
     await ready(a, b, c)
-    await a.has('2 devices connected')
+    await connected(a, '2 devices connected')
     await a.button('Messages')
     await a.button('New group')
     await a.click('.pickPerson:nth-child(1) input')
@@ -211,7 +211,7 @@ test(
     await connect(a, b)
     await ready(a, b)
     await b.button('Account and settings')
-    await b.button('Direct connections')
+    await b.button('Calls and direct connections')
     await b.js(
       '(()=>{const e=document.querySelector("select[name=calls]");e.value="off";e.dispatchEvent(new Event("change"))})()',
     )
@@ -255,8 +255,15 @@ test(
     for (const p of [a, b]) {
       await p.closeModal()
       await p.button('Account and settings')
-      await p.button('Direct connections')
+      await p.button('Calls and direct connections')
+      await p.has('Who can call this device?', 'dialog')
+      assert.doesNotMatch(
+        await p.js('document.querySelector("dialog").innerText'),
+        /Turn on direct connections|I understand/,
+      )
+      await p.click('.sharingSetup > summary')
       await p.has('Turn on direct connections', 'dialog')
+      assert.equal(await p.js('document.querySelector("dialog [name=accept]").checked'), false)
       await p.clean()
     }
   },

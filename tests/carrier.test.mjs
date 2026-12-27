@@ -9,7 +9,7 @@ import { tab, connect, transfer, phrase } from './flows.mjs'
 
 async function receive(a, text) {
   await a.button('Messages')
-  await a.button('Open encrypted update')
+  await a.button('Open a message file or code')
   await a.fill('incoming', text)
   await a.button('Open conversation')
 }
@@ -103,7 +103,7 @@ test('an encrypted file works by copy, download and native handoff, with no unse
   assert.equal(await b.js('document.querySelector("dialog [name=text]").value'), '')
   await b.closeModal()
   await b.button('Messages')
-  await b.button('Open encrypted update')
+  await b.button('Open a message file or code')
   const { root } = await b.send('DOM.getDocument')
   const { nodeId } = await b.send('DOM.querySelector', {
     nodeId: root.nodeId,

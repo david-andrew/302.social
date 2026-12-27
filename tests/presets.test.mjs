@@ -46,6 +46,7 @@ const rows = (p) =>
     '[...document.querySelectorAll("dialog .presetChanges [data-setting]")].map(el=>el.dataset.setting)',
   )
 async function review(p, name) {
+  await p.wait('document.querySelector("dialog .presets")?.checkVisibility()')
   await p.click('dialog .presets [data-choice=' + name + ']')
   await p.wait('!document.querySelector("dialog .presets")')
 }
@@ -76,7 +77,7 @@ async function shots(p, name) {
   }
 }
 async function directConnections(p) {
-  await p.button('Direct connections')
+  await p.button('Calls and direct connections')
   await p.click('dialog [name=accept]')
   await p.button('Turn on direct connections')
   await p.has('Turn off direct connections', 'dialog')

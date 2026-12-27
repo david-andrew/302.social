@@ -288,7 +288,7 @@ test('an encrypted conversation can use automatic playback, manual controls and 
   const n = await a.js('Number(document.querySelector(".qrSteps b").textContent.split(" ").pop())')
   await scanFrom(b, a, series)
   await b.button('Messages')
-  await b.button('Open encrypted update')
+  await b.button('Open a message file or code')
   await b.button('Scan encrypted code')
   await rest(a, b, n)
   await b.has('Meet me at the east gate', 'dialog .bubbles')

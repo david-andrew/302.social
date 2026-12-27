@@ -488,3 +488,28 @@ test('requests to confirm you know each other travel both ways without a meeting
   assert.equal(await c.js('document.querySelectorAll(".peopleList .person").length'), 1)
   for (const p of [a, b, c]) await p.clean()
 })
+
+test('a failed message check stays visible until a successful retry in the same dialog', async (t) => {
+  const { a, b } = await friends(t)
+  await a.button('Account and settings')
+  await a.button('Message delivery')
+  await a.js(`(() => {
+    const send = window.fetch.bind(window)
+    window.fetch = (url, options) => {
+      if (options?.method === 'GET' && url.endsWith('/302-sync/v1/box'))
+        return Promise.reject(new TypeError('No connection'))
+      return send(url, options)
+    }
+    window.restoreConnection = () => { window.fetch = send }
+  })()`)
+  await a.button('Check now')
+  await a.has('Couldn’t check all messages', 'dialog')
+  await a.has('Couldn’t finish checking', 'dialog .toast')
+  await a.js('window.restoreConnection()')
+  await a.button('Check now')
+  await a.has('Checked just now', 'dialog .toast')
+  assert.doesNotMatch(await a.js('document.querySelector("dialog").innerText'), /Couldn’t check/)
+  await a.has('Message delivery', 'dialog h2')
+  await a.clean()
+  await b.clean()
+})

@@ -193,6 +193,10 @@ test('a visitor sees setup, a returning person sees a lock, and samples touch no
     await a.js('document.querySelector("dialog").innerText'),
     /protocol|public profile key|relay|Troubleshooting/,
   )
+  assert.doesNotMatch(
+    await a.js('document.querySelector(".settingsMenu").textContent'),
+    /Network polls|Consensus|Translations|Invite someone/,
+  )
   await a.snap('settings-compact')
   const menu = () => a.js('document.querySelector(".settingsMenu").innerText')
   assert.doesNotMatch(
@@ -239,8 +243,10 @@ test('a visitor sees setup, a returning person sees a lock, and samples touch no
   assert.equal(await a.js('document.querySelectorAll(".settingsMore[open]").length'), 2)
   await a.fill('findSetting', 'public key')
   await a.has('View public profile key', 'dialog')
+  assert.doesNotMatch(await menu(), /Copy public profile key/)
   assert.ok(!(await a.js('document.querySelector("dialog .actions details").open')))
   await a.click('dialog .actions details summary')
+  await a.has('Copy public profile key', 'dialog')
   assert.ok(await a.js('document.querySelector("dialog code").offsetHeight > 0'))
   assert.ok(
     await a.js(
@@ -253,4 +259,36 @@ test('a visitor sees setup, a returning person sees a lock, and samples touch no
   await fresh.wait('document.querySelector("main h1")?.textContent==="Your feed"')
   assert.deepEqual(await fresh.js('indexedDB.databases().then(dbs=>dbs.map(d=>d.name))'), [])
   assert.equal(await fresh.js('localStorage.length'), 0)
+})
+
+test('a network search can never hide the only contact in Messages', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site, { width: 360, height: 740 })
+  const b = await tab(site)
+  await a.enroll('Jo')
+  await b.enroll('Kai')
+  await connect(a, b)
+  await a.button('Home')
+  await a.button('Following')
+  assert.equal(
+    await a.js(
+      '[...document.querySelectorAll("main button")].filter(b=>b.textContent.trim()==="Find people").length',
+    ),
+    1,
+  )
+  await a.button('Browse my network')
+  await a.fill('people', 'No match')
+  await a.has('No match here', '.peopleList')
+  await a.button('Messages')
+  await a.has('Kai', '.contactList')
+  await a.button('Message')
+  await a.has('Kai', 'dialog h2')
+  await a.closeModal()
+  await a.button('My network')
+  await a.button('Discover')
+  await a.fill('people', 'Kai')
+  await a.button('Search my network')
+  assert.equal(await a.js('document.querySelector("[name=people]").value'), 'Kai')
+  await a.has('Kai', '.peopleList')
+  await a.clean()
 })

@@ -90,8 +90,8 @@ test('a preset previews its changes, applies them together and reads as custom o
   await open(a)
   assert.equal(await current(a), 'automatic')
   assert.equal(
-    await a.js('document.querySelector("dialog h2").nextElementSibling.className'),
-    'presets',
+    await a.js('!!document.querySelector("dialog h2 + .appUpdates + .presets")'),
+    true,
   )
   const before = await saved(a)
   await shots(a, 'preset-automatic')

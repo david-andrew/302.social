@@ -49,12 +49,7 @@ test('a group moves between writing, voice and a described photo without sending
   await transfer(a, b)
   await thread(b)
   await b.has('Take the train to the lake.', '.bubbles')
-  assert.ok(
-    await b.js(
-      '!document.querySelector("dialog audio") && !document.body.innerText.includes("Unfinished")',
-    ),
-  )
-  await b.button('Open voice note')
+  assert.ok(await b.js('!document.body.innerText.includes("Unfinished")'))
   await ready(b)
   assert.ok(await b.js('document.querySelector("dialog audio").paused'))
   await b.button('Reply')
@@ -72,16 +67,14 @@ test('a group moves between writing, voice and a described photo without sending
   await thread(c)
   await c.has('Near the old station', '.bubbles')
   await c.has('A quiet place to meet', '.bubbles')
-  assert.ok(await c.js('!document.querySelector(".messageMedia")'))
+  assert.ok(await c.js('!document.querySelector(".privateMedia button.secondary")'))
   await c.snap('received-media')
   assert.ok(
     await c.js(
       'document.querySelector(".sendLine button[type=submit]").getBoundingClientRect().bottom<=document.querySelector("dialog").getBoundingClientRect().bottom',
     ),
   )
-  await c.button('Open voice note')
   await ready(c)
-  await c.button('Show photo')
   await c.wait('document.querySelector(".messageMedia img")?.naturalWidth > 0')
   assert.equal(
     await c.js('document.querySelector(".messageMedia img").alt'),
@@ -175,7 +168,6 @@ test(
     assert.ok(!JSON.stringify(mails()).includes('old station'))
     await thread(other)
     await other.has('Near the old station', '.bubbles')
-    await other.button('Show photo')
     await other.wait('document.querySelector(".messageMedia img")?.naturalWidth>0')
     await other.button('Enlarge photo')
     await other.wait('document.querySelector(".photoViewer img")?.naturalWidth>0')
@@ -256,12 +248,7 @@ test('a pasted or dropped screenshot gets a private preview and can be enlarged 
   await transfer(a, b)
   await thread(b)
   await b.has('Testing is going well.', '.bubbles')
-  assert.ok(
-    await b.js(
-      '!document.querySelector(".messageMedia")&&!document.body.innerText.includes("Still a private draft")',
-    ),
-  )
-  await b.button('Show photo')
+  assert.ok(await b.js('!document.body.innerText.includes("Still a private draft")'))
   await b.wait('document.querySelector(".messageMedia img")?.naturalWidth>0')
   await b.js('window.earlierPhoto=document.querySelector(".messageMedia img");true')
   await b.button('Enlarge photo')
@@ -279,8 +266,15 @@ test('a pasted or dropped screenshot gets a private preview and can be enlarged 
   await b.button('Back to conversation')
   await b.wait('document.querySelector(".bubbles .enlargePhoto img")?.naturalWidth===1100')
   await b.closeModal()
+  await b.button('Account and settings')
+  await b.click('.settingsMore:has([name=chatMedia]) summary')
+  await b.click('[name=chatMedia]')
+  await b.has('Saved on this device.')
+  await b.closeModal()
   await b.click('.openChat')
   await b.has('Show photo', 'dialog')
   assert.equal(await b.js('document.querySelectorAll(".messageMedia").length'), 0)
+  await b.button('Show photo')
+  await b.wait('document.querySelector(".bubbles img")?.naturalWidth===1100')
   for (const p of [a, b]) await p.clean()
 })

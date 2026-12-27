@@ -44,6 +44,7 @@ Use **Link up** on both screens. Scan each other, read the eight words together 
 - [ ] **G8 · Emoji reactions.** React to a group message while one friend is offline. Have a second person choose the same emoji. When the friend returns, check the count and names on all three screens. Change one reaction and remove the other. Verify that any draft stays in place.
 - [ ] **G9 · Permissions.** Start with browser permissions set to ask. Tap Video and deny access. Allow it on retry. Try a saved camera block and choose voice instead. Cancel while the prompt is open, then check that no camera or microphone stays on. Repeat when answering and when adding video to a voice call.
 - [ ] **G10 · Message marks.** Leave the recipient in Messages and confirm the sender sees Delivered. Open the chat and check for Seen. Repeat with a hidden tab, a folded letter and read receipts turned off. In a group, have one person read on two devices, tap the marks and check they count once. Confirm the sender’s keyboard and draft stay in place.
+- [ ] **G11 · Inline media.** Open a chat with a photo and a voice note. Check the photo appears without a tap, the audio stays silent and tapping the photo opens zoom. Turn off automatic display under Chats and sharing, then reopen the chat and check that both wait for a tap.
 
 ## Daily use and access
 

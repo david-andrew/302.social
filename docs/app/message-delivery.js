@@ -36,28 +36,33 @@ export function pickupNotice(a, signal) {
   return notice
 }
 
-export function readReceiptControl(s) {
-  return check(
-    'readReceipts',
-    'Send read receipts from this device.',
-    {
-      checked: sendReadReceipts(s),
-      onchange: async (event) => {
-        const box = event.currentTarget
-        box.disabled = true
-        const choice = box.checked
-        try {
-          await s.changePreferences((p) => p.transport.set('readReceipts', choice))
-          toast(choice ? 'Read receipts on.' : 'Read receipts off.')
-        } catch {
-          box.checked = sendReadReceipts(s)
-          toast('Couldn’t save that choice.', true)
-        } finally {
-          box.disabled = false
-        }
-      },
+export function deviceCheck(s, key, label, checked) {
+  return check(key, label, {
+    checked,
+    onchange: async (event) => {
+      const box = event.currentTarget
+      box.disabled = true
+      const choice = box.checked
+      try {
+        await s.changePreferences((p) => p.transport.set(key, choice))
+        toast(
+          key === 'readReceipts'
+            ? choice
+              ? 'Read receipts on.'
+              : 'Read receipts off.'
+            : 'Saved on this device.',
+        )
+      } catch {
+        box.checked = !choice
+        toast('Couldn’t save that choice.', true)
+      } finally {
+        box.disabled = false
+      }
     },
-  )
+  })
+}
+export function readReceiptControl(s) {
+  return deviceCheck(s, 'readReceipts', 'Send read receipts from this device.', sendReadReceipts(s))
 }
 export function deliverySettings(a, m, signal) {
   const { s } = a

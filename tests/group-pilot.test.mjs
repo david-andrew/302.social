@@ -162,7 +162,6 @@ test(
       ),
       false,
     )
-    await b.button('Show photo')
     await b.wait('document.querySelector(".bubbles img")?.naturalWidth>0')
     await b.snap('trio-reader')
     await b.button('Reply')

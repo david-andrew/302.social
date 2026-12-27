@@ -861,7 +861,13 @@ function showMessages(a, m, signal, thread, body, visible, access) {
     },
     { once: true },
   )
-  void Promise.all(loaded).then((lines) => {
+  void Promise.all(loaded).then(async (lines) => {
+    if (signal.aborted || !body.isConnected) return
+    // Position the chat once the local pictures have their final dimensions.
+    // A missing or unsupported picture must never block the conversation.
+    await Promise.all(
+      [...body.querySelectorAll('.privateMedia img')].map((img) => img.decode().catch(() => {})),
+    )
     if (signal.aborted || !body.isConnected) return
     // Measure visibility only after the chosen page has found its position.
     // Otherwise the first few decrypted lines can be marked seen in transit.
@@ -1184,7 +1190,7 @@ export function chat(a, m, signal) {
     s.canChat(members) &&
     (m.sending || (sameConversation() && (m.dirty || m.saving || !m.stale())))
   m.openLetters ??= new Set()
-  m.openPhotos ??= new Set()
+  m.openMedia ??= new Set()
   m.heading = title(m.draft.group || names)
   const body = div('bubbles')
   body.setAttribute('role', 'log')

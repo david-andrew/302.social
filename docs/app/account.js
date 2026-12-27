@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readReceiptControl } from './message-delivery.js'
+import { deviceCheck, readReceiptControl } from './message-delivery.js'
 import { canOfferInbox } from './device-sync.js'
 import { savePortrait } from './visibility.js'
 import { about, defaults, saveProfile } from './visibility.js'
@@ -529,6 +529,28 @@ export function settings(a, m, signal) {
           'join host private link',
           s.canJoinInvitation &&
             btn('I have a group invitation', () => a.show('openInvitation'), '', 'Link2'),
+        ],
+        [
+          'chat media photos pictures voice notes automatic show tap',
+          active &&
+            deviceCheck(
+              s,
+              'chatMedia',
+              'Show photos and voice controls automatically in chat.',
+              s.prefs.transport.get('chatMedia') !== false,
+            ),
+        ],
+        [
+          'download temporary files chat media photos voice notes',
+          active &&
+            s.restricted &&
+            s.prefs.transport.get('chatMedia') !== false &&
+            deviceCheck(
+              s,
+              'chatDownloads',
+              'Also load temporary files automatically. Your group service sees each request.',
+              s.prefs.transport.get('chatDownloads') === true,
+            ),
         ],
         [
           'notifications push',

@@ -394,6 +394,19 @@ test(
     assert.equal(reads(), 2)
     assert.ok(await returning.js('document.querySelector("dialog audio").paused'))
     await returning.closeModal()
+    await returning.button('Account and settings')
+    await returning.click('.settingsMore:has([name=chatDownloads]) summary')
+    await returning.click('[name=chatDownloads]')
+    await returning.has('Saved on this device.')
+    await returning.closeModal()
+    await returning.button('Messages')
+    await returning.click('.openChat')
+    await returning.wait('document.querySelector(".messageMedia img")?.naturalWidth > 0')
+    await returning.js('document.querySelector(".bubbles").scrollTop=10000')
+    await ready(returning)
+    assert.equal(reads(), 4)
+    assert.ok(await returning.js('document.querySelector("dialog audio").paused'))
+    await returning.closeModal()
     await returning.clean()
     // Expired bytes are unavailable but the caption stays useful.
     const db = new DatabaseSync(file)
@@ -405,7 +418,7 @@ test(
     await c.has('File unavailable. It may have expired.', '.bubbles')
     await c.has('Near the old station', '.bubbles')
     assert.equal(await c.js('document.querySelector(".messageMedia img")'), null)
-    assert.equal(reads(), 3)
+    assert.equal(reads(), 5)
     assert.deepEqual(site.errors.splice(0), [
       'Failed to load resource: the server responded with a status of 404 (Not Found)',
     ])
@@ -420,7 +433,7 @@ test(
     await c.has('Another meeting place', '.bubbles')
     assert.ok(r.stats().historyBytes - previous > 50000)
     assert.equal(r.stats().mediaFiles, 0)
-    assert.equal(reads(), 3)
+    assert.equal(reads(), 5)
     for (const { referer, cookie, path } of traffic.filter((x) => x.path.startsWith('/v1/media'))) {
       assert.equal(referer, undefined)
       assert.equal(cookie, undefined)

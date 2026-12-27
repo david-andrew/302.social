@@ -98,7 +98,7 @@ test('a preset previews its changes, applies them together and reads as custom o
   await fits(a)
 
   await review(a, 'private')
-  assert.deepEqual(await rows(a), ['sync', 'ice'])
+  assert.deepEqual(await rows(a), ['mail', 'sync', 'ice'])
   await shots(a, 'preset-review-private')
   await fits(a)
   await a.button('Cancel')

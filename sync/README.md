@@ -1,6 +1,6 @@
-# Device inboxes
+# Device and message inboxes
 
-This optional Python 3.10+ service lets an unlocked phone leave an encrypted update for a laptop that opens later. The static site works without it. It does not host accounts, public posts, friends' conversations, or a copy of a user's sign-in keys. A shared LLAP relay and the connection service have separate jobs. The wire format is [LLAP asynchronous device inboxes](../docs/protocol/protocol.md#asynchronous-device-inboxes).
+This optional Python 3.10+ service lets an unlocked phone leave an encrypted update for a laptop that opens later. The static site works without it. A separate opt-in [conversation inbox](../docs/protocol/protocol.md#asynchronous-conversation-delivery) uses the same endpoint for encrypted messages between different people. The host stores opaque packets and pickup markers. It has no sign-in keys. A shared LLAP relay and the connection service have separate jobs. The wire format is [LLAP asynchronous device inboxes](../docs/protocol/protocol.md#asynchronous-device-inboxes).
 
 ## Local test
 

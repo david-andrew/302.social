@@ -35,8 +35,8 @@ These are product scenarios to test, not testimonials. Start with the first four
 
 - Success means everyone knows who gets the message, can quote a reply and find the original link a week later. A failed send stays understandable after reopening.
 - When we invite a fourth friend, the old chat stays with the original three. Switching from a short note to a letter or call keeps the intended group.
-- Today asynchronous friend delivery usually needs a shared group service. Device sync alone won’t deliver to friends. The host can help everyone else without each person running a server.
-- Try G1–G3 and G5.
+- Message delivery lets friends pick up encrypted updates within seven days on a browser profile. Device sync alone won’t deliver to friends. A group service can also send alerts.
+- Try G1–G3, G5 and G6.
 
 ## 5. We share two cats
 

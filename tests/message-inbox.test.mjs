@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { tab, connect } from './flows.mjs'
+import { unlockHere } from './people-site.mjs'
+import { inboxSite } from './inbox-site.mjs'
+
+async function friends(t, legacy = false) {
+  const { site, files } = await inboxSite(t)
+  const a = await tab(site, { width: 360, height: 760, startPath: legacy ? '/?legacy' : '/' })
+  const b = await tab(site, { startPath: legacy ? '/?legacy' : '/' })
+  await a.enroll('Arden')
+  await b.enroll('Brook')
+  await connect(a, b)
+  return { site, files, a, b }
+}
+async function chat(p) {
+  await p.button('Messages')
+  await p.button('Message')
+  await p.wait('!!document.querySelector("dialog [name=text]")')
+}
+async function send(p, text) {
+  await p.fill('text', text)
+  await p.button('Send message')
+  await p.has(text, '.bubbles')
+}
+async function reopen(site, p) {
+  const next = await tab(site, { context: p.context })
+  await unlockHere(next)
+  return next
+}
+const settled = (p, text, n = 1) =>
+  p.wait(
+    `[...document.querySelectorAll('.copyStatus summary')].filter(el=>el.textContent===${JSON.stringify(text)}).length===${n}`,
+    15000,
+  )
+
+test('two new friends can send while one is away, close the sender and pick up both messages once', async (t) => {
+  const { site, files, a, b } = await friends(t)
+  await b.close()
+  await chat(a)
+  await send(a, 'The first train leaves at nine')
+  await settled(a, 'Ready for pickup')
+  await send(a, 'I have two tickets')
+  await settled(a, 'Ready for pickup', 2)
+  await a.snap('ready')
+  const copies = await files()
+  assert.equal(copies.length, 1)
+  assert.ok(!copies[0].includes('train') && !copies[0].includes('Arden'))
+  await a.close()
+  const reader = await reopen(site, b)
+  await chat(reader)
+  for (const line of ['first train', 'two tickets']) await reader.has(line, '.bubbles')
+  const sender = await reopen(site, a)
+  await chat(sender)
+  await settled(sender, 'Delivered', 2)
+  await send(sender, 'Third message')
+  await reader.has('Third message', '.bubbles')
+  assert.equal(
+    await reader.js('document.querySelector(".bubbles").innerText.split("two tickets").length'),
+    2,
+  )
+  await reader.clean()
+  await sender.clean()
+})
+
+test('an older profile can opt in, send a previously local message and receive while chatting', async (t) => {
+  const { site, files, a, b } = await friends(t, true)
+  await chat(a)
+  await a.fill('text', 'Earlier message')
+  await a.button('Save to chat')
+  await a.has('Earlier message', '.bubbles')
+  await a.close()
+  await b.close()
+  const writer = await reopen(site, a)
+  const reader = await reopen(site, b)
+  await writer.snap('turn-on')
+  assert.equal((await files()).length, 0)
+  await writer.button('Turn on message delivery')
+  await chat(writer)
+  // Open the conversation while the home screen's first empty check is in flight.
+  await reader.js(`(() => {
+    const original = fetch
+    window.fetch = async (url, options) => {
+      const response = await original(url, options)
+      if (options?.method === 'GET' && !window.finishCheck)
+        await new Promise(resolve => window.finishCheck = resolve)
+      return response
+    }
+  })()`)
+  await reader.button('Turn on message delivery')
+  await reader.wait('!!window.finishCheck')
+  await chat(reader)
+  await settled(writer, 'Saved here')
+  assert.equal((await files()).length, 0)
+  await writer.wait('document.querySelector(".copyStatus").open')
+  await writer.button('Send saved messages')
+  await settled(writer, 'Ready for pickup')
+  await reader.js('window.finishCheck()')
+  await reader.has('Earlier message', '.bubbles')
+  await send(reader, 'Got it')
+  await writer.has('Got it', '.bubbles')
+  await reader.clean()
+  await writer.clean()
+})
+
+test('a three-person chat reaches both friends even when the first friend missed the second link', async (t) => {
+  const { site, a, b } = await friends(t)
+  const c = await tab(site)
+  await c.enroll('Cam')
+  await b.close()
+  await connect(a, c)
+  await a.button('Messages')
+  await a.button('New group')
+  await a.click('.groupPicker input:not(:checked)')
+  await a.click('.groupPicker input:not(:checked)')
+  await a.fill('group', 'Travel plans')
+  await a.button('Start conversation')
+  await send(a, 'Sunday works for us')
+  await a.wait(
+    `[...document.querySelectorAll('.copyStatus summary')].some(e=>/Ready for pickup|1 of 2 delivered/.test(e.textContent))`,
+    15000,
+  )
+  const reader = await reopen(site, b)
+  for (const p of [c, reader]) {
+    await p.button('Messages')
+    await p.wait('document.querySelector("main").innerText.includes("Sunday works for us")', 12000)
+    await p.click('.threadList button')
+    await p.has('Sunday works for us', '.bubbles')
+  }
+  await settled(a, 'Delivered')
+  await send(reader, 'See you then')
+  await c.has('See you then', '.bubbles')
+  await a.has('See you then', '.bubbles')
+  for (const p of [reader, a, c]) await p.clean()
+})
+
+test('an interrupted send retries on unlock and turning off delivery prevents pickup', async (t) => {
+  const { site, a, b, files } = await friends(t)
+  await b.button('Messages')
+  await b.button('Message delivery')
+  await b.button('Turn off message delivery')
+  await b.wait('!document.querySelector("dialog[open]")')
+  await chat(a)
+  await a.js(
+    `(()=>{const original=fetch;window.fetch=(url,options)=>options?.method==='PUT'?Promise.reject(Error('interrupted')):original(url,options)})()`,
+  )
+  await send(a, 'Left by the window')
+  await settled(a, 'Waiting to retry')
+  await a.close()
+  assert.equal((await files()).length, 0)
+  const sender = await reopen(site, a)
+  await chat(sender)
+  await settled(sender, 'Ready for pickup')
+  assert.ok(!(await b.js('document.body.innerText.includes("Left by the window")')))
+  await b.button('Account and settings')
+  await b.button('Message delivery')
+  await b.button('Turn on message delivery')
+  await b.closeModal()
+  await b.has('Left by the window', 'main')
+  await b.clean()
+  await sender.clean()
+})
+
+test('a second send during the first upload reaches the same offline recipient', async (t) => {
+  const { site, a, b } = await friends(t)
+  await b.close()
+  await chat(a)
+  await a.js(`(() => {
+    const original = fetch
+    window.fetch = (url, options) => {
+      if (options?.method === 'PUT' && !window.hold)
+        return new Promise(resolve => window.hold = () => resolve(original(url, options)))
+      return original(url, options)
+    }
+  })()`)
+  await send(a, 'Meet at the station')
+  await a.wait('!!window.hold')
+  await send(a, 'Use the east entrance')
+  await a.js('window.hold()')
+  await settled(a, 'Ready for pickup', 2)
+  await a.close()
+  const reader = await reopen(site, b)
+  await chat(reader)
+  await reader.has('Meet at the station', '.bubbles')
+  await reader.has('Use the east entrance', '.bubbles')
+  await reader.clean()
+})

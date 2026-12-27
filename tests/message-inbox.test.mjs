@@ -65,21 +65,19 @@ test('two new friends can send while one is away, close the sender and pick up b
   await sender.clean()
 })
 
-test('an older profile can opt in, send a previously local message and receive while chatting', async (t) => {
+test('opening both upgraded profiles delivers a recent chat automatically and never sends a draft', async (t) => {
   const { site, files, a, b } = await friends(t, true)
   await chat(a)
   await a.fill('text', 'Earlier message')
   await a.button('Save to chat')
   await a.has('Earlier message', '.bubbles')
+  await a.fill('text', 'Unsent thought')
+  await a.has('Draft saved', 'dialog')
   await a.close()
   await b.close()
-  const writer = await reopen(site, a)
-  const reader = await reopen(site, b)
-  await writer.snap('turn-on')
   assert.equal((await files()).length, 0)
-  await writer.button('Turn on message delivery')
-  await writer.button('Review saved message')
-  // Open the conversation while the home screen's first empty check is in flight.
+  const reader = await tab(site, { context: b.context })
+  // Open the chat during the first empty home-screen check.
   await reader.js(`(() => {
     const original = fetch
     window.fetch = async (url, options) => {
@@ -89,22 +87,36 @@ test('an older profile can opt in, send a previously local message and receive w
       return response
     }
   })()`)
-  await reader.button('Turn on message delivery')
+  await unlockHere(reader)
   await reader.wait('!!window.finishCheck')
   await chat(reader)
-  await settled(writer, 'Saved here')
-  assert.equal((await files()).length, 0)
-  await writer.wait('document.querySelector(".copyStatus").open')
-  await writer.button('Send saved messages')
-  await settled(writer, 'Ready for pickup')
-  await writer.closeModal()
+  const writer = await reopen(site, a)
+  assert.equal(
+    await writer.js('document.body.innerText.includes("Turn on message delivery")'),
+    false,
+  )
   await writer.button('Messages')
   await writer.has('Ready for pickup', '.outboundState')
   await writer.click('.threadList button')
+  await writer.has('Send message', 'dialog')
+  assert.equal(
+    await writer.js(
+      'document.querySelector("dialog").innerText.includes("Turn on message delivery")',
+    ),
+    false,
+  )
+  assert.equal(
+    await writer.js('document.querySelector("dialog [name=text]").value'),
+    'Unsent thought',
+  )
   await reader.js('window.finishCheck()')
   await reader.has('Earlier message', '.bubbles')
   await send(reader, 'Got it')
   await writer.has('Got it', '.bubbles')
+  assert.equal(
+    await reader.js('document.querySelector(".bubbles").innerText.includes("Unsent thought")'),
+    false,
+  )
   await reader.clean()
   await writer.clean()
 })
@@ -142,10 +154,11 @@ test('a three-person chat reaches both friends even when the first friend missed
 
 test('an interrupted send retries on unlock and turning off delivery prevents pickup', async (t) => {
   const { site, a, b, files } = await friends(t)
-  await b.button('Messages')
+  await b.button('Account and settings')
   await b.button('Message delivery')
   await b.button('Turn off message delivery')
-  await b.wait('!document.querySelector("dialog[open]")')
+  await b.closeModal()
+  await b.button('Messages')
   await chat(a)
   await a.js(
     `(()=>{const original=fetch;window.fetch=(url,options)=>options?.method==='PUT'?Promise.reject(Error('interrupted')):original(url,options)})()`,

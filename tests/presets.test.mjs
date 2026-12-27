@@ -118,7 +118,7 @@ test('a preset previews its changes, applies them together and reads as custom o
   assert.deepEqual(connections(await saved(a)), strict)
 
   // Turning on connections with other people stays a separate decision.
-  assert.deepEqual(await choose(a, 'automatic'), ['sync', 'ice'])
+  assert.deepEqual(await choose(a, 'automatic'), ['mail', 'sync', 'ice'])
   assert.deepEqual(connections(await saved(a)), { ...strict, sync: 'default', ice: true })
   await directConnections(a)
   assert.equal(await current(a), 'automatic')
@@ -207,14 +207,14 @@ test('automatic leaves sync off after a restore until the person turns it on the
   assert.equal(await current(c), 'custom')
   await review(c, 'automatic')
   assert.equal(await c.js('!!document.querySelector("dialog .presetHeld")'), true)
-  assert.deepEqual(await rows(c), [])
+  assert.deepEqual(await rows(c), ['mail'])
   await shots(c, 'preset-held')
   await fits(c)
-  await c.button('Done')
+  await c.button('Cancel')
   // Going through Private must not turn the recorded reason into a choice.
   await choose(c, 'private')
   await review(c, 'automatic')
-  assert.deepEqual(await rows(c), ['ice'])
+  assert.deepEqual(await rows(c), ['mail', 'ice'])
   await c.click('dialog .stack > .primary')
   await becomes(c, 'custom')
   assert.deepEqual(connections(await saved(c)), {
@@ -231,6 +231,7 @@ test('automatic leaves sync off after a restore until the person turns it on the
   await review(c, 'automatic')
   await c.button('Sync my devices')
   await c.button('Turn on sync')
+  await c.has('Turn off automatic sync here', 'dialog')
   await c.closeModal()
   await open(c)
   assert.equal(await current(c), 'automatic')

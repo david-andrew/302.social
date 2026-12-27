@@ -59,6 +59,7 @@ import {
 import { Live } from './live.js'
 import { DeliveryHelp, deliveryHelp } from './delivery-help.js'
 import { helpPrefix, readHelpLink } from './delivery-report.js'
+import { Presence } from './presence.js'
 import { MessageInbox } from './message-inbox.js'
 import { deliverySettings } from './message-delivery.js'
 import { DeviceInbox } from './inbox.js'
@@ -295,6 +296,10 @@ class App {
     this.s = s
     this.live = new Live(s)
     this.messages = new MessageInbox(s)
+    this.presence = new Presence(s, () => {
+      for (const node of root.querySelectorAll('.onlineNow')) node.refreshPresence()
+    })
+    this.live.presence = this.messages.presence = this.presence
     this.help = new DeliveryHelp(this)
     this.inbox = new DeviceInbox(s)
     this.audio = div('audioRack')
@@ -359,6 +364,7 @@ class App {
     this.lastLevel = s.serviceAccess?.service?.level
     this.unsubscribe = s.subscribe(({ revealPosts, writing, serviceChanged, inboxOnly }) => {
       if (inboxOnly) return
+      this.presence.prune()
       if (serviceChanged) return updateService(this)
       if (revealPosts) this.reading = null
       const restore = !this.modal ? readingPosition(this.main) : null
@@ -447,6 +453,7 @@ class App {
     this.live.close()
     this.observeInbox?.()
     this.help.close()
+    this.presence.prune(true)
     this.messages.close()
     this.inbox.close()
     this.unsubscribe?.()

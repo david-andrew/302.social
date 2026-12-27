@@ -106,9 +106,24 @@ function check(s, signal) {
   signal.throwIfAborted()
   if (!mailEnabled(s) || s.offline || s.locking) throw new SyncIssue('changed')
 }
-async function pull(s, slot, address, signal, retry = true) {
+async function pull(s, slot, pair, signal, presence, retry = true) {
+  const address = pair.inbound
   check(s, signal)
-  const remote = await exchange('GET', address, signal)
+  const online = await presence?.outgoing(slot, pair).catch(() => undefined)
+  check(s, signal)
+  // An optional extension must never get in the way of picking up mail.
+  let remote
+  try {
+    remote = await exchange('GET', address, signal, { online })
+  } catch (error) {
+    if (!online || signal.aborted || !(error instanceof TypeError)) throw error
+    presence.supported = false
+    remote = await exchange('GET', address, signal)
+  }
+  if (presence && remote.online) {
+    presence.supported = true
+    if (remote.online !== 'v1') await presence.receive(slot, remote.online).catch(() => {})
+  }
   if (!remote.data) return
   let receipt
   try {
@@ -134,7 +149,7 @@ async function pull(s, slot, address, signal, retry = true) {
     // once without the usual outage backoff. Never acknowledge its new tag
     // using the proof for the older packet.
     if (!(error instanceof SyncIssue) || error.state !== 'changed') throw error
-    if (retry) return pull(s, slot, address, signal, false)
+    if (retry) return pull(s, slot, pair, signal, presence, false)
   }
   return receipt === 'full' ? 'incomplete' : 'pickup'
 }
@@ -386,7 +401,7 @@ export class MessageInbox {
           const soon = uploaded && this.focus.includes(owner) && !s.shared.mailControls.get(key)
           this.due.set(slot, { key, time: Date.now() + (soon ? 1800 : 8000) })
         } else {
-          const result = await pull(s, slot, pair.inbound, signal)
+          const result = await pull(s, slot, pair, signal, this.presence)
           this.health.lastCheck = Date.now()
           if (result === 'pickup') {
             this.health.lastPickup = Date.now()

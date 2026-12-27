@@ -21,6 +21,7 @@ import {
   sub,
   strong,
   person,
+  onlineNow,
   note,
   warn,
   fine,
@@ -95,7 +96,13 @@ function preview(a, t) {
   const button = btn(
     [
       t.group ? div('groupFace', icon('UsersRound')) : face(s, t.others[0], 46),
-      div('threadPreview', header, participants, detail, previewStatus(a, t)),
+      div(
+        'threadPreview',
+        h('span', null, header, onlineNow(a, t.others)),
+        participants,
+        detail,
+        previewStatus(a, t),
+      ),
       div(
         'threadTime',
         date,
@@ -1192,6 +1199,7 @@ export function chat(a, m, signal) {
   m.openLetters ??= new Set()
   m.openMedia ??= new Set()
   m.heading = title(m.draft.group || names)
+  if (!group) m.heading.append(onlineNow(a, others) ?? '')
   const body = div('bubbles')
   body.setAttribute('role', 'log')
   body.setAttribute('aria-label', 'Conversation')
@@ -1261,7 +1269,13 @@ export function chat(a, m, signal) {
       h(
         'details',
         { class: 'chatMembers' },
-        h('summary', null, icon('UsersRound'), members.length + ' people · ' + names),
+        h(
+          'summary',
+          null,
+          icon('UsersRound'),
+          members.length + ' people · ' + names,
+          onlineNow(a, others),
+        ),
         others.map((id) => person(a, id)),
         members.length < maxMembers &&
           fine('Adding someone starts a separate chat. Earlier messages stay in this one.'),

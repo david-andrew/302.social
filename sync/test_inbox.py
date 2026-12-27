@@ -54,10 +54,40 @@ class InboxTest(unittest.TestCase):
     def accept(self, tag, status, receipt=None):
         return self.request("DELETE", status, **{"If-Match": tag, "X-Receipt": receipt or self.proof})
 
+    def test_presence_is_optional_bounded_and_separate_from_delivery(self):
+        def target(key):
+            return inbox.encode(hashlib.sha256(inbox.decode(key)).digest())
+        other = inbox.encode(os.urandom(32))
+        proof = "1730000000000." + inbox.encode(os.urandom(64))
+        def poll(key, peer):
+            return self.request("GET", 204, Authorization="Bearer " + key,
+                                **{"X-Online":target(peer) + "." + proof})[0]["X-Online"]
+        self.assertEqual(poll(self.key, other), "v1")
+        self.assertEqual(self.request("GET", 204, Authorization="Bearer " + other)[0]["X-Online"], proof)
+        self.assertEqual(self.request("GET", 204)[0]["X-Online"], "v1")
+        self.assertEqual(poll(other, self.key), proof)
+        self.assertEqual(poll(self.key, other), proof)
+        self.assertFalse(list(self.root.iterdir()))
+        with patch.object(inbox, "MAX_ONLINE", 2):
+            poll(self.key, self.proof)
+            self.assertEqual(len(self.store.online), 2)
+        self.assertIsNone(self.request("HEAD", 204)[0]["X-Online"])
+        tag = self.send(self.update)
+        self.accept(tag, 204)
+        with patch.object(inbox.time, "monotonic", return_value=time.monotonic()+40):
+            self.store.sweep()
+        self.assertFalse(self.store.online)
+        headers = self.request("GET", 204, **{"X-Online":"bad"})[0]
+        self.assertEqual(headers["ETag"],tag)
+        self.assertEqual(headers["X-Receipt"],self.proof)
+        self.assertEqual(headers["X-Online"], "v1")
+
     def test_cors_and_capacity(self):
         headers, _ = self.request("OPTIONS", 204, Authorization="")
         self.assertEqual(headers["Access-Control-Allow-Origin"], ORIGIN)
         self.assertIn("X-Receipt", headers["Access-Control-Allow-Headers"])
+        self.assertIn("X-Online", headers["Access-Control-Allow-Headers"])
+        self.assertIn("X-Online", headers["Access-Control-Expose-Headers"])
         self.assertIn("ETag", headers["Access-Control-Expose-Headers"])
         self.assertIsNone(headers["Access-Control-Allow-Credentials"])
         headers, _ = self.request("GET", 403, Origin="https://another.example")

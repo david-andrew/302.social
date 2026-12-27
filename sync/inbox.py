@@ -26,6 +26,8 @@ MAX_BODY = 25 * MIB + 228  # LLAP maxInboxBytes
 MAX_BOXES = 1024
 TTL = 7 * 24 * 60 * 60
 CHUNK = 64 * 1024
+ONLINE_TTL = 35
+MAX_ONLINE = 4096
 HEADER = struct.Struct("!4sQ32sB32s")
 WAITING, SAVED, FULL_COPY = range(3)
 MAGIC = b"302A"
@@ -86,6 +88,7 @@ class Store:
         self.used = 0
         self.rows = {}
         self.clients = OrderedDict()
+        self.online = OrderedDict()
         self.requests = Bucket(180, 8)
         self.traffic = Bucket(96 * MIB, 20 * 1024)
         self.busy_until = self.next_sweep = 0
@@ -106,7 +109,31 @@ class Store:
             self.used += size
         self.sweep()
 
+    def expire_online(self, now):
+        while self.online and next(iter(self.online.values()))[0] <= now:
+            self.online.popitem(last=False)
+
+    def presence(self, token, value):
+        # Publish only an opaque, short-lived proof. Never use this to
+        # authorize a read or write, or change a box's tag or lifetime.
+        parts = value.split(".")
+        with self.lock:
+            now = time.monotonic()
+            self.expire_online(now)
+            if (len(parts) == 3 and decode(parts[0]) and re.fullmatch(r"[0-9]{13}", parts[1])
+                    and re.fullmatch(r"[A-Za-z0-9_-]{86}", parts[2])):
+                target, stamp, signature = parts
+                self.online[target] = (now + ONLINE_TTL, stamp + "." + signature)
+                self.online.move_to_end(target)
+                if len(self.online) > MAX_ONLINE:
+                    self.online.popitem(last=False)
+            # Reading a peer's status never requires publishing your own.
+            key = encode(hashlib.sha256(token).digest())
+            return self.online[key][1] if key in self.online else "v1"
+
     def sweep(self):
+        with self.lock:
+            self.expire_online(time.monotonic())
         now = time.time()
         if now < self.next_sweep:
             return
@@ -229,12 +256,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("X-Sync-Load", self.server.store.pressure())
         if self.headers.get_all("Origin") == [self.server.origin]:
             self.send_header("Access-Control-Allow-Origin", self.server.origin)
-            self.send_header("Access-Control-Expose-Headers", "ETag, X-Receipt, X-Sync-Load, Retry-After")
+            self.send_header("Access-Control-Expose-Headers",
+                             "ETag, X-Receipt, X-Sync-Load, Retry-After, X-Online")
             if self.command == "OPTIONS":
                 self.send_header("Access-Control-Allow-Methods", "GET, HEAD, PUT, DELETE, OPTIONS")
                 self.send_header("Access-Control-Allow-Headers",
-                                 "Authorization, Content-Type, If-Match, If-None-Match, X-Receipt")
+                                 "Authorization, Content-Type, If-Match, If-None-Match, X-Receipt, X-Online")
                 self.send_header("Access-Control-Max-Age", "600")
+        if getattr(self, "online", None) and code in (200, 204):
+            self.send_header("X-Online", self.online)
         if retry:
             self.send_header("Retry-After", str(retry))
         if box:
@@ -277,6 +307,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             raise Refused(401)
         name = "box-" + hashlib.sha256(token).hexdigest()
         if self.command in ("GET", "HEAD"):
+            if self.command == "GET":
+                self.online = store.presence(token, self.single("X-Online"))
             box, file = store.lookup(name, self.command == "GET")
             if file is None:
                 return self.respond(200 if box and box.size else 204, box)

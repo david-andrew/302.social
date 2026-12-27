@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { audiences, audience } from './presence.js'
 import { deviceCheck, readReceiptControl } from './message-delivery.js'
 import { canOfferInbox } from './device-sync.js'
 import { savePortrait } from './visibility.js'
@@ -52,6 +53,34 @@ import {
   toast,
   errorText,
 } from './dom.js'
+
+function onlineControl(s) {
+  const select = h(
+    'select',
+    { name: 'presence' },
+    [...audiences].map(([value, text]) => h('option', { value }, text)),
+  )
+  select.value = audience(s)
+  select.onchange = async () => {
+    const value = select.value
+    select.disabled = true
+    try {
+      await s.changePreferences((p) => p.transport.set('presence', value))
+      toast('Saved on this device.')
+    } catch {
+      select.value = audience(s)
+      toast('Couldn’t save that choice.', true)
+    } finally {
+      select.disabled = false
+    }
+  }
+  return stack(
+    label('Who can see when I’m online?', select),
+    fine(
+      'Applies to this device while 302 is open and unlocked. Other devices have their own settings.',
+    ),
+  )
+}
 
 function visibility(field, caption, change) {
   const show = (visible) => {
@@ -530,6 +559,7 @@ export function settings(a, m, signal) {
           s.canJoinInvitation &&
             btn('I have a group invitation', () => a.show('openInvitation'), '', 'Link2'),
         ],
+        ['online status presence visible active open', active && onlineControl(s)],
         [
           'chat media photos pictures voice notes automatic show tap',
           active &&

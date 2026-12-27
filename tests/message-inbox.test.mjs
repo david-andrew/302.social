@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tab, connect } from './flows.mjs'
+import { tab, connect, transfer } from './flows.mjs'
 import { unlockHere } from './people-site.mjs'
 import { inboxSite } from './inbox-site.mjs'
 import { pair } from './pair.mjs'
@@ -383,4 +383,61 @@ test('a new send during pickup is read again without acknowledging the wrong pac
   assert.match(site.errors.shift(), /412 \(Precondition Failed\)/)
   await a.clean()
   await b.clean()
+})
+
+test('open direct contacts see each other without a message, and online status expires', async (t) => {
+  const { a, b, files } = await friends(t)
+  await a.button('Messages')
+  await b.button('Messages')
+  for (const p of [a, b])
+    await p.wait('!!document.querySelector(".contactList .onlineNow:not([hidden])")', 24000)
+  assert.equal((await files()).length, 0)
+  await a.snap('online-contacts')
+  await a.button('Message')
+  await a.has('Online', 'dialog h2')
+  await a.snap('online-chat')
+  await chooseAudience(b, 'off')
+  await b.has('Online', '.contactList')
+  await b.button('Message')
+  await send(b, 'Still available')
+  await a.has('Still available', '.bubbles')
+  await a.wait('!document.querySelector("dialog .onlineNow:not([hidden])")', 41000)
+  await a.clean()
+  await b.clean()
+})
+
+async function chooseAudience(b, value) {
+  await b.button('Account and settings')
+  await b.click('.settingsMore:has([name=presence]) summary')
+  assert.equal(await b.js('document.querySelector("[name=presence]").value'), 'direct')
+  await b.js(`(() => {
+    const list = document.querySelector('[name=presence]')
+    list.value = ${JSON.stringify(value)}
+    list.dispatchEvent(new Event('change'))
+  })()`)
+  await b.has('Saved on this device.')
+  await b.closeModal()
+}
+
+test('a wider audience lets a friend of a friend see me without sharing back', async (t) => {
+  const { site, a, b } = await friends(t)
+  const c = await tab(site)
+  await c.enroll('Cam')
+  await connect(a, c)
+  await transfer(a, b)
+  for (const p of [b, c]) {
+    await p.button('Messages')
+    await p.wait('document.querySelectorAll(".contactList .person").length === 2')
+    await p.wait(
+      '!!document.querySelector(".contactList .person:first-child .onlineNow:not([hidden])")',
+      24000,
+    )
+  }
+  const distant =
+    '!!document.querySelector(".contactList .person:last-child .onlineNow:not([hidden])")'
+  assert.equal(await c.js(distant), false)
+  await chooseAudience(b, 'two')
+  await c.wait(distant, 24000)
+  assert.equal(await b.js(distant), false)
+  for (const p of [a, b, c]) await p.clean()
 })

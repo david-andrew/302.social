@@ -22,6 +22,7 @@ import {
   sub,
   face,
   person,
+  onlineNow,
   note,
   warn,
   empty,
@@ -435,7 +436,12 @@ export function profile(a, m, signal) {
       face(s, id, 64),
       stack(
         title(user.name),
-        h('small', { class: outside ? 'outside' : 'distance' }, v.distance(id)),
+        h(
+          'small',
+          { class: outside ? 'outside' : 'distance' },
+          v.distance(id),
+          !own && !outside && onlineNow(a, [id]),
+        ),
       ),
     ),
     bio.text && p(bio.text),

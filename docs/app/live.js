@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { presenceLabel } from './presence.js'
 import { automaticCalls } from './inbox-service.js'
 import { mailEnabled } from './message-inbox.js'
 import { ownPhotos } from './public-photos.js'
@@ -79,8 +80,12 @@ class Peer {
       this.slot,
       () => this.valid() && this.canRelay && !this.same,
     )
-    this.pc.ondatachannel = ({ channel }) =>
-      channel.label === contentLabel ? this.photos.accept(channel) : this.receipts.accept(channel)
+    this.pc.ondatachannel = ({ channel }) => {
+      if (channel.label === presenceLabel && this.live.presence)
+        return this.live.presence.accept(this, channel)
+      if (channel.label === contentLabel) this.photos.accept(channel)
+      else this.receipts.accept(channel)
+    }
     this.lastSeen = Date.now()
     // A call alone never advertises inventory, photos or device sync.
     this.share = this.s.browser && (this.same || this.s.prefs.live)
@@ -106,6 +111,7 @@ class Peer {
       if (!matches(data, { v: literal(1), browser: boolean, devices: boolean }))
         throw Error('Unknown live client.')
       this.hello = true
+      this.live.presence?.connect(this)
       this.canRelay = this.share && data.browser
       if (!this.same && !this.canRelay) {
         this.idle = setInterval(() => {
@@ -206,6 +212,7 @@ class Peer {
   close(reason) {
     if (this.closed) return
     this.closed = true
+    this.stopPresence?.()
     clearInterval(this.idle)
     clearTimeout(this.timer)
     this.live.disconnected(this, reason)

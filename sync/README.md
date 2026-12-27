@@ -23,6 +23,12 @@ Use a fixed URL, no cookies, no redirects and no credentials in the URL. Preserv
 * DELETE with If-Match and X-Receipt replaces only that exact waiting upload with its receipt. Send the encrypted packet's random receipt **after** a durable merge. If a verified packet needs a missing base, send the literal `full` instead. GET and HEAD return 204 with the prior ETag and X-Receipt for this state. Never treat a missing box, an unmatched receipt or a successful upload as proof of delivery.
 * Pending packets and receipt markers expire after seven days. Reads enforce expiry even between sweeps. Replacing a file is atomic. Expiry and deletion do not guarantee physical erasure. The carrier can observe network addresses, capabilities, sizes and timing. It can delay, replay or discard data. There is no backup or guaranteed delivery.
 
+## Optional online indicator
+
+GET can carry `X-Online: destination.milliseconds.signature`. Destination is the unpadded base64url SHA-256 digest of the reverse directional capability bytes. The other fields are the device clock (13 decimal digits) and base64url signature of an LLAP statement named `presence` with `{from, to, at}` (sending slot, receiving slot, numeric milliseconds). The service returns `X-Online: v1` or the latest `milliseconds.signature` addressed to the hash of the GET capability. Receiving does not require sharing. HEAD excludes the hint.
+
+Only devices verify signatures, recipient, current routes and freshness. The host can associate both directions, see times and potentially identify known key pairs. The reference service keeps at most 4,096 hints in RAM for 35 seconds, separate from files, receipts and capacity accounting. Don’t log these headers. A modified service or recipient could keep a record. A missing hint says nothing about availability.
+
 ## Capacity
 
 Use the aggregate health URL and the X-Sync-Load header. `busy` means near capacity (80%), recent throttling or a storage problem. `full` means no more slots or bytes. Repeated 429 or 507 responses warrant checking storage, traffic and the unit’s resource use. Let existing deliveries drain before inviting more people. The client retries and keeps the original copy. The service never evicts a different unexpired update to fit a new one.

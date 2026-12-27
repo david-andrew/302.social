@@ -3293,6 +3293,24 @@ main:has(.network) .mobile:has(.networkCard) { margin-top: 20px; }
   display: grid;
   place-items: center;
 }
+.onlineNow:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32em;
+  margin-inline-start: 0.6em;
+  color: var(--teal);
+  font: 600 12px/1.4 "DM Sans", sans-serif;
+  letter-spacing: normal;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.onlineNow::before {
+  content: "";
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: #11966a;
+}
 .threadPreview { display: grid; gap: 4px; min-width: 0; }
 .threadPreview > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .threadPreview small { font-size: 14px; font-weight: 450; }

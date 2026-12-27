@@ -269,6 +269,7 @@ test(
     await a.button('Messages')
     await a.button('Message')
     await a.has('Connected now', 'dialog')
+    await a.has('Online', 'dialog h2')
     await a.button('Connected now')
     await a.has('Direct connections', 'dialog h2')
     await a.button('Back')

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { readdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { tab, phrase, connect } from './flows.mjs'
 import { unlockHere } from './people-site.mjs'
 import { inboxSite } from './inbox-site.mjs'
-import { createViewer, fetchReport, viewerWords } from '../scripts/delivery-viewer.mjs'
+import { collect, createViewer, fetchReport, viewerWords } from '../scripts/delivery-viewer.mjs'
 import { helpPrefix, sealReport, readReport, readHelpLink } from '../docs/app/delivery-report.js'
 
 const link = ({ box, until }) => helpPrefix + box + '.' + until
@@ -18,10 +20,10 @@ async function ready(p, key) {
   )
   assert.equal(await p.js('location.hash'), '')
   assert.equal(await p.js(watching), false)
-  await p.button('Share delivery checks')
+  await p.button(key.viewer.until ? 'Share delivery checks' : 'Share until I stop')
   assert.equal(await p.js(watching), false)
   await p.click('dialog [name=agree]')
-  await p.button('Share delivery checks')
+  await p.button(key.viewer.until ? 'Share delivery checks' : 'Share until I stop')
   await p.wait(watching)
 }
 test('a delivery report needs consent after unlock, resumes and stops, never includes a profile or messages', async (t) => {
@@ -61,6 +63,7 @@ test('a delivery report needs consent after unlock, resumes and stops, never inc
   await p.closeModal()
   const report = await read()
   assert.ok(report?.delivery)
+  assert.ok(!('steps' in report))
   assert.equal(report.links, 1)
   assert.equal(report.inbound, 1)
   for (const secret of [
@@ -118,6 +121,90 @@ test('a link can be declined, private mode stops sharing and expiry ends the nex
       (key.viewer.until + 1) +
       ';document.dispatchEvent(new Event("visibilitychange"));true',
   )
+  await p.wait('!' + watching)
+  await p.clean()
+})
+
+test('ongoing checks retain bounded steps across unlocks and archive only encrypted packets', async (t) => {
+  const { site, endpoint } = await inboxSite(t)
+  const key = await createViewer(true)
+  const folder = join(site.profile, 'reports')
+  const save = () => collect(key, folder, endpoint, site.url)
+  await save()
+  assert.deepEqual(await readdir(folder), [])
+  const p = await tab(site)
+  await p.enroll('Private profile')
+  await p.js('location.hash=' + JSON.stringify(link(key.viewer)) + ';true')
+  await p.has('Until you stop sharing', 'dialog')
+  await ready(p, key)
+  await p.button('Sharing delivery checks')
+  await p.has('Last shared at', '.lastShared')
+  await p.closeModal()
+  await p.js(`(()=>{
+    const send=fetch
+    window.uploaded=0
+    window.fetch=async(...args)=>{
+      const r=await send(...args)
+      if(args[1]?.method==='PUT'&&r.ok)window.uploaded++
+      return r
+    }
+  })();true`)
+  await p.js(`import('/app/diagnostics.js').then(m=>{
+    for(let i=0;i<135;i++) m.trace('chat')
+    m.trace('mailUpload','NetworkError')
+    m.trace('chat','Private string')
+    m.trace('Private event')
+  })`)
+  await p.button('Messages')
+  await p.wait('window.uploaded>=1', 12000)
+  await save()
+  await writeFile(join(folder, '1000000000000.box'), 'expired')
+  await save()
+  const names = await readdir(folder)
+  assert.equal(names.length, 1)
+  const bytes = await readFile(join(folder, names[0]))
+  assert.ok(!bytes.includes('mailUpload'))
+  const report = await readReport(key, bytes)
+  assert.equal(report.steps.length, 128)
+  assert.ok(report.steps.some((row) => row[2] === 'Messages'))
+  assert.ok(report.steps.some((row) => row[2] === 'mailUpload' && row[3] === 'NetworkError'))
+  assert.ok(!JSON.stringify(report).includes('Private'))
+  await assert.rejects(() =>
+    sealReport(key.viewer, { ...report, steps: [[Date.now(), 114, 'chat', 'arbitrary text']] }),
+  )
+  await p.close()
+  const reopened = await tab(site, { context: p.context })
+  await unlockHere(reopened)
+  await reopened.wait(watching)
+  await reopened.button('Sharing delivery checks')
+  await reopened.has('Last shared at', '.lastShared')
+  assert.ok(
+    (await fetchReport(key, endpoint, site.url)).steps.some((row) => row[3] === 'NetworkError'),
+  )
+  await reopened.closeModal()
+  await reopened.button('Stop sharing')
+  await reopened.wait('!' + watching)
+  await reopened.clean()
+})
+
+test('/debug opens local checks after unlock and only shares after reviewing an invitation', async (t) => {
+  const { site, files } = await inboxSite(t)
+  const p = await tab(site)
+  await p.enroll('Private profile')
+  await p.send('Page.navigate', { url: site.url + '/debug/' })
+  await p.wait(
+    "location.pathname==='/' && !location.hash && !!document.querySelector('.gate [name=password]')",
+  )
+  await unlockHere(p)
+  await p.has('Sharing is off', 'dialog')
+  assert.equal((await files()).length, 0)
+  const key = await createViewer(true)
+  await p.fill('invitation', site.url + '/' + link(key.viewer))
+  await p.button('Review invitation')
+  await ready(p, key)
+  await p.js("location.hash='#debug';true")
+  await p.has('Last shared at', '.lastShared')
+  await p.click('dialog .danger')
   await p.wait('!' + watching)
   await p.clean()
 })

@@ -349,7 +349,17 @@ node scripts/delivery-viewer.mjs read phone
 
 The first command creates a dedicated viewer key in `~/.local/state/302.social/delivery/` with owner-only permissions. Keep it out of repositories. The second prints the same invitation again. Confirm the eight words with the person sharing via a trusted channel. The third reads the latest summary on demand. No browser profile, listener, account keys or server changes are required on the viewer. Anyone with the invitation can replace the encrypted packet, so treat reports as hints and never as proof of identity. The viewer cannot control the app. Stop from the sharing bar. A fresh invitation needs a new approval.
 
-The unlocked browser sends the [closed numeric and enumerated report](docs/app/delivery-report.js) in an LLAP envelope with a separate purpose. Changes are coalesced for at least five seconds after an upload. A visible tab refreshes the summary every five minutes. The service sees IPs, sizes and times. One summary stays for up to seven days after the last upload. A helper can retain copies. Consent expires within 30 days, stays local to the device and is cleared on restore, a move to a hosted service or switching to Private. An offline device or outage can leave a stale summary. Check its timestamp first.
+Open [302.social/debug/](https://302.social/debug/) to see a local report, review a helper’s QR code or paste an invitation. Opening the page alone starts no sharing. Use `ongoing` instead of `new` to request an ongoing timeline. The user reviews the duration and confirms once in that browser. An existing timed invitation always stays timed.
+
+```sh
+node scripts/delivery-viewer.mjs ongoing tablet
+node scripts/delivery-viewer.mjs collect tablet
+node scripts/delivery-viewer.mjs history tablet
+```
+
+Run `collect` periodically on a trusted machine to save distinct encrypted snapshots. Collection and history reads prune the local archive to 128 snapshots from the past seven days per invitation. The key is on that same machine. Protect access to the computer and keep the invitation private. Use `read` for current status. A quiet collector does not prove a device is online.
+
+The unlocked browser sends the [closed numeric and enumerated report](docs/app/delivery-report.js) in an LLAP envelope with a separate purpose. Changes are coalesced for at least five seconds after an upload. A visible tab refreshes the summary every five minutes. The service sees IPs, sizes and times. One summary stays for up to seven days after the last upload. A helper can retain copies. Timed summaries expire within 30 days. Ongoing sharing also includes up to 128 fixed action and error codes from the past seven days, timestamped by the sending device. Its history is batched into encrypted browser storage. Abrupt tab closure can lose the last batch. Sharing stays local to the device and ends on Stop sharing, restore, a move to a hosted service or switching to Private. An offline device or outage can leave a stale summary. Check its timestamp first.
 
 Inbound counts messages in current conversations. Outbound counts classify the latest message written here per conversation. Saved here includes expired pickups and messages that might have travelled another way. Activity times and error categories cover the current unlocked session. A report from the recipient cannot identify an unsent message on someone else's device.
 

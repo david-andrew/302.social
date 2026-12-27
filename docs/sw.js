@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Bump this name when shipping the site. Only a complete bundle can take over.
-const version = '302-shell-113'
+const version = '302-shell-114'
 const scope = self.registration.scope
 const cacheName = version + '@' + scope
 const paths = [
@@ -9,6 +9,8 @@ const paths = [
   'mock/',
   'mock/index.html',
   'guide.html',
+  'debug/',
+  'debug/index.html',
   'host.html',
   'app/hosting.js',
   'app/device-pages.js',

@@ -6,6 +6,7 @@ import test from 'node:test'
 import { fixture } from './browser.mjs'
 import { tab, connect, transfer, phrase } from './flows.mjs'
 import { serve } from '../server.mjs'
+import { release as currentRelease } from '../docs/app/diagnostics.js'
 import { demoTarget } from '../docs/app/offline.js'
 
 test('the live site uses the isolated demo while offline and independent sites keep a local one', () => {
@@ -15,6 +16,11 @@ test('the live site uses the isolated demo while offline and independent sites k
   }
   for (const origin of ['http://127.0.0.1:3020', 'https://example.org', 'https://mock.302.social'])
     assert.equal(demoTarget(origin, true), 'mock/')
+})
+
+test('the version displayed in Settings matches the shipped worker', async () => {
+  const worker = await readFile(new URL('../docs/sw.js', import.meta.url), 'utf8')
+  assert.equal(worker.match(/const version = '302-shell-(\d+)'/)[1], String(currentRelease))
 })
 
 async function prepare(p) {
@@ -77,6 +83,11 @@ test('offline readiness notices a missing file and restores the public bundle wi
   assert.ok(await a.js('caches.has("302-unrelated")'))
   await a.closeModal()
   await disconnect(a)
+  await a.button('Account and settings')
+  await a.has('Version ' + currentRelease, '.versionRow')
+  await a.button('Check for updates')
+  await a.has('Connect to check for updates', '.appUpdates')
+  await a.closeModal()
   await a.button('Link up')
   await a.has('You’re offline', 'dialog .meetingStatus')
   assert.match(await a.code(), /^llap:meet:1:/)
@@ -132,6 +143,9 @@ test('a first visit that only reaches the landing page leaves the app usable wit
   await a.ready()
   assert.equal(await a.js('!!navigator.serviceWorker.controller'), false)
   await a.button('Account and settings')
+  await a.has('Version ' + currentRelease, '.versionRow')
+  await a.button('Check for updates')
+  await a.has('using the latest version', '.appUpdates')
   await a.button('Offline copy')
   await state(a, 'ready')
   assert.equal(await a.js(`!!document.querySelector(${JSON.stringify(line)})`), false)
@@ -209,14 +223,25 @@ test('a browser that blocks the saved copy says so once and still works', async 
 async function versions(t, initial) {
   const worker = await readFile(new URL('../docs/sw.js', import.meta.url), 'utf8')
   const account = await readFile(new URL('../docs/app/account.js', import.meta.url), 'utf8')
-  const release = { number: initial, incomplete: false }
+  const diagnostics = await readFile(new URL('../docs/app/diagnostics.js', import.meta.url), 'utf8')
+  const release = { number: initial, incomplete: false, checks: 0 }
   const site = await fixture(t, (req, res) => {
     if (release.incomplete && req.url === '/art/icon512.png') return res.writeHead(503).end()
     if (req.url === '/app/account.js') {
       res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' })
       return res.end(account + '\nwindow.testRelease=' + release.number)
     }
+    if (req.url === '/app/diagnostics.js') {
+      res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' })
+      return res.end(
+        diagnostics.replace(
+          'const release = ' + currentRelease,
+          'const release = ' + release.number,
+        ),
+      )
+    }
     if (req.url !== '/sw.js') return serve(req, res)
+    release.checks++
     res.writeHead(200, { 'Content-Type': 'text/javascript', 'Cache-Control': 'no-store' })
     res.end(worker.replace(/302-shell-\d+/, '302-shell-' + release.number))
   })
@@ -260,12 +285,28 @@ test('update just this tab from Settings while a second tab keeps its form and o
   const b = await tab(site, { context: a.context })
   await b.fill('password', 'work in progress')
   await a.button('Account and settings')
-  await a.button('Check for app updates')
+  await a.has('Version 10001', '.versionRow')
+  assert.equal(await a.js('document.querySelectorAll(".settingsMore[open]").length'), 0)
+  await a.fill('findSetting', 'app version')
+  assert.equal(
+    await a.js('document.querySelector(".settingsMenu").innerText.includes("No matching")'),
+    false,
+  )
+  await a.fill('findSetting', '')
+  await a.snap('app-version')
+  const before = release.checks
+  await a.button('Check for updates')
   await a.has('using the latest version', 'dialog')
+  assert.ok(release.checks > before)
   release.number++
-  await a.button('Check for app updates')
-  await a.has('A new version is ready', 'dialog')
+  await a.button('Check for updates')
+  await a.has('Version 10002 is ready', '.releaseReady')
+  await a.has('Version 10001', '.versionRow')
   await a.snap('app-update-ready')
+  // An already downloaded release must not prevent a newer manual check.
+  await a.button('Check for updates')
+  await a.has('Version 10002 is ready', '.releaseReady')
+  await a.wait('!document.querySelector(".versionRow button").disabled')
   await a.button('Reload this tab')
   await a.has('Welcome back', '.gate')
   assert.equal(await a.js('testRelease'), 10002)
@@ -273,6 +314,7 @@ test('update just this tab from Settings while a second tab keeps its form and o
   await a.button('Unlock')
   await a.ready()
   await a.button('Account and settings')
+  await a.has('Version 10002', '.versionRow')
   await a.has('Remember this device', 'dialog')
   assert.doesNotMatch(await a.js('document.querySelector("dialog").innerText'), /passkey/i)
   assert.equal(await b.js('document.querySelector("[name=password]").value'), 'work in progress')
@@ -294,7 +336,7 @@ test('an incomplete download leaves the active app usable and the same update ca
   await a.button('Account and settings')
   release.number++
   release.incomplete = true
-  await a.button('Check for app updates')
+  await a.button('Check for updates')
   await a.has('Couldn’t finish checking', 'dialog')
   assert.equal(await a.js('document.querySelector(".releaseReady").hidden'), true)
   assert.ok((await a.js(source)).includes('302-shell-10010'))
@@ -304,8 +346,8 @@ test('an incomplete download leaves the active app usable and the same update ca
   assert.equal(await b.js('testRelease'), 10010)
   await b.close()
   release.incomplete = false
-  await a.button('Check for app updates')
-  await a.has('A new version is ready', 'dialog')
+  await a.button('Check for updates')
+  await a.has('Version 10011 is ready', '.releaseReady')
   await a.button('Reload this tab')
   await a.has('Welcome back', '.gate')
   assert.equal(await a.js('testRelease'), 10011)

@@ -81,9 +81,9 @@ For interrupted links, open **My network → Unfinished meetings** while you’r
 
 ## People I know
 
-Open a profile in your network and choose **Add friend**. The other person can accept or decline. **People I know** combines accepted friends and in-person links. It is available for posts and profile items, online status and calls. **In-person links only** keeps its original narrower meaning. Following a writer does neither. See [friend requests](docs/guide.html#friends).
+Open a profile in your network and choose **We know each other → Send request**. The other person can confirm or decline. **People I know** includes in-person links and people who have confirmed with you that you know each other. You can choose this audience for posts and profile items, online status and calls. **In-person links only** keeps its original narrower meaning. Following a writer never changes either audience. See [how to confirm](docs/guide.html#friends).
 
-[LLAP friend requests](docs/protocol/protocol.md#optional-friend-requests) use two-person encrypted mail. Participants and timing remain visible. They do not produce conversation bubbles or unread counts. The personal audience is resolved to an exact list before encryption, checked again at publication and never used to create a path, weight a report or delegate recovery. Updates propagate through existing channels. A temporary loss of reach suspends the friendship. Blocking invalidates it even after unblocking.
+[LLAP requests](docs/protocol/protocol.md#optional-friend-requests) use two-person encrypted mail. Participants and timing remain visible. They do not produce conversation bubbles or unread counts. The personal audience is resolved to an exact list before encryption, checked again at publication and never used to create a path, weight a report or delegate recovery. Updates propagate through existing channels. A temporary loss of reach suspends the confirmation. Blocking invalidates it even after unblocking.
 
 ## Choose an audience
 
@@ -255,7 +255,7 @@ The app saves itself in the browser the first time it’s opened and keeps worki
 
 ### Update one tab
 
-Choose **Settings → Help and updates → Check for app updates**. After the [update](docs/guide.html#app-updates) is ready, **Reload this tab** respects the [sign-in setting](docs/guide.html#automatic-lock) for this browser. Finish calls and unsaved work first. Other windows can stay open.
+Open **Settings** to see the version running in this tab. Choose **Check for updates** beside it to request a fresh check. The new version number appears separately when the download completes. After the [update](docs/guide.html#app-updates) is ready, **Reload this tab** respects the [sign-in setting](docs/guide.html#automatic-lock) for this browser. Finish calls and unsaved work first. Other windows can stay open.
 
 The [service worker](docs/sw.js) activates after saving the complete public bundle. New navigations use it immediately. Older windows keep their assets while in use. A local cache records temporary browser window IDs and bundle names so a worker restart preserves those assignments. On subsequent visits the worker discards obsolete assignments and unused app bundles for its own scope.
 

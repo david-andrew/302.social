@@ -17,6 +17,33 @@ export async function deviceMenu(p) {
   await p.button('Account and settings')
   await p.button('Devices')
 }
+export async function openSync(p) {
+  await deviceMenu(p)
+  await p.button('Sync my devices')
+}
+export async function waitForSync(p, label, timeout = 15000) {
+  await openSync(p)
+  await p.wait(
+    'document.querySelector("dialog .syncDevices b")?.textContent===' + JSON.stringify(label),
+    timeout,
+  )
+  await p.closeModal()
+  assert.doesNotMatch(
+    await p.js('document.querySelector("main").innerText'),
+    /Waiting for pickup|Saved on both devices|Exchange updates ↗|Saved in this browser/,
+  )
+}
+export async function checkLocalProfile(p) {
+  await p.ready()
+  assert.doesNotMatch(
+    await p.js('document.querySelector("main").innerText'),
+    /Saved in this browser|Exchange updates ↗/,
+  )
+  await p.button('Account and settings')
+  await p.button('Shared relay')
+  await p.has('Saved in this browser', 'dialog')
+  await p.closeModal()
+}
 export async function pair(
   a,
   b,

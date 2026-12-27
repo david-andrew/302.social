@@ -3,7 +3,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fixture } from './browser.mjs'
 import { phrase, tab } from './flows.mjs'
-import { secondPhrase, deviceMenu, pair, privateSync, paste, code } from './pair.mjs'
+import {
+  secondPhrase,
+  deviceMenu,
+  pair,
+  privateSync,
+  paste,
+  code,
+  checkLocalProfile,
+} from './pair.mjs'
 async function post(p, text) {
   await p.button('New post')
   await p.fill('text', text)
@@ -115,7 +123,7 @@ test('pairing without a dictionary requires the visible five-group comparison on
   await b.click('.signupSetup summary')
   await b.button('Finish linking')
   await b.ready()
-  await b.has('Saved in this browser')
+  await checkLocalProfile(b)
   await a.clean()
   await b.clean()
 })

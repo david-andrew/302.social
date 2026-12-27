@@ -3,9 +3,9 @@
 // configuration. Neither the public inbox nor the room service is contacted.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tab, phrase } from './flows.mjs'
+import { tab, phrase, connect } from './flows.mjs'
 import { unlockHere } from './people-site.mjs'
-import { pair, secondPhrase, deviceMenu } from './pair.mjs'
+import { pair, secondPhrase, deviceMenu, openSync, waitForSync } from './pair.mjs'
 import { inboxSite } from './inbox-site.mjs'
 import { choosePhoto } from './chat-media.mjs'
 
@@ -26,16 +26,8 @@ async function post(p, text, privateItem = false) {
   await p.has(text, 'main .feed')
   await p.wait('!document.querySelector("dialog[open]")')
 }
-const ready = (p) =>
-  p.wait(
-    'document.querySelector("main .inboxSummary")?.textContent==="Ready for your other device"',
-    15000,
-  )
-const saved = (p) =>
-  p.wait(
-    'document.querySelector("main .inboxSummary")?.textContent==="Saved on both devices"',
-    30000,
-  )
+const ready = (p) => waitForSync(p, 'Waiting for pickup', 18000)
+const saved = (p) => waitForSync(p, 'Saved on both devices', 30000)
 const noOverflow = async (p) =>
   assert.equal(await p.js('document.body.scrollWidth<=innerWidth'), true)
 
@@ -66,9 +58,11 @@ test('automatic sync carries successive posts, a private post and a pet photo wh
   await mobile.button('Home')
   await ready(mobile)
   await mobile.snap('sync-pickup')
-  await mobile.button('Sync my devices')
-  await mobile.has('Ready for pickup', 'dialog')
+  await openSync(mobile)
+  await mobile.has('Update ready', 'dialog')
   await mobile.snap('sync-waiting')
+  await mobile.button('Check now')
+  await mobile.has('Checked just now. Updates are ready for pickup.', 'dialog .toast')
   await noOverflow(mobile)
   await mobile.closeModal()
   await mobile.close()
@@ -107,6 +101,37 @@ test('automatic sync carries successive posts, a private post and a pet photo wh
   await mobile.clean()
 })
 
+test('ordinary sync stays out of the feed and a post can still reach a friend by hand', async (t) => {
+  const { site } = await inboxSite(t)
+  const a = await tab(site, phone)
+  const laptop = await tab(site)
+  const friend = await tab(site)
+  await a.enroll('Quinn')
+  await friend.enroll('Ren')
+  await pair(a, laptop)
+  await laptop.close()
+  await connect(a, friend)
+  await post(a, 'Down by the lake')
+  await ready(a)
+  assert.equal(await a.js('document.querySelector("main .syncProblem").checkVisibility()'), false)
+  await a.button('Post options')
+  await a.has('other posts and network history', 'dialog')
+  await a.button('Exchange updates')
+  await friend.button('Account and settings')
+  await friend.button('Exchange updates')
+  await friend.accept(await a.packet())
+  await friend.has('Added', 'dialog')
+  await friend.closeModal()
+  await friend.has('Down by the lake', 'main .feed')
+  await a.closeModal()
+  await post(a, 'Note to myself', true)
+  await a.button('Post options')
+  assert.doesNotMatch(await a.js('document.querySelector("dialog").innerText'), /Exchange updates/)
+  await a.closeModal()
+  await a.clean()
+  await friend.clean()
+})
+
 test('existing linked browsers start syncing without relinking and stop when turned off', async (t) => {
   const { site, files } = await inboxSite(t)
   let a = await tab(site, { startPath: '/?legacy' })
@@ -121,8 +146,10 @@ test('existing linked browsers start syncing without relinking and stop when tur
   b = await reopen(site, b, secondPhrase, phone)
   // Neither browser asks. Unlocking a linked device is enough.
   for (const p of [a, b]) {
-    await p.wait('!!document.querySelector("main .inboxSummary")', 15000)
-    assert.equal(await p.js('!!document.querySelector(".syncOffer")'), false)
+    assert.doesNotMatch(
+      await p.js('document.querySelector("main").innerText'),
+      /Keep my devices in sync|Exchange updates|Saved in this browser/,
+    )
   }
   await noOverflow(b)
   // Both opened together, so the first copy can arrive on the next check.
@@ -135,19 +162,19 @@ test('existing linked browsers start syncing without relinking and stop when tur
   await saved(b)
   assert.equal((await files()).filter((b) => b.length > 228).length, 0)
   await b.snap('sync-saved')
-  await b.button('Sync my devices')
+  await openSync(b)
   await b.button('Turn off automatic sync here')
   await b.has('Turn on sync', 'dialog')
   await b.closeModal()
   await b.close()
   b = await reopen(site, b, secondPhrase, phone)
-  assert.equal(await b.js('!!document.querySelector(".syncOffer,.inboxSummary")'), false)
+  assert.equal(await b.js('!!document.querySelector(".syncProblem")'), false)
   await post(b, 'Held back')
-  await a.button('Sync my devices')
+  await openSync(a)
   await a.button('Check now')
   await a.closeModal()
   assert.equal(await a.js('document.body.innerText.includes("Held back")'), false)
-  await b.button('Sync my devices')
+  await openSync(b)
   await b.button('Turn on sync')
   await b.closeModal()
   await a.wait('document.querySelector(".feed").innerText.includes("Held back")', 15000)
@@ -163,6 +190,12 @@ test('an interrupted upload retries from the encrypted browser copy after unlock
   await pair(a, b)
   await a.close()
   await ready(b)
+  await b.js('window.dispatchEvent(new Event("offline"))')
+  await b.has('Your devices will sync when you reconnect', 'main')
+  await noOverflow(b)
+  await b.js('window.dispatchEvent(new Event("online"))')
+  await b.wait('document.querySelector("main .syncProblem")?.hidden')
+  await ready(b)
   await b.js(`(()=>{
     const send=window.fetch.bind(window)
     window.fetch=(url,options)=>{
@@ -171,7 +204,10 @@ test('an interrupted upload retries from the encrypted browser copy after unlock
     }
   })()`)
   await post(b, 'Just before losing reception')
-  await b.has('Can’t sync yet · Will retry', '.inboxSummary')
+  await b.has('Can’t sync your devices yet', 'main')
+  await b.button('Review sync')
+  await b.has('Can’t sync yet · Will retry', 'dialog')
+  await b.closeModal()
   await b.close()
   b = await reopen(site, b, secondPhrase, phone)
   await ready(b)
@@ -254,7 +290,7 @@ test('a slow upload cannot mark a newer post ready, and the next send skips a co
   await post(a, 'Second post while the first is still sending')
   await a.js('allowUpload()')
   await a.wait('writes.length===2')
-  await a.has('Syncing changes…', '.inboxSummary')
+  await waitForSync(a, 'Syncing changes…')
   await a.js('allowUpload()')
   await ready(a)
   b = await reopen(site, b, secondPhrase, phone)
@@ -282,11 +318,7 @@ test('two linked devices discover each other and sync while the original is clos
   await c.close()
   await post(a, 'one before shutting down')
   // The first linked phone was closed when the original approved the next one.
-  const waiting = async (p) =>
-    p.wait(
-      'document.querySelector(".inboxSummary")?.textContent==="Waiting for your devices"',
-      18000,
-    )
+  const waiting = ready
   await waiting(a)
   await a.close()
   c = await reopen(site, c, secondPhrase)
@@ -307,14 +339,7 @@ test('two linked devices discover each other and sync while the original is clos
   b = await reopen(site, b, secondPhrase, phone)
   await a.has('a note for later', '.feed')
   await a.has('from my new phone', '.feed')
-  await Promise.all(
-    [a, b, c].map((p) =>
-      p.wait(
-        'document.querySelector(".inboxSummary")?.textContent==="Saved on all your devices"',
-        50000,
-      ),
-    ),
-  )
+  await Promise.all([a, b, c].map((p) => waitForSync(p, 'Saved on all your devices', 50000)))
   const rows = await files()
   assert.equal(rows.length, 6)
   for (const file of rows)

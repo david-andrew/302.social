@@ -183,7 +183,7 @@ Recipients open the same attachment under **Messages → Open encrypted update**
 
 When linking your own devices on 302.social, leave **Keep my devices in sync** checked. If you paired before this feature, sync turns on the next time you unlock each browser, unless you chose to keep it off. The devices do not have to be open together. Your existing posts, pets and other profile changes merge, even if you edited both copies. Your own posts appear immediately without advancing the rest of the feed. Do not restore a backup to set up a second device.
 
-**Ready for your other device** means the encrypted update is waiting. **Saved on both devices** means the other client returned the matching receipt after saving. Keep the sender unlocked until the first status. Open it again after an interruption or if more than seven days pass. A closed browser does no work. Delivery to friends is separate.
+In **Settings → Devices → Sync my devices**, **Waiting for pickup** means the encrypted update is ready for pickup. **Saved on both devices** means the other client returned the matching receipt after saving. Keep the sender unlocked until the first status. Open it again after an interruption or if more than seven days pass. A closed browser does no work. Delivery to friends is separate.
 
 [Automatic sync](docs/app/inbox.js) uses the optional [LLAP device inbox](docs/protocol/protocol.md#asynchronous-device-inboxes) on browser-only profiles. The [small hosting service](sync/README.md) stores one encrypted update in each direction until pickup or expiry. No passphrase, private signing key or historical content keys are sent. Hosts see timing, network addresses, opaque capabilities and sizes. The service cannot recover your account. Keep separate backups.
 

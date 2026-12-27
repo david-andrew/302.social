@@ -11,7 +11,7 @@ import { fixture } from './browser.mjs'
 import { tab, phrase, connect, transfer } from './flows.mjs'
 import { identity } from '../docs/protocol/events.js'
 import { readTransferText } from '../docs/protocol/transfer.js'
-import { pair } from './pair.mjs'
+import { pair, checkLocalProfile } from './pair.mjs'
 
 const relaySource = new URL('../../llap/protocol/relay.js', import.meta.url)
 const options = { skip: !existsSync(relaySource) }
@@ -189,7 +189,7 @@ test(
     assert.equal(await a.js('document.querySelector("[name=retired]").validity.valid'), false)
     await a.click('[name=retired]')
     await a.button('Resume using this profile')
-    await a.has('Saved in this browser', 'main')
+    await checkLocalProfile(a)
     await a.button('Drafts')
     await a.has('Only in this browser', 'dialog')
     await a.button('Continue post')
@@ -259,7 +259,7 @@ test(
     await b.has('Review your latest change', 'dialog')
     await b.click('[name=retired]')
     await b.button('Resume using this profile')
-    await b.has('Saved in this browser', 'main')
+    await checkLocalProfile(b)
     const now = await packet(b)
     assert.equal(now.sender, old.sender)
     assert.equal(now.net.checkpoints[old.net.events.size - 1], old.net.tip)

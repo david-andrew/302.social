@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
 import { tab, phrase } from './flows.mjs'
 import { unlockHere, onRelay, peopleSite } from './people-site.mjs'
-import { pair, secondPhrase } from './pair.mjs'
+import { pair, secondPhrase, openSync } from './pair.mjs'
 import { saveBackup, openFile } from './backup.mjs'
 import { inboxSite } from './inbox-site.mjs'
 
@@ -140,7 +140,9 @@ test('private stops contact from one device only and automatic starts syncing ag
   assert.deepEqual(await choose(b, 'automatic'), ['sync'])
   assert.equal((await saved(b, secondPhrase)).sync, 'on')
   await b.closeModal()
-  await b.wait('!!document.querySelector("main .inboxSummary")')
+  await openSync(b)
+  await b.has('Turn off automatic sync here', 'dialog')
+  await b.closeModal()
   await open(b)
   await review(b, 'private')
   await shots(b, 'preset-review-paired')
@@ -163,7 +165,7 @@ test('private stops contact from one device only and automatic starts syncing ag
   await unlockHere(b, secondPhrase)
   await delay(1500)
   assert.deepEqual(await b.js('contacts'), [])
-  assert.equal(await b.js('!!document.querySelector(".syncOffer, .inboxSummary")'), false)
+  assert.equal(await b.js('!!document.querySelector(".syncProblem")'), false)
   await open(b)
   assert.equal(await current(b), 'private')
   await open(a)
@@ -222,7 +224,7 @@ test('automatic leaves sync off after a restore until the person turns it on the
     confirmSaves: false,
   })
   await c.closeModal()
-  assert.equal(await c.js('!!document.querySelector(".inboxSummary")'), false)
+  assert.equal(await c.js('!!document.querySelector(".syncProblem")'), false)
 
   await open(c)
   await review(c, 'automatic')

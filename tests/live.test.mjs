@@ -128,7 +128,10 @@ test(
     await a.snap('device-sync-connected')
     await a.closeModal()
     await b.closeModal()
-    await a.has('My devices connected', '.deviceSummary')
+    assert.doesNotMatch(
+      await a.js('document.querySelector("main").innerText'),
+      /My devices connected|Waiting for my other device/,
+    )
     assert.ok(await a.js('document.documentElement.scrollWidth<=window.innerWidth'))
     await a.snap('device-only-status')
     await a.button('Write a post')
@@ -195,7 +198,7 @@ test(
     await a.enroll('Rae')
     await pair(a, b)
     for (const p of [a, b]) {
-      await p.has('Sync my devices', 'main .syncLink')
+      await deviceMenu(p)
       assert.doesNotMatch(
         await p.js('document.querySelector("main").innerText'),
         /Exchange updates/,
@@ -395,10 +398,7 @@ test(
       await p.closeModal()
       await connected(p)
     }
-    await a.wait(
-      'document.querySelector(".liveSummary")?.textContent.includes("2 devices connected")',
-      12000,
-    )
+    await connected(a, '2 devices connected')
     await a.button('Messages')
     await a.button('New group')
     await a.fill('group', 'Dawn walk')

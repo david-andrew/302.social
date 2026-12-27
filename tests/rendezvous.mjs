@@ -131,5 +131,14 @@ export async function turnOff(p) {
   await p.has('Turn on direct connections', 'dialog')
   await p.closeModal()
 }
-export const connected = (p) =>
-  p.wait('document.querySelector(".liveSummary")?.textContent.includes("connected")', 15000)
+export async function connected(p, label = 'connected') {
+  await p.button('Account and settings')
+  await p.button('Direct connections')
+  await p.wait(
+    'document.querySelector("dialog .liveSummary")?.textContent.includes(' +
+      JSON.stringify(label) +
+      ')',
+    15000,
+  )
+  await p.closeModal()
+}

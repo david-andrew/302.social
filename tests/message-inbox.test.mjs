@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { tab, connect, transfer } from './flows.mjs'
 import { unlockHere } from './people-site.mjs'
 import { inboxSite } from './inbox-site.mjs'
-import { pair } from './pair.mjs'
+import { pair, waitForSync } from './pair.mjs'
 
 async function friends(t, legacy = false) {
   const { site, files } = await inboxSite(t)
@@ -241,10 +241,7 @@ test('a friend can reach an unlocked linked phone and the laptop that was away d
   await friend.has('Reply from the phone', '.bubbles')
   await phone.closeModal()
   await phone.button('Home')
-  await phone.wait(
-    'document.querySelector(".inboxSummary")?.textContent==="Ready for your other device"',
-    15000,
-  )
+  await waitForSync(phone, 'Waiting for pickup')
   await phone.close()
   await friend.close()
   const other = await reopen(site, laptop)

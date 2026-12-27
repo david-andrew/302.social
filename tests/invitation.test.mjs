@@ -6,7 +6,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { audio, record, ready, photo } from './chat-media.mjs'
 import { tab, connectRelay, phrase } from './flows.mjs'
 import { saveBackup, openFile } from './backup.mjs'
-import { pair, secondPhrase } from './pair.mjs'
+import { pair, secondPhrase, checkLocalProfile } from './pair.mjs'
 import { invitationText } from '../docs/protocol/relay-access.js'
 
 import { phone, options, setup, create, open, confirm, getInvite } from './invited.mjs'
@@ -454,12 +454,12 @@ test(
     await confirm(a)
     const copy = await tab(site, phone)
     await pair(a, copy, base, true, { connect: false })
-    await copy.has('Saved in this browser', 'main')
+    await checkLocalProfile(copy)
     assert.equal(await copy.js('window.serviceRequests'), 0)
     await copy.go()
     await copy.fill('password', secondPhrase)
     await copy.button('Unlock')
-    await copy.has('Saved in this browser', 'main')
+    await checkLocalProfile(copy)
     await copy.clean()
     const manual = await tab(site, phone)
     await pair(a, manual, base, true, {

@@ -223,6 +223,20 @@ test('a visitor sees setup, a returning person sees a lock, and samples touch no
   await a.fill('findSetting', '')
   await a.has('Automatic lock', 'dialog')
   assert.equal(await a.js('document.querySelectorAll(".settingsMore[open]").length'), 1)
+  // Start searching in the same task as opening a second section, before
+  // the browser has delivered its toggle event.
+  await a.js(`(() => {
+    const menu = document.querySelector('.settingsMenu')
+    const section = [...menu.querySelectorAll('.settingsMore > summary')]
+      .find(el => el.textContent.trim() === 'Storage and backups')
+    section.click()
+    const search = menu.querySelector('input')
+    search.value = 'lost phone'
+    search.dispatchEvent(new Event('input'))
+  })()`)
+  await a.fill('findSetting', '')
+  await a.has('Back up profile', 'dialog')
+  assert.equal(await a.js('document.querySelectorAll(".settingsMore[open]").length'), 2)
   await a.fill('findSetting', 'public key')
   await a.has('View public profile key', 'dialog')
   assert.ok(!(await a.js('document.querySelector("dialog .actions details").open')))

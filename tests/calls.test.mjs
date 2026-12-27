@@ -261,3 +261,38 @@ test(
     }
   },
 )
+
+test(
+  'an away contact can join while the caller waits, and cancelling never starts capture',
+  localOnly,
+  async (t) => {
+    const site = await localSite(t, true)
+    const a = await profile(site, 'Ravi'),
+      b = await profile(site, 'Tina')
+    await connect(a, b)
+    await b.close()
+    await a.js('(' + media.toString() + ')()')
+    await a.button('Messages')
+    await a.button('Message')
+    await start(a, true)
+    await a.has('Waiting for Tina to open and unlock 302', 'dialog')
+    await a.button('Cancel')
+    await a.wait('!!document.querySelector(".chatPane")')
+    assert.equal(await a.js('captures.length'), 0)
+    const next = await tab(site, { context: b.context })
+    await redirectLocal(next)
+    await next.js('(' + media.toString() + ')()')
+    const { unlockHere } = await import('./people-site.mjs')
+    await start(a, false)
+    await unlockHere(next)
+    await next.wait('document.body.innerText.includes("is calling")', 13000)
+    await answer(next, false)
+    await joined(a)
+    assert.deepEqual(await a.js('captures.map(t=>t.kind)'), ['audio'])
+    await next.button('End call')
+    await stopped(a)
+    await stopped(next)
+    await a.clean()
+    await next.clean()
+  },
+)

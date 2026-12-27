@@ -263,7 +263,7 @@ test(
 )
 
 test(
-  'an away contact can join while the caller waits, and cancelling never starts capture',
+  'an away contact can join while the caller waits, and cancelling releases local capture',
   localOnly,
   async (t) => {
     const site = await localSite(t, true)
@@ -278,7 +278,7 @@ test(
     await a.has('Waiting for Tina to open and unlock 302', 'dialog')
     await a.button('Cancel')
     await a.wait('!!document.querySelector(".chatPane")')
-    assert.equal(await a.js('captures.length'), 0)
+    await stopped(a)
     const next = await tab(site, { context: b.context })
     await redirectLocal(next)
     await next.js('(' + media.toString() + ')()')
@@ -288,11 +288,99 @@ test(
     await next.wait('document.body.innerText.includes("is calling")', 13000)
     await answer(next, false)
     await joined(a)
-    assert.deepEqual(await a.js('captures.map(t=>t.kind)'), ['audio'])
+    assert.deepEqual(await a.js('captures.filter(t=>t.readyState==="live").map(t=>t.kind)'), [
+      'audio',
+    ])
     await next.button('End call')
     await stopped(a)
     await stopped(next)
     await a.clean()
     await next.clean()
+  },
+)
+
+test(
+  'a denied call can ask again from the tap and the recipient can answer by voice after a block',
+  localOnly,
+  async (t) => {
+    const site = await localSite(t, true)
+    const a = await profile(site, 'Ravi'),
+      b = await profile(site, 'Tina')
+    await connect(a, b)
+    for (const p of [a, b]) {
+      await p.js('(' + media.toString() + ')()')
+      await p.js(`(()=>{
+      const original = navigator.mediaDevices.getUserMedia
+      globalThis.requests=[]
+      navigator.mediaDevices.getUserMedia=async constraints=>{
+        requests.push([constraints.audio,!!constraints.video])
+        if(requests.length===1)throw new DOMException('denied','NotAllowedError')
+        return original(constraints)
+      }
+   })()`)
+    }
+    await a.button('Messages')
+    await a.button('Message')
+    assert.equal(
+      await a.js(
+        `(()=>{document.querySelector('[aria-label="Video call"]').click();return requests.length})()`,
+      ),
+      1,
+    )
+    await a.has('Ask again', 'dialog')
+    assert.equal(await b.js('requests.length'), 0)
+    await a.button('Ask again')
+    await answer(b, true)
+    await b.has('Ask again', 'dialog')
+    assert.equal(await b.js('captures.length'), 0)
+    await b.button('Use voice instead')
+    await joined(a)
+    await joined(b)
+    assert.deepEqual(await a.js('requests'), [
+      [true, true],
+      [true, true],
+    ])
+    assert.deepEqual(await b.js('requests'), [
+      [true, true],
+      [true, false],
+    ])
+    await b.js(
+      `(()=>{const get=navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia=async()=>{navigator.mediaDevices.getUserMedia=get;throw new DOMException('blocked','NotAllowedError')}})()`,
+    )
+    await b.button('Camera on')
+    await b.has('Allow access to your camera', 'dialog')
+    await a.has('In a call', 'dialog')
+    await b.button('Ask again')
+    await a.wait('document.querySelector(".callTile:not(.self) video")?.videoWidth>0')
+    await a.button('End call')
+    await stopped(a)
+    await stopped(b)
+    await a.clean()
+    await b.clean()
+  },
+)
+
+test(
+  'cancelling during a permission prompt releases late tracks without inviting anyone',
+  localOnly,
+  async (t) => {
+    const site = await localSite(t, true)
+    const a = await profile(site, 'Ravi'),
+      b = await profile(site, 'Tina')
+    await connect(a, b)
+    await a.js('(' + media.toString() + ')()')
+    await a.js(
+      `(()=>{const get=navigator.mediaDevices.getUserMedia;navigator.mediaDevices.getUserMedia=async opts=>{await new Promise(r=>globalThis.finishPermission=r);return get(opts)}})()`,
+    )
+    await a.button('Messages')
+    await a.button('Message')
+    await start(a, true)
+    await a.wait('!!globalThis.finishPermission')
+    await a.button('Cancel')
+    await a.js('finishPermission()')
+    await stopped(a)
+    assert.ok(await b.js('!document.querySelector(".callBar")'))
+    await a.clean()
+    await b.clean()
   },
 )

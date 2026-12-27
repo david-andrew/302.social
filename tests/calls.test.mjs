@@ -25,7 +25,6 @@ const stopped = (p) =>
 const joined = (p) => p.has('In a call', 'dialog')
 async function start(a, video) {
   await a.button(video ? 'Video call' : 'Voice call')
-  await a.button(video ? 'Start video call' : 'Start voice call')
 }
 async function answer(b, video) {
   await b.button('View call')
@@ -228,5 +227,37 @@ test(
     await connected(b)
     await a.clean()
     await b.clean()
+  },
+)
+
+test(
+  'one tap on Video rings a default profile without enabling history exchange',
+  localOnly,
+  async (t) => {
+    const site = await localSite(t, true)
+    const a = await profile(site, 'Ravi'),
+      b = await profile(site, 'Tina')
+    await connect(a, b)
+    for (const p of [a, b]) await p.js('(' + media.toString() + ')()')
+    await a.button('Messages')
+    await a.button('Message')
+    await start(a, true)
+    await b.has('is calling')
+    assert.equal(await b.js('captures.length'), 0)
+    await answer(b, true)
+    await joined(a)
+    await joined(b)
+    for (const p of [a, b])
+      await p.wait('document.querySelector(".callTile:not(.self) video")?.videoWidth>0')
+    await a.button('End call')
+    await stopped(a)
+    await stopped(b)
+    for (const p of [a, b]) {
+      await p.closeModal()
+      await p.button('Account and settings')
+      await p.button('Direct connections')
+      await p.has('Turn on direct connections', 'dialog')
+      await p.clean()
+    }
   },
 )

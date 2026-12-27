@@ -8,8 +8,13 @@ import { createServer, connect } from 'node:net'
 import { fixture } from './browser.mjs'
 import { serve } from '../server.mjs'
 export const localOnly = { skip: !process.env.RENDEZVOUS_PATH }
-export async function localSite(t) {
+export async function localSite(t, automatic = false) {
   const site = await fixture(t, (req, res) => {
+    if (automatic && req.url === '/app/inbox-service.js')
+      return res
+        .writeHead(200, { 'content-type': 'text/javascript' })
+        .end("export const automaticCalls=true;export const inboxURL=location.origin+'/box'")
+    if (automatic && req.url === '/box') return res.writeHead(204).end()
     if (req.url === '/test')
       return res
         .writeHead(200, { 'content-type': 'text/html' })

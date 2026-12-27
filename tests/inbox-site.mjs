@@ -18,7 +18,7 @@ export async function inboxSite(t) {
       return res
         .writeHead(200, { 'Content-Type': 'text/javascript' })
         .end(
-          'export const inboxURL=location.search==="?legacy"?"":' +
+          'export const automaticCalls=false;export const inboxURL=location.search==="?legacy"?"":' +
             JSON.stringify(host + '/302-sync/v1/box'),
         )
     if (['/', '/index.html', '/?legacy'].includes(req.url))

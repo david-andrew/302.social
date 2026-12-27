@@ -73,8 +73,8 @@ const src = (p, selector) => p.js(`document.querySelector(${JSON.stringify(selec
 const hasImage = (p, selector) =>
   p.wait(`document.querySelector(${JSON.stringify(selector)})?.naturalWidth > 0`)
 async function editor(p) {
-  await p.button('Account and settings')
-  await p.click('dialog .settingRow:has(.i-Pencil) button')
+  await p.button('Profile')
+  await p.button('Edit profile')
   await p.click('dialog .i-Image')
   await p.wait('!!document.querySelector("dialog .portraitPreview")')
 }
@@ -87,10 +87,10 @@ test('choose, replace and remove a photo that a friend sees beside the name', as
   await a.enroll('Fern')
   await b.enroll('Cody')
   // Unsaved words stay put while the photo is open.
-  await a.button('Account and settings')
-  await a.click('dialog .settingRow:has(.i-Pencil) button')
+  await a.button('Profile')
+  await a.button('Edit profile')
   await a.fill('bio', 'Paints the harbor')
-  await a.click('dialog .i-Image')
+  await a.button('Add a photo')
   await choose(a, 25, { type: 'text/plain', raw: 'not a picture' })
   await a.wait('!!document.querySelector(".toast.problem")')
   await a.js('document.querySelector(".toast").click()')
@@ -132,7 +132,7 @@ test('choose, replace and remove a photo that a friend sees beside the name', as
   await a.snap('profile-editor')
   await a.click(saveButton)
   await a.has('Profile updated.')
-  await a.closeModal()
+  await a.button('Home')
   assert.equal(await src(a, '.account .face img'), chosen.src)
   assert.equal(
     await a.js('document.querySelector(".account .face").getAttribute("aria-hidden")'),
@@ -229,8 +229,17 @@ test('a linked device can set the photo, and a backup brings it back', async (t)
   const b = await tab(site, { width: 390, height: 844 })
   await a.enroll('Imre')
   await pair(a, b)
+  for (const device of [a, b]) {
+    await device.button('Account and settings')
+    await device.has('Privacy', '.settingsMenu')
+    assert.doesNotMatch(
+      await device.js('document.querySelector(".settingsMenu").textContent'),
+      /Edit profile|Profile photo/,
+    )
+    await device.closeModal()
+  }
   await b.button('Profile')
-  await b.click('main .i-Image')
+  await b.button('Add a photo')
   await choose(b, 140)
   await waitForCrop(b)
   await b.click(saveButton)

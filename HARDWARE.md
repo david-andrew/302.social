@@ -40,6 +40,7 @@ Use **Link up** on both screens. Scan each other, read the eight words together 
 - [ ] **G4 · Audience.** With A–B–C linked, A shares a test picture with direct contacts. B can open it and C cannot. A links with C later. The old picture stays limited until A changes its audience.
 - [ ] **G5 · Poor signal.** Interrupt delivery of a test message, then reconnect. Record the words shown before delivery, after retry and at the recipient. Look for lost drafts, duplicate messages and misleading delivery claims.
 - [ ] **G6 · Away at different times.** On current browser profiles, turn on **Message delivery** for three friends. Leave direct connections off. Close one phone, send two messages and wait for **Ready for pickup** or a partial group confirmation. Close the sender. Reopen and unlock the other phone. Check both messages arrive once, then reply. Reopen the sender and check for **Delivered** and the reply. Repeat across Wi-Fi and mobile data. Note delays and whether a draft survived.
+- [ ] **G7 · Missing message on a linked phone.** With a second device already paired, link to a friend on the phone while the laptop is closed. Receive a message with 302 open and unlocked, reply, then check both devices. If using delivery checks, verify the code and counts separately on each browser, lock and unlock, then stop sharing on one and confirm that only the other continues.
 
 ## Daily use and access
 

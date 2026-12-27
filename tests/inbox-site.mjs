@@ -45,5 +45,5 @@ export async function inboxSite(t) {
     const names = (await readdir(directory)).filter((name) => name.startsWith('box-'))
     return Promise.all(names.map((name) => readFile(join(directory, name))))
   }
-  return { site, files }
+  return { site, files, endpoint: host + '/302-sync/v1/box' }
 }

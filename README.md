@@ -337,6 +337,24 @@ To replace a device, use **I have a profile → Restore from a backup**. A full 
 
 ## Troubleshooting with permission
 
+### Ongoing delivery checks
+
+For a missing message, [delivery checks](docs/guide.html#delivery-checks) share one encrypted summary per consenting browser. Give each device its own private invitation. Use Node.js to run the [viewer](scripts/delivery-viewer.mjs) outside the website. Replace `phone` with a fresh local label for each invitation.
+
+```sh
+node scripts/delivery-viewer.mjs new phone
+node scripts/delivery-viewer.mjs link phone
+node scripts/delivery-viewer.mjs read phone
+```
+
+The first command creates a dedicated viewer key in `~/.local/state/302.social/delivery/` with owner-only permissions. Keep it out of repositories. The second prints the same invitation again. Confirm the eight words with the person sharing via a trusted channel. The third reads the latest summary on demand. No browser profile, listener, account keys or server changes are required on the viewer. Anyone with the invitation can replace the encrypted packet, so treat reports as hints and never as proof of identity. The viewer cannot control the app. Stop from the sharing bar. A fresh invitation needs a new approval.
+
+The unlocked browser sends the [closed numeric and enumerated report](docs/app/delivery-report.js) in an LLAP envelope with a separate purpose. Changes are coalesced for at least five seconds after an upload. A visible tab refreshes the summary every five minutes. The service sees IPs, sizes and times. One summary stays for up to seven days after the last upload. A helper can retain copies. Consent expires within 30 days, stays local to the device and is cleared on restore, a move to a hosted service or switching to Private. An offline device or outage can leave a stale summary. Check its timestamp first.
+
+Inbound counts messages in current conversations. Outbound counts classify the latest message written here per conversation. Saved here includes expired pickups and messages that might have travelled another way. Activity times and error categories cover the current unlocked session. A report from the recipient cannot identify an unsent message on someone else's device.
+
+### Temporary troubleshooting
+
 [Local recording and live help](docs/guide.html#troubleshooting) are off by default. Open the [viewer](https://302.social/#diagnostic-viewer) in a separate browser. Its public address and expiry are in the link fragment. The person reporting must approve that address and can stop from the recording bar. Do not send a viewer link you received to someone else. Compare the displayed code over a channel you trust.
 
 [Diagnostic events](docs/app/diagnostics.js) come from a fixed vocabulary with coarse browser information and bounded numeric state. There is no free-text logging API or remote command channel. Recording uses session storage for up to 200 entries in 30 minutes, including lock screen activity. The report can survive a reload. Closing the tab ends live delivery. Expired data is discarded when the application next runs. A receiver can retain copies. The browser may restore a closed tab, so stop explicitly on a shared machine.

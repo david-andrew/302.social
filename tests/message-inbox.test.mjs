@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { tab, connect } from './flows.mjs'
 import { unlockHere } from './people-site.mjs'
 import { inboxSite } from './inbox-site.mjs'
+import { pair } from './pair.mjs'
 
 async function friends(t, legacy = false) {
   const { site, files } = await inboxSite(t)
@@ -77,7 +78,7 @@ test('an older profile can opt in, send a previously local message and receive w
   await writer.snap('turn-on')
   assert.equal((await files()).length, 0)
   await writer.button('Turn on message delivery')
-  await chat(writer)
+  await writer.button('Review saved message')
   // Open the conversation while the home screen's first empty check is in flight.
   await reader.js(`(() => {
     const original = fetch
@@ -96,6 +97,10 @@ test('an older profile can opt in, send a previously local message and receive w
   await writer.wait('document.querySelector(".copyStatus").open')
   await writer.button('Send saved messages')
   await settled(writer, 'Ready for pickup')
+  await writer.closeModal()
+  await writer.button('Messages')
+  await writer.has('Ready for pickup', '.outboundState')
+  await writer.click('.threadList button')
   await reader.js('window.finishCheck()')
   await reader.has('Earlier message', '.bubbles')
   await send(reader, 'Got it')
@@ -185,4 +190,44 @@ test('a second send during the first upload reaches the same offline recipient',
   await reader.has('Meet at the station', '.bubbles')
   await reader.has('Use the east entrance', '.bubbles')
   await reader.clean()
+})
+
+test('a friend can reach an unlocked linked phone and the laptop that was away during the meeting', async (t) => {
+  const { site } = await inboxSite(t)
+  const laptop = await tab(site)
+  const phone = await tab(site, { width: 360, height: 760 })
+  const friend = await tab(site)
+  await laptop.enroll('River')
+  await pair(laptop, phone)
+  await laptop.close()
+  await friend.enroll('Rowan')
+  await connect(phone, friend)
+  await phone.button('Messages')
+  await chat(friend)
+  await send(friend, 'Your message arrived')
+  await phone.wait(
+    'document.querySelector("main").innerText.includes("Your message arrived")',
+    15000,
+  )
+  await phone.click('.threadList button')
+  await phone.has('Your message arrived', '.bubbles')
+  await send(phone, 'Reply from the phone')
+  await friend.has('Reply from the phone', '.bubbles')
+  await phone.closeModal()
+  await phone.button('Home')
+  await phone.wait(
+    'document.querySelector(".inboxSummary")?.textContent==="Ready for your other device"',
+    15000,
+  )
+  await phone.close()
+  await friend.close()
+  const other = await reopen(site, laptop)
+  await other.button('Messages')
+  await other.wait(
+    'document.querySelector("main").innerText.includes("Reply from the phone")',
+    15000,
+  )
+  await other.click('.threadList button')
+  await other.has('Your message arrived', '.bubbles')
+  await other.clean()
 })

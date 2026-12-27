@@ -54,7 +54,7 @@ test('two new friends can send while one is away, close the sender and pick up b
   for (const line of ['first train', 'two tickets']) await reader.has(line, '.bubbles')
   const sender = await reopen(site, a)
   await chat(sender)
-  await settled(sender, 'Delivered', 2)
+  await settled(sender, 'Seen', 2)
   await send(sender, 'Third message')
   await reader.has('Third message', '.bubbles')
   assert.equal(
@@ -145,10 +145,15 @@ test('a three-person chat reaches both friends even when the first friend missed
     await p.click('.threadList button')
     await p.has('Sunday works for us', '.bubbles')
   }
-  await settled(a, 'Delivered')
+  await settled(a, 'Seen by 2 of 2')
+  await a.click('.copyStatus summary')
+  await a.has('Brook', '.copyStatus small')
+  await a.has('Cam', '.copyStatus small')
+  await a.snap('group-seen')
   await send(reader, 'See you then')
   await c.has('See you then', '.bubbles')
   await a.has('See you then', '.bubbles')
+  await settled(reader, 'Seen by 2 of 2')
   await c.button('React to message')
   await c.button('React with 🎉')
   for (const p of [a, reader]) {
@@ -295,4 +300,87 @@ test('emoji reactions travel with encrypted messages, keep drafts and can be cha
     assert.equal(await p.js('document.querySelectorAll(".messageLine").length'), 1)
     await p.clean()
   }
+})
+
+test('previews only deliver, visible chat sends seen, and quiet reading stays private', async (t) => {
+  const { a, b } = await friends(t)
+  await chat(a)
+  await b.button('Messages')
+  await send(a, 'Lunch?')
+  await b.wait('document.querySelector(".threadPreview")?.innerText.includes("Lunch?")', 12000)
+  await settled(a, 'Delivered')
+  assert.equal(
+    await a.js('document.querySelectorAll("[data-mark=delivered] .messageTicks svg").length >= 2'),
+    true,
+  )
+  await a.fill('text', 'Draft stays here')
+  await a.js('window.originalComposer=document.querySelector("dialog [name=text]");true')
+  await b.click('.openChat')
+  await settled(a, 'Seen')
+  assert.equal(await a.js('document.querySelector("dialog [name=text]").value'), 'Draft stays here')
+  assert.ok(await a.js('window.originalComposer===document.querySelector("dialog [name=text]")'))
+  await a.snap('seen')
+  await b.closeModal()
+  await b.button('Account and settings')
+  await b.button('Message delivery')
+  await b.click('[name=readReceipts]')
+  await b.has('Read receipts off.')
+  await b.closeModal()
+  await b.click('.openChat')
+  await send(a, 'Tomorrow?')
+  await b.has('Tomorrow?', '.bubbles')
+  await b.wait('!document.querySelector("nav [data-unread]")')
+  await settled(a, 'Delivered')
+  await send(b, 'Yes')
+  await a.has('Yes', '.bubbles')
+  await settled(a, 'Seen')
+  assert.equal(await a.js('document.querySelectorAll(".messageLine").length'), 3)
+  await a.clean()
+  await b.clean()
+})
+
+test('a letter needs to be opened before it gets a seen receipt', async (t) => {
+  const { a, b } = await friends(t)
+  await chat(a)
+  await chat(b)
+  await a.button('Letter')
+  await a.fill('subject', 'Postcard')
+  await a.fill('text', 'Greetings!')
+  await a.button('Send letter')
+  await b.has('Postcard', '.privateLetter')
+  await settled(a, 'Delivered')
+  await b.click('.privateLetter summary')
+  await b.has('Greetings!', '.privateLetter')
+  await settled(a, 'Seen')
+  await a.closeModal()
+  await a.has('Seen', '.outboundState')
+  await a.clean()
+  await b.clean()
+})
+
+test('a new send during pickup is read again without acknowledging the wrong packet', async (t) => {
+  const { a, b, site } = await friends(t)
+  await chat(a)
+  await chat(b)
+  await b.js(`(()=>{
+    const request=fetch
+    window.fetch=(url,options)=>{
+      if(options?.method==="DELETE" && !window.ack)
+        return new Promise(resolve=> window.ack=()=>resolve(request(url,options)))
+      return request(url,options)
+    }
+  })()`)
+  await send(a, 'First check')
+  await b.wait('!!window.ack')
+  await send(a, 'Second check')
+  await a.wait(
+    'document.querySelector(".messageLine:last-child summary")?.textContent==="Ready for pickup"',
+  )
+  await b.js('window.ack()')
+  await b.has('Second check', '.bubbles')
+  await settled(a, 'Seen', 2)
+  assert.equal(await b.js('document.querySelectorAll(".messageLine").length'), 2)
+  assert.match(site.errors.shift(), /412 \(Precondition Failed\)/)
+  await a.clean()
+  await b.clean()
 })

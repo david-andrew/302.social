@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { pickupNotice, previewStatus } from './message-delivery.js'
-import { mailEnabled } from './message-inbox.js'
+import { pickupNotice, previewStatus, copyStatus } from './message-delivery.js'
+import { mailEnabled, sendReadReceipts } from './message-inbox.js'
 import { deviceName } from './device-names.js'
 import { messageGroups } from './profile-items.js'
 import {
@@ -39,7 +39,7 @@ import {
   reactionChoices,
   reactionTarget,
 } from '../protocol/mail.js'
-import { conversationStatus, copyStatus } from './live-view.js'
+import { conversationStatus } from './live-view.js'
 import { callActions } from './call-view.js'
 import { draftRows, draftStamp, draftChoices } from './drafts.js'
 import { chatDevices } from './audience.js'
@@ -394,7 +394,7 @@ export function newGroup(a, m) {
   )
 }
 
-// Seeing a message is a private preference. Never mark an entire conversation
+// Only acknowledge visible, decrypted content. Never mark an entire conversation
 // from its newest timestamp. Older messages may arrive after a second device
 // syncs, or still be waiting above the fold.
 function unreadJump(a, m, id, signal) {
@@ -422,7 +422,7 @@ function unreadJump(a, m, id, signal) {
   signal.addEventListener('abort', remove, { once: true })
   return jump
 }
-function reading(a, m, signal, thread) {
+function reading(a, m, signal, thread, access) {
   const { s } = a
   if (!thread?.unread.length) return
   const pending = new Set(thread.unread.map((e) => e.id))
@@ -435,10 +435,17 @@ function reading(a, m, signal, thread) {
     const ids = [...visible].filter((id) => pending.has(id))
     if (!ids.length) return
     for (const id of ids) pending.delete(id)
+    const share = !access.changed && sendReadReceipts(s)
     void s
       .changePreferences((prefs) => {
-        if (!s.canChat(m.members)) return
-        for (const id of ids) prefs.seenActivity.add(id)
+        if (!s.canChat(m.members)) return []
+        const fresh = ids.filter((id) => !prefs.seenActivity.has(id))
+        for (const id of fresh) prefs.seenActivity.add(id)
+        return fresh
+      })
+      .then((fresh) => {
+        // Local unread counts are independent of whether a receipt can be sent.
+        if (share && fresh.length) return s.sendSeen(m.members, fresh, access.slots).catch(() => {})
       })
       .catch(() => {
         for (const id of ids) pending.add(id)
@@ -467,8 +474,11 @@ function reading(a, m, signal, thread) {
   document.addEventListener('visibilitychange', save, { signal })
   return (line, id) => {
     if (!pending.has(id)) return
-    lines.set(line, id)
-    observer.observe(line)
+    // A collapsed letter exposes only its subject. Observe the actual body.
+    const content = line.querySelector('.privateLetter p, .privateMedia, :scope > p')
+    if (!content) return
+    lines.set(content, id)
+    observer.observe(content)
   }
 }
 function initDraft(a, m, id) {
@@ -653,7 +663,7 @@ export function reactTo(a, m, signal) {
   if (
     !s.canChat(members) ||
     !reactionTarget(s.net, members, target) ||
-    s.shared.reactionRecords.get(target)
+    s.shared.mailControls.get(target)
   )
     return stack(
       title('Message unavailable'),
@@ -811,7 +821,7 @@ function bubble(a, m, signal, body, e, read, access) {
 // Capture only an ID and an offset. A new message, a changed audience, or a
 // return from a letter can replace every visible line in one render.
 function showMessages(a, m, signal, thread, body, visible, access) {
-  const observe = reading(a, m, signal, thread)
+  const observe = reading(a, m, signal, thread, access)
   const opened = new Map()
   const read = (e) => {
     if (!opened.has(e.id)) opened.set(e.id, readLine(a.s, e))
@@ -1147,13 +1157,32 @@ export function chat(a, m, signal) {
     m.load()
     m.fromSync = !m.conflict && s.prefs.drafts.has(id)
   }
-  const tip = s.net.tip
+  // A receipt by itself shouldn't replace the composer, stop a voice note
+  // or collapse an open status. The log only grows by verified appends.
+  let count = s.net.events.size
+  const keys = s.prefs.historyKeys.size
+  function sameConversation() {
+    if (s.prefs.historyKeys.size !== keys) return false
+    if (s.net.events.size === count) return true
+    let i = 0
+    for (const key of s.net.events.keys()) {
+      if (++i <= count) continue
+      if (
+        s.shared.mailControls.get(key)?.mode !== 'seen' &&
+        s.shared.records.get(key)?.value.kind !== 'seen'
+      )
+        return false
+    }
+    count = s.net.events.size
+    a.messages.update()
+    return true
+  }
   const deliveryChoice = s.prefs.transport.get('mail')
   a.messages.watch(members, signal)
   m.keep = () =>
     deliveryChoice === s.prefs.transport.get('mail') &&
     s.canChat(members) &&
-    (m.sending || (s.net.tip === tip && (m.dirty || m.saving || !m.stale())))
+    (m.sending || (sameConversation() && (m.dirty || m.saving || !m.stale())))
   m.openLetters ??= new Set()
   m.openPhotos ??= new Set()
   m.heading = title(m.draft.group || names)

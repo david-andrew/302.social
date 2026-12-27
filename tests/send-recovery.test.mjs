@@ -84,7 +84,7 @@ test(
     await a.button('Send message')
     await a.has('Or Sunday?', '.bubbles')
     assert.equal(count(service.r, 'mail'), 2)
-    assert.equal(await a.js('document.querySelectorAll(".copyStatus").length'), 1)
+    assert.equal(await a.js('document.querySelectorAll(".copyStatus:not([hidden])").length'), 1)
     await a.clean()
   },
 )

@@ -341,3 +341,25 @@ test(
     await d.clean()
   },
 )
+
+test(
+  'a shared service returns seen marks without sending an alertable chat message',
+  options,
+  async (t) => {
+    const { join, r } = await groupSite(t)
+    const a = await join('Robin')
+    const b = await join('Avery')
+    await connectRelay(a, b, r)
+    await a.button('Messages')
+    await a.button('Message')
+    await send(a, 'Hi from the park')
+    await a.has('Saved by the service', '.copyStatus')
+    await b.button('Open conversation')
+    await b.has('Hi from the park', '.bubbles')
+    await a.has('Seen', '.copyStatus summary')
+    assert.equal([...r.net.events.values()].filter((e) => e.body.type === 'mail').length, 1)
+    assert.equal(await a.js('document.querySelectorAll(".messageLine").length'), 1)
+    await a.clean()
+    await b.clean()
+  },
+)

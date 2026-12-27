@@ -22,7 +22,13 @@ import {
   string,
   sortedKeys,
 } from '../protocol/fields.js'
-import { possibleReaction, reactionTarget, openMail, canOpen } from '../protocol/mail.js'
+import {
+  possibleMailControl,
+  conversationTarget,
+  seenTargets,
+  openMail,
+  canOpen,
+} from '../protocol/mail.js'
 import { extension } from '../protocol/extensions.js'
 import { parseJson } from '../protocol/codec.js'
 import { archiveCard, bonds } from '../protocol/bonds.js'
@@ -133,6 +139,7 @@ function displayRequests(net, data) {
 }
 
 function validContent(value) {
+  if (matches(value, { kind: literal('seen'), targets: seenTargets })) return true
   if (matches(value, { kind: literal('post'), body: postBody })) return true
   if (matches(value, { kind: literal('photo'), pet: id, post: id, member: id })) return true
   if (matches(value, { kind: literal('bio'), text: string(240, true) })) return true
@@ -150,8 +157,9 @@ const later = (a, b) => !b || a.time > b.time || (a.time === b.time && a.id > b.
 export function emptyVisibility() {
   return {
     records: new Map(),
-    reactionRecords: new Map(),
+    mailControls: new Map(),
     reactions: new Map(),
+    readers: new Map(),
     agreements: new Map(),
     profiles: new Map(),
     bios: new Map(),
@@ -166,22 +174,33 @@ export function emptyVisibility() {
   }
 }
 
+function indexSeen(net, me, data, author, members, targets) {
+  if (!members.includes(me.id) || !net.canConverse(members)) return
+  for (const id of targets) {
+    const original = conversationTarget(net, members, id)
+    if (!original || original.author === author || data.mailControls.get(id)) continue
+    if (!data.readers.has(id)) data.readers.set(id, new Set())
+    data.readers.get(id).add(author)
+  }
+}
+
 // An ordinary message can have the same size. Only retain the authenticated
 // choice or a negative result, never the text of a matching message.
-async function indexReaction(net, me, prefs, before, data, e) {
+async function indexMailControl(net, me, prefs, before, data, e) {
   if (!canOpen(net, me, e)) return
-  let choice = before?.reactionRecords?.get(e.id)
+  let choice = before?.mailControls?.get(e.id)
   if (choice === undefined) {
     try {
       const payload = await openMail(net, me, e, prefs.historyKeys.get(e.id))
-      choice = payload.mode === 'reaction' ? payload : null
+      choice = payload.mode === 'reaction' || payload.mode === 'seen' ? payload : null
     } catch {
       // The original device might share a missing history key later.
       return
     }
   }
-  data.reactionRecords.set(e.id, choice)
-  if (!choice || !reactionTarget(net, e.body.members, choice.target)) return
+  data.mailControls.set(e.id, choice)
+  if (choice?.mode === 'seen' || !choice || !conversationTarget(net, e.body.members, choice.target))
+    return
   const entries = data.reactions.get(choice.target) ?? new Map()
   if (later(e, entries.get(e.author)))
     entries.set(e.author, { time: e.time, id: e.id, emoji: choice.emoji })
@@ -194,7 +213,7 @@ export async function readVisibility(net, me, prefs, before) {
   // Index once per view, alongside profiles. Opening several direct
   // connections should not require scanning the whole log per friend.
   for (const event of net.activeEvents()) {
-    if (possibleReaction(event)) await indexReaction(net, me, prefs, before, data, event)
+    if (possibleMailControl(event)) await indexMailControl(net, me, prefs, before, data, event)
     if (event.body.type === 'profile') data.profiles.set(event.author, event.id)
     if (
       event.body.type === 'post' &&
@@ -206,6 +225,12 @@ export async function readVisibility(net, me, prefs, before) {
       list.push(event.id)
       data.photoPosts.set(event.author, list)
     }
+  }
+  // Resolve after indexing, including when a receipt arrived before its target.
+  for (const [key, control] of data.mailControls) {
+    if (control?.mode !== 'seen') continue
+    const event = net.events.get(key)
+    indexSeen(net, me, data, event.author, event.body.members, control.targets)
   }
   const removed = new Set()
   for (const { author, id, value } of details.read(net, me.id)) {
@@ -238,6 +263,9 @@ export async function readVisibility(net, me, prefs, before) {
     const { value } = entry
     const projected = { id, author, time, access: entry }
     switch (value.kind) {
+      case 'seen':
+        indexSeen(net, me, data, author, entry.members, value.targets)
+        break
       case 'post':
         data.posts.set(id, { ...projected, body: value.body })
         break

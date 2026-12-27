@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readReceiptControl } from './message-delivery.js'
 import { canOfferInbox } from './device-sync.js'
 import { savePortrait } from './visibility.js'
 import { about, defaults, saveProfile } from './visibility.js'
@@ -536,9 +537,13 @@ export function settings(a, m, signal) {
             btn('Chat alerts', () => a.show('chatAlerts'), '', 'Bell'),
         ],
         [
-          'messages inbox send receive delivery',
+          'messages inbox send receive delivery read receipts seen',
           canOfferInbox(s) &&
             btn('Message delivery', () => a.show('deliverySettings'), '', 'MessageCircle'),
+        ],
+        [
+          'read receipts seen',
+          active && !canOfferInbox(s) && (!s.browser || s.prefs.live) && readReceiptControl(s),
         ],
         [
           'live online call video chat',

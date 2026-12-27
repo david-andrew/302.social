@@ -68,7 +68,7 @@
         </div>
         <div>
           <h3>Conversations</h3>
-          <a href="#messages" data-find="emoji reactions text send message delivery saved here pickup late missing retry group chat email letter unread history find draft">Messages and letters</a>
+          <a href="#messages" data-find="emoji reactions text send message delivery seen read receipts check marks saved here pickup late missing retry group chat email letter unread history find draft">Messages and letters</a>
           <a href="#chat-media" data-find="send voice audio recording microphone attachment share picture image private chat message">Send a photo or voice note</a>
           <a href="#calls" data-find="group camera microphone audio call">Voice and video calls</a>
           <a href="#alerts" data-find="push notification mute phone">Chat alerts</a>
@@ -361,10 +361,12 @@
       <ul>
         <li><b>Sending…</b> Keep 302 open until the upload finishes. An interrupted send retries when you reopen and unlock this device.</li>
         <li><b>Ready for pickup</b> means the encrypted update is waiting. Each friend needs to open and unlock 302 within seven days. A closed browser won’t ring or show an alert for this inbox.</li>
-        <li><b>Delivered</b> means at least one device for each recipient confirmed saving a copy. It doesn’t tell you who read it.</li>
+        <li><b>Delivered</b> means a device saved a copy for each person.</li>
+        <li><b>Seen</b> means the message appeared in the open chat. A letter counts when its text appears. A photo or voice note counts when its message appears, even if the person hasn’t opened or played it. Tap the check marks in a group to see names.</li>
         <li><b>Saved here</b> or <b>Pickup expired</b>? On the device that wrote it, open the conversation, tap that status under the latest message and choose <b>Send saved messages</b>. The update includes earlier messages. During the beta, updating from a version without automatic delivery also retries recent chat messages. Drafts stay unsent.</li>
       </ul>
-      <p>Each send shares a network update with the recipients. This includes public posts, links, reports, blocks and message metadata through that send. The service sees internet addresses, timing and sizes. Turning off message delivery stops future checks and retries here. Copies already sent can still arrive.</p>
+      <p>Read receipts are on by default with automatic delivery or a shared service. Only people in the chat can read them. To turn them off on this device, open <b>Settings → Chats and sharing → Message delivery</b>. On a shared service, the switch is directly under <b>Chats and sharing</b>. You can still see <b>Delivered</b> when someone reads privately.</p>
+      <p>Each send, including a read receipt, shares a network update with the recipients. This includes public posts, links, reports, blocks and message metadata through that send. The service sees internet addresses, timing and sizes. Turning off message delivery stops future checks and retries here. Copies already sent can still arrive.</p>
       <p>When delivery is off, use <a href="#live">direct connections</a> on both screens or choose <b>Save to chat</b> and <a href="#delivery">Send via another app</a>.</p>
       <p>Message text, subjects and group names are encrypted. Anyone with the public history can see who messaged whom, when and the approximate size. Recipients can keep or share copies.</p>
       <p>Tap the smile next to <b>Reply</b> to react. Tap an emoji below a message to see who chose it, pick a different one or remove yours. Each person gets one reaction per message. Only the people in the conversation can read it.</p>
@@ -380,7 +382,7 @@
       </details>
       <details>
         <summary>Catch up on unread messages</summary>
-        <p>The number on <b>Messages</b> counts unread messages in active conversations. Muted people and paused previews don’t call for your attention there. The inbox still shows each conversation’s count. The app marks messages seen after they appear on screen. A message you scrolled past quickly may stay unread. Tap the number next to <b>Find</b> to go back to the first one. This stays private, including when you sync it to your own devices.</p>
+        <p>The number on <b>Messages</b> counts unread messages in active conversations. Muted people and paused previews don’t call for your attention there. The inbox still shows each conversation’s count. The app marks messages seen after they appear on screen. A message you scrolled past quickly may stay unread. Tap the number next to <b>Find</b> to go back to the first one. Previews and search results don’t send read receipts.</p>
       </details>
       <details>
         <summary>Share a link or find an earlier message</summary>
@@ -402,7 +404,7 @@
     </section>
     <section class="prose" id="delivery">
       <h2>When you’re online at different times</h2>
-      <p>If your group <a href="#group">shares a service</a>, look for <b>Saved by the service</b> under your latest message. Your friends can pick it up later. This doesn’t tell you whether anyone has read it.</p>
+      <p>If your group <a href="#group">shares a service</a>, look for <b>Saved by the service</b> under your latest message. Your friends can pick it up later. You’ll see <b>Seen</b> when a read receipt arrives.</p>
       <p><b>Lost the connection while sending?</b> Reopen 302.social on the device you used. Once it reconnects, it checks for the exact message, letter, post or reply you sent. If it finds it, it clears the matching draft. Newer edits stay put. Nothing is sent again automatically. Check the conversation before you try again. You’ll need to reattach any photos or recordings.</p>
       <p>If the connection drops while you’re typing, wait for <b>Draft saved on this device</b> before closing the window. The chat stays closed until the service can confirm your links again.</p>
       <p>Using a browser-only profile? Send your message, letter, photo or voice note first. Choose <b>Send via another app</b> in the conversation. With automatic delivery on, look under <b>Chat details</b>. Check the names, then choose <b>Prepare encrypted update</b>. Unsent drafts stay on your device.</p>
@@ -426,7 +428,7 @@
       <p>Direct connections start off. When you enable them, anyone with a current path both ways can connect. Two browser-only networks exchange missing public history, including profiles, posts, reports, links, blocks and who messaged whom. If you chose an LLAP relay, it continues to handle your public updates.</p>
       <p>The connection service helps devices find one another. It sees a network address, room traffic and timing. If you use Google’s STUN service to help connect, it sees your address too. The other device can learn your address. No contact list or message text goes to either service. Some networks prevent direct connections.</p>
       <p>Want to connect only your own phone and computer? Leave direct connections off and use <a href="#device-sync">Sync my devices</a> instead.</p>
-      <p><b>Copy confirmed</b> means a recipient’s device says it saved your message. Select it to see whose devices replied. No one can tell from a confirmation whether you opened a message. To send these private confirmations, turn on <b>Let senders know</b> in <b>Direct connections</b> on each device you choose. It starts off.</p>
+      <p><b>Delivered</b> means a recipient’s device says it saved your message. To send these confirmations over a direct connection, turn on <b>Confirm delivery</b> in <b>Direct connections</b>. This starts off. When you use only direct connections, read receipts also start off.</p>
       <p><b>Saved here</b> means this device has a copy. The message may already have arrived. Direct confirmations are separate from <a href="#messages">message delivery</a>. It can be missing after a file exchange, an update through another person or an interrupted connection. Confirmations disappear when you lock the profile or turn off direct connections.</p>
       <p>Use <b>Check now</b> to retry or <b>Exchange updates</b> for a manual exchange. Turning off direct connections stops public updates. Calls and device sync have their own settings. A closed browser can’t receive a live update.</p>
     </section>

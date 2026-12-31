@@ -159,9 +159,18 @@ test('a three-person chat reaches both friends even when the first friend missed
   for (const p of [a, reader]) {
     await p.has('🎉', '.reactionChip')
     assert.equal(await p.js('document.querySelectorAll(".messageLine").length'), 2)
-    await p.click('.reactionChip')
+    await p.button('React to message')
     await p.has('Cam', '.reactionNames')
   }
+  await a.click('.customReaction summary')
+  await a.fill('customReaction', 'Travel crew')
+  await a.button('React')
+  await reader.has('Travel crew', '.chatPalette')
+  await reader.closeModal()
+  await reader.button('Message')
+  await send(reader, 'Just us')
+  await reader.button('React to message')
+  assert.equal(await reader.js('document.querySelectorAll(".chatPalette").length'), 0)
   for (const p of [reader, a, c]) await p.clean()
 })
 
@@ -274,22 +283,36 @@ test('emoji reactions travel with encrypted messages, keep drafts and can be cha
   await a.has('❤️', '.reactionChip')
   await b.has('❤️', '.reactionChip')
   assert.equal(await a.js('document.querySelector("dialog [name=text]").value'), 'Unsent reply')
-  await a.click('.reactionChip')
+  await a.button('React to message')
   await a.button('React with 🖖')
-  await b.has('🖖', '.reactionChip')
-  await b.button('React to message')
-  await b.button('React with 🖖')
-  await a.has('🖖 2', '.reactionChip')
+  await b.wait(
+    '[...document.querySelectorAll(".reactionChip")].some(b => b.textContent === "🖖 1")',
+  )
+  await b.wait(
+    '[...document.querySelectorAll(".reactionChip")].some(b => b.textContent === "❤️ 1")',
+  )
+  await b.click('.reactionChip[title^="🖖"]')
+  await a.wait(
+    '[...document.querySelectorAll(".reactionChip")].some(b => b.textContent === "🖖 2")',
+  )
+  await b.wait(`document.querySelector('.reactionChip[title^="🖖"]')?.ariaPressed==="true"`)
   await a.snap('reaction-message')
   await a.close()
   const reopened = await reopen(site, a)
   await chat(reopened)
-  await reopened.has('🖖 2', '.reactionChip')
+  await reopened.wait(
+    '[...document.querySelectorAll(".reactionChip")].some(b => b.textContent === "🖖 2")',
+  )
+  await reopened.click('.reactionChip[title^="🖖"]')
+  await b.wait(
+    '[...document.querySelectorAll(".reactionChip")].some(b => b.textContent === "🖖 1")',
+  )
+  await b.click('.reactionChip[title^="🖖"]')
+  await reopened.wait(
+    'document.querySelector(".reactionChip")?.textContent==="❤️ 1" && document.querySelectorAll(".reactionChip").length===1',
+  )
   await reopened.click('.reactionChip')
-  await reopened.button('Remove my reaction')
-  await b.wait('document.querySelector(".reactionChip")?.textContent==="🖖"')
-  await b.click('.reactionChip')
-  await b.button('Remove 🖖')
+  await b.wait('document.querySelector(".reactAction")&&!document.querySelector(".reactionChip")')
   await reopened.wait(
     'document.querySelector(".reactAction")&&!document.querySelector(".reactionChip")',
   )
@@ -510,6 +533,78 @@ test('a failed message check stays visible until a successful retry in the same 
   await a.has('Checked just now', 'dialog .toast')
   assert.doesNotMatch(await a.js('document.querySelector("dialog").innerText'), /Couldn’t check/)
   await a.has('Message delivery', 'dialog h2')
+  await a.clean()
+  await b.clean()
+})
+
+test('custom reactions and animated stickers stay in the chat and can be reused on another message', async (t) => {
+  const { a, b } = await friends(t)
+  await chat(a)
+  await chat(b)
+  await send(b, 'Look up')
+  await a.has('Look up', '.bubbles')
+  await a.button('React to message')
+  await a.click('.customReaction summary')
+  await a.fill('customReaction', '🪐')
+  await a.button('React')
+  await b.wait(
+    '[...document.querySelectorAll(".reactionChip")].some(b => b.textContent === "🪐 1")',
+  )
+  await a.button('React to message')
+  await a.click('.customReaction summary')
+  // A red frame followed by a blue one, with a comment that must not travel.
+  await a.js(`(()=>{
+   const bytes=new Uint8Array([71,73,70,56,57,97,1,0,1,0,128,0,0,255,0,0,0,0,255,
+     33,254,4,78,111,116,101,0,
+     ...[68,76].flatMap(color=>[33,249,4,0,20,0,0,0,44,0,0,0,0,1,0,1,0,0,2,2,color,1,0]),59])
+   const files=new DataTransfer()
+   files.items.add(new File([bytes],'secret.gif',{type:'image/gif'}))
+   const field=document.querySelector('.customReaction input[type=file]')
+   field.files=files.files
+   field.dispatchEvent(new Event('change'))
+ })()`)
+  await a.wait('!!document.querySelector(".stickerPreview canvas")')
+  await b.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+  })
+  await a.fill('customReaction', 'Flash')
+  await a.snap('custom-reaction')
+  await a.button('React')
+  await b.wait('!!document.querySelector(".reactionChip canvas")')
+  assert.deepEqual(
+    await b.js(`(()=>{
+ const canvas=document.querySelector('.reactionChip canvas'),ctx=canvas.getContext('2d')
+ return [canvas.height,ctx.getImageData(20,20,1,1).data[0],ctx.getImageData(20,84,1,1).data[2]]
+ })()`),
+    [128, 255, 255],
+  )
+  assert.equal(
+    await b.js('document.querySelector(".reactionChip canvas").getAnimations().length'),
+    0,
+  )
+  await b.click('.reactionChip:has(canvas)')
+  await a.wait('document.querySelector(".reactionChip:has(canvas)")?.textContent.trim()==="2"')
+  await send(b, 'Again')
+  await b.click('.messageLine:last-child .reactAction')
+  await b.wait('!!document.querySelector(".chatPalette canvas")')
+  await b.button('React with Flash')
+  await a.wait('document.querySelectorAll(".reactionChip canvas").length===2')
+  await a.snap('sticker-message')
+  await a.button('React to message')
+  await a.has('Brook', '.reactionNames:has(canvas)')
+  await a.snap('shared-picker')
+  await b.closeModal()
+  await b.button('Account and settings')
+  await b.click('.settingsMore:has([name=chatMedia]) summary')
+  await b.click('[name=chatMedia]')
+  await b.has('Saved on this device.')
+  await b.closeModal()
+  await chat(b)
+  await b.has('Flash', '.reactionChips')
+  assert.equal(await b.js('document.querySelectorAll(".sticker").length'), 0)
+  await b.button('React to message')
+  await b.has('Flash', '.chatPalette')
+  assert.equal(await b.js('document.querySelectorAll(".sticker").length'), 0)
   await a.clean()
   await b.clean()
 })

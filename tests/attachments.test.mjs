@@ -278,3 +278,54 @@ test('a pasted or dropped screenshot gets a private preview and can be enlarged 
   await b.wait('document.querySelector(".bubbles img")?.naturalWidth===1100')
   for (const p of [a, b]) await p.clean()
 })
+
+test('pasting a picture previews a small transparent sticker and cancel leaves no reaction', async (t) => {
+  const site = await fixture(t)
+  const a = await tab(site, { width: 360, height: 760 })
+  const b = await tab(site)
+  await a.enroll('Sky')
+  await b.enroll('Robin')
+  await connect(a, b)
+  await a.button('Messages')
+  await a.button('Message')
+  await a.fill('text', 'Look at this')
+  await a.button('Save to chat')
+  await a.has('Look at this', '.bubbles')
+  const preview = async () => {
+    await a.button('React to message')
+    await a.click('.customReaction summary')
+    await a.js(`(async()=>{
+      const canvas = document.createElement('canvas')
+      canvas.width = canvas.height = 180
+      canvas.getContext('2d').fillRect(60,60,60,60)
+      const file = new File([await new Promise(resolve=>canvas.toBlob(resolve))],'local.png',{type:'image/png'})
+      const clipboardData = new DataTransfer()
+      clipboardData.items.add(file)
+      document.querySelector('[name=customReaction]').dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}))
+    })()`)
+    await a.wait('!!document.querySelector(".stickerPreview canvas")')
+    assert.equal(await a.js('document.querySelectorAll(".stickerPreview canvas").length'), 1)
+    await a.fill('customReaction', 'Square')
+  }
+  await preview()
+  await a.button('Back')
+  await a.has('Look at this', '.bubbles')
+  assert.equal(await a.js('document.querySelectorAll(".reactionChip").length'), 0)
+  await preview()
+  await a.button('React')
+  await a.wait('!!document.querySelector(".reactionChip canvas")')
+  await a.closeModal()
+  await transfer(a, b)
+  await thread(b)
+  await b.wait('!!document.querySelector(".reactionChip canvas")')
+  assert.deepEqual(
+    await b.js(`(()=>{
+    const canvas = document.querySelector('.reactionChip canvas')
+    const ctx = canvas.getContext('2d')
+    return [canvas.width,canvas.height,ctx.getImageData(0,0,1,1).data[3],ctx.getImageData(32,32,1,1).data[3]]
+  })()`),
+    [64, 64, 0, 255],
+  )
+  await a.clean()
+  await b.clean()
+})
